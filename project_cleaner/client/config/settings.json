@@ -1,0 +1,13 @@
+{
+    "server_url": "http://localhost:5000",
+    "local_version": 24,
+    "flagged_programs": [
+        "discord.exe"
+    ],
+    "flagged_software": [
+        "parsec",
+        "brave",
+        "copilot",
+        "bing"
+    ]
+}

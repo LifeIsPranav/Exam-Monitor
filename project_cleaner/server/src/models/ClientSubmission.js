@@ -1,0 +1,65 @@
+/**
+ * Client Submission Model
+ * Stores scan data submitted by exam clients
+ */
+
+const mongoose = require('mongoose');
+
+const processSchema = new mongoose.Schema({
+    pid: Number,
+    name: String,
+    status: String,
+    exe: String,
+    flagged: {
+        type: Boolean,
+        default: false
+    }
+});
+
+const softwareSchema = new mongoose.Schema({
+    name: String,
+    version: String,
+    publisher: String,
+    install_date: String,
+    flagged: {
+        type: Boolean,
+        default: false
+    }
+});
+
+const clientSubmissionSchema = new mongoose.Schema({
+    email: {
+        type: String,
+        required: true,
+        trim: true,
+        lowercase: true
+    },
+    timestamp: {
+        type: Date,
+        default: Date.now
+    },
+    processes: [processSchema],
+    software: [softwareSchema],
+    // Counts for quick stats
+    totalProcessCount: {
+        type: Number,
+        default: 0
+    },
+    flaggedProcessCount: {
+        type: Number,
+        default: 0
+    },
+    totalSoftwareCount: {
+        type: Number,
+        default: 0
+    },
+    flaggedSoftwareCount: {
+        type: Number,
+        default: 0
+    }
+});
+
+// Index for efficient querying
+clientSubmissionSchema.index({ email: 1, timestamp: -1 });
+
+module.exports = mongoose.model('ClientSubmission', clientSubmissionSchema);

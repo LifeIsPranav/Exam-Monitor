@@ -1,0 +1,67 @@
+import axios from 'axios'
+
+const API_BASE = '/api'
+
+// Create axios instance
+const api = axios.create({
+  baseURL: API_BASE,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Add auth token to requests
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// Handle auth errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token')
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  }
+)
+
+// Auth API
+export const authAPI = {
+  login: (username, password) =>
+    api.post('/auth/login', { username, password }),
+  verify: () => api.get('/auth/verify'),
+}
+
+// Admin API
+export const adminAPI = {
+  getStats: () => api.get('/admin/stats'),
+  getSubmissions: (params) => api.get('/admin/submissions', { params }),
+  getSubmission: (id) => api.get(`/admin/submissions/${id}`),
+  updateSubmission: (id, data) => api.put(`/admin/submissions/${id}`, data),
+  deleteSubmission: (id) => api.delete(`/admin/submissions/${id}`),
+  clearAllSubmissions: () => api.delete('/admin/submissions'),
+  exportProcesses: () => api.get('/admin/export/processes'),
+  exportSoftware: () => api.get('/admin/export/software'),
+  // SuperAdmin only
+  deleteProcess: (submissionId, processIndex) => 
+    api.delete(`/admin/submissions/${submissionId}/process/${processIndex}`),
+  deleteSoftware: (submissionId, softwareIndex) => 
+    api.delete(`/admin/submissions/${submissionId}/software/${softwareIndex}`),
+}
+
+// Flaglist API
+export const flaglistAPI = {
+  getFlaglist: () => api.get('/flaglist'),
+  addProgram: (item) => api.post('/flaglist/programs', { item }),
+  removeProgram: (item) => api.delete(`/flaglist/programs/${encodeURIComponent(item)}`),
+  addSoftware: (item) => api.post('/flaglist/software', { item }),
+  removeSoftware: (item) => api.delete(`/flaglist/software/${encodeURIComponent(item)}`),
+}
+
+export default api

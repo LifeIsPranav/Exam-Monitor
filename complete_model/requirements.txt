@@ -1,0 +1,16 @@
+# System Monitor - Requirements
+# Install with: pip install -r requirements.txt
+
+# UI Framework
+customtkinter>=5.2.0
+
+# System monitoring
+psutil>=5.9.0
+
+# Standard library modules used (no install needed):
+# - winreg (Windows Registry access)
+# - json (JSON handling)
+# - csv (CSV export)
+# - datetime (Timestamps)
+# - pathlib (Path handling)
+# - tkinter (Base for customtkinter)

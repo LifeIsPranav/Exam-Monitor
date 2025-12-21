@@ -1,0 +1,113 @@
+/**
+ * Client Routes
+ * Endpoints for client application (no auth required)
+ */
+
+const express = require('express');
+const router = express.Router();
+const ClientSubmission = require('../models/ClientSubmission');
+const FlagList = require('../models/FlagList');
+
+/**
+ * POST /api/client/submit
+ * Submit scan data from client
+ */
+router.post('/submit', async (req, res) => {
+    try {
+        const { email, processes, software } = req.body;
+        
+        if (!email || !email.trim()) {
+            return res.status(400).json({ error: 'Email is required' });
+        }
+        
+        // Calculate flagged counts
+        const allProcesses = processes || [];
+        const allSoftware = software || [];
+        const flaggedProcessCount = allProcesses.filter(p => p.flagged).length;
+        const flaggedSoftwareCount = allSoftware.filter(s => s.flagged).length;
+        
+        // Create submission
+        const submission = new ClientSubmission({
+            email: email.trim(),
+            timestamp: new Date(),
+            processes: allProcesses,
+            software: allSoftware,
+            totalProcessCount: allProcesses.length,
+            flaggedProcessCount: flaggedProcessCount,
+            totalSoftwareCount: allSoftware.length,
+            flaggedSoftwareCount: flaggedSoftwareCount
+        });
+        
+        await submission.save();
+        
+        res.json({
+            success: true,
+            message: 'Data submitted successfully',
+            submissionId: submission._id,
+            timestamp: submission.timestamp
+        });
+    } catch (error) {
+        console.error('Submit error:', error);
+        res.status(500).json({ error: 'Failed to submit data' });
+    }
+});
+
+/**
+ * GET /api/client/flaglist
+ * Get current flaglist with version for sync
+ */
+router.get('/flaglist', async (req, res) => {
+    try {
+        const clientVersion = parseInt(req.query.version) || 0;
+        
+        // Get both lists
+        let programsList = await FlagList.findOne({ type: 'programs' });
+        let softwareList = await FlagList.findOne({ type: 'software' });
+        
+        // Initialize if not exists
+        if (!programsList) {
+            programsList = await FlagList.create({
+                type: 'programs',
+                items: ['anydesk.exe', 'teamviewer.exe', 'rustdesk.exe', 'ultraviewer.exe', 'zoom.exe', 'discord.exe'],
+                version: 1
+            });
+        }
+        
+        if (!softwareList) {
+            softwareList = await FlagList.create({
+                type: 'software',
+                items: ['anydesk', 'teamviewer', 'rustdesk', 'ultraviewer', 'zoom', 'discord'],
+                version: 1
+            });
+        }
+        
+        const serverVersion = Math.max(programsList.version, softwareList.version);
+        
+        // Check if client needs update
+        const needsUpdate = clientVersion < serverVersion;
+        
+        res.json({
+            needsUpdate,
+            version: serverVersion,
+            programs: programsList.items,
+            software: softwareList.items,
+            lastUpdated: Math.max(
+                programsList.lastUpdated.getTime(),
+                softwareList.lastUpdated.getTime()
+            )
+        });
+    } catch (error) {
+        console.error('Flaglist fetch error:', error);
+        res.status(500).json({ error: 'Failed to fetch flaglist' });
+    }
+});
+
+/**
+ * GET /api/client/ping
+ * Simple connectivity check
+ */
+router.get('/ping', (req, res) => {
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+module.exports = router;

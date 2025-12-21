@@ -1,0 +1,231 @@
+/**
+ * FlagList Routes
+ * Admin endpoints for managing flagged programs/software lists
+ */
+
+const express = require('express');
+const router = express.Router();
+const authMiddleware = require('../middleware/auth');
+const FlagList = require('../models/FlagList');
+
+/**
+ * GET /api/flaglist
+ * Get current flaglists (public - for client sync)
+ */
+router.get('/', async (req, res) => {
+    try {
+        let programsList = await FlagList.findOne({ type: 'programs' });
+        let softwareList = await FlagList.findOne({ type: 'software' });
+        
+        // Initialize if not exists
+        if (!programsList) {
+            programsList = await FlagList.create({
+                type: 'programs',
+                items: ['anydesk.exe', 'teamviewer.exe', 'rustdesk.exe', 'ultraviewer.exe', 'zoom.exe', 'discord.exe'],
+                version: 1
+            });
+        }
+        
+        if (!softwareList) {
+            softwareList = await FlagList.create({
+                type: 'software',
+                items: ['anydesk', 'teamviewer', 'rustdesk', 'ultraviewer', 'zoom', 'discord'],
+                version: 1
+            });
+        }
+        
+        res.json({
+            programs: {
+                items: programsList.items,
+                version: programsList.version,
+                lastUpdated: programsList.lastUpdated
+            },
+            software: {
+                items: softwareList.items,
+                version: softwareList.version,
+                lastUpdated: softwareList.lastUpdated
+            }
+        });
+    } catch (error) {
+        console.error('Fetch flaglist error:', error);
+        res.status(500).json({ error: 'Failed to fetch flaglist' });
+    }
+});
+
+/**
+ * GET /api/flaglist/version
+ * Get current version numbers for sync check
+ */
+router.get('/version', async (req, res) => {
+    try {
+        const programsList = await FlagList.findOne({ type: 'programs' });
+        const softwareList = await FlagList.findOne({ type: 'software' });
+        
+        res.json({
+            programsVersion: programsList?.version || 0,
+            softwareVersion: softwareList?.version || 0,
+            combinedVersion: Math.max(programsList?.version || 0, softwareList?.version || 0)
+        });
+    } catch (error) {
+        console.error('Fetch version error:', error);
+        res.status(500).json({ error: 'Failed to fetch version' });
+    }
+});
+
+// Protected routes below (admin only)
+
+/**
+ * POST /api/flaglist/programs
+ * Add item to programs flaglist
+ */
+router.post('/programs', authMiddleware, async (req, res) => {
+    try {
+        const { item } = req.body;
+        
+        if (!item || !item.trim()) {
+            return res.status(400).json({ error: 'Item is required' });
+        }
+        
+        const normalizedItem = item.trim().toLowerCase();
+        
+        let list = await FlagList.findOne({ type: 'programs' });
+        
+        if (!list) {
+            list = new FlagList({ type: 'programs', items: [], version: 1 });
+        }
+        
+        if (list.items.includes(normalizedItem)) {
+            return res.status(400).json({ error: 'Item already exists' });
+        }
+        
+        list.items.push(normalizedItem);
+        list.version += 1;
+        list.lastUpdated = new Date();
+        
+        await list.save();
+        
+        res.json({
+            message: 'Item added successfully',
+            items: list.items,
+            version: list.version
+        });
+    } catch (error) {
+        console.error('Add program error:', error);
+        res.status(500).json({ error: 'Failed to add item' });
+    }
+});
+
+/**
+ * DELETE /api/flaglist/programs/:item
+ * Remove item from programs flaglist
+ */
+router.delete('/programs/:item', authMiddleware, async (req, res) => {
+    try {
+        const item = decodeURIComponent(req.params.item).toLowerCase();
+        
+        const list = await FlagList.findOne({ type: 'programs' });
+        
+        if (!list) {
+            return res.status(404).json({ error: 'List not found' });
+        }
+        
+        const index = list.items.indexOf(item);
+        if (index === -1) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+        
+        list.items.splice(index, 1);
+        list.version += 1;
+        list.lastUpdated = new Date();
+        
+        await list.save();
+        
+        res.json({
+            message: 'Item removed successfully',
+            items: list.items,
+            version: list.version
+        });
+    } catch (error) {
+        console.error('Remove program error:', error);
+        res.status(500).json({ error: 'Failed to remove item' });
+    }
+});
+
+/**
+ * POST /api/flaglist/software
+ * Add item to software flaglist
+ */
+router.post('/software', authMiddleware, async (req, res) => {
+    try {
+        const { item } = req.body;
+        
+        if (!item || !item.trim()) {
+            return res.status(400).json({ error: 'Item is required' });
+        }
+        
+        const normalizedItem = item.trim().toLowerCase();
+        
+        let list = await FlagList.findOne({ type: 'software' });
+        
+        if (!list) {
+            list = new FlagList({ type: 'software', items: [], version: 1 });
+        }
+        
+        if (list.items.includes(normalizedItem)) {
+            return res.status(400).json({ error: 'Item already exists' });
+        }
+        
+        list.items.push(normalizedItem);
+        list.version += 1;
+        list.lastUpdated = new Date();
+        
+        await list.save();
+        
+        res.json({
+            message: 'Item added successfully',
+            items: list.items,
+            version: list.version
+        });
+    } catch (error) {
+        console.error('Add software error:', error);
+        res.status(500).json({ error: 'Failed to add item' });
+    }
+});
+
+/**
+ * DELETE /api/flaglist/software/:item
+ * Remove item from software flaglist
+ */
+router.delete('/software/:item', authMiddleware, async (req, res) => {
+    try {
+        const item = decodeURIComponent(req.params.item).toLowerCase();
+        
+        const list = await FlagList.findOne({ type: 'software' });
+        
+        if (!list) {
+            return res.status(404).json({ error: 'List not found' });
+        }
+        
+        const index = list.items.indexOf(item);
+        if (index === -1) {
+            return res.status(404).json({ error: 'Item not found' });
+        }
+        
+        list.items.splice(index, 1);
+        list.version += 1;
+        list.lastUpdated = new Date();
+        
+        await list.save();
+        
+        res.json({
+            message: 'Item removed successfully',
+            items: list.items,
+            version: list.version
+        });
+    } catch (error) {
+        console.error('Remove software error:', error);
+        res.status(500).json({ error: 'Failed to remove item' });
+    }
+});
+
+module.exports = router;
