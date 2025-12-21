@@ -516,6 +516,24 @@ class ExamMonitorClient(ctk.CTk):
     def _send_data_thread(self, email):
         """Background thread for sending data."""
         try:
+            # IMPORTANT: Sync flaglist from server before scanning
+            # This ensures we have the latest list even if app started offline
+            self.after(0, lambda: self.send_btn.configure(text="Syncing list..."))
+            
+            needs_update, programs, software, version = self.server_client.get_flaglist(0)
+            
+            if programs is not None and software is not None:
+                # Update local config with latest list
+                self.config_manager.update_from_server(programs, software, version)
+                # Update monitors with fresh flaglist
+                self.process_monitor.update_flagged_list(programs)
+                self.software_monitor.update_flagged_list(software)
+                # Update connection status to show we're now online
+                self.after(0, lambda: self._update_connection_status(True))
+            
+            # Now scan with the updated list
+            self.after(0, lambda: self.send_btn.configure(text="Scanning..."))
+            
             # Get ALL data (with flagged field included)
             all_processes = self.process_monitor.get_all_processes()
             all_software = self.software_monitor.get_installed_software()
