@@ -1,0 +1,22 @@
+{
+    "server_url": "http://localhost:5000",
+    "local_version": 4,
+    "flagged_programs": [
+        "anydesk.exe",
+        "teamviewer.exe",
+        "rustdesk.exe",
+        "ultraviewer.exe",
+        "zoom.exe",
+        "discord.exe",
+        "bingwallpaper.exe"
+    ],
+    "flagged_software": [
+        "anydesk",
+        "teamviewer",
+        "rustdesk",
+        "ultraviewer",
+        "zoom",
+        "discord",
+        "parsec"
+    ]
+}
