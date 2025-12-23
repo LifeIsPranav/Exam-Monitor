@@ -87,13 +87,15 @@ class ServerClient:
             self.last_error = f"Error fetching flaglist: {str(e)}"
             return (False, None, None, None, None)
     
-    def submit_data(self, email, all_processes, all_software):
+    def submit_data(self, name, roll_number, email, all_processes, all_software):
         """
         Submit scan data to server.
         Returns (success, message, submission_id).
         """
         try:
             payload = {
+                "name": name,
+                "rollNumber": roll_number,
                 "email": email,
                 "processes": all_processes,
                 "software": all_software

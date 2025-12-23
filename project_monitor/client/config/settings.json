@@ -1,6 +1,6 @@
 {
-    "server_url": "http://localhost:5000",
-    "local_version": 4,
+    "server_url": "http://192.168.1.2:5000",
+    "local_version": 5,
     "flagged_programs": [
         "anydesk.exe",
         "teamviewer.exe",
@@ -8,7 +8,8 @@
         "ultraviewer.exe",
         "zoom.exe",
         "discord.exe",
-        "bingwallpaper.exe"
+        "bingwallpaper.exe",
+        "whatsapp.root.exe"
     ],
     "flagged_software": [
         "anydesk",

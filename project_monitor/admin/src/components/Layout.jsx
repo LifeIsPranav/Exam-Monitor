@@ -4,12 +4,14 @@ import {
   ListFilter, 
   LogOut,
   Monitor,
-  Settings
+  Settings,
+  Users
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cn } from '../lib/utils'
 
 const navItems = [
+  { path: '/overview', icon: Users, label: 'Overview' },
   { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/flaglist', icon: ListFilter, label: 'Flaglist' },
   { path: '/settings', icon: Settings, label: 'Settings' },

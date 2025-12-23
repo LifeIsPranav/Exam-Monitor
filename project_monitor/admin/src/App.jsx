@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
+import OverviewPage from './pages/OverviewPage'
 import DashboardPage from './pages/DashboardPage'
 import FlaglistPage from './pages/FlaglistPage'
 import SubmissionDetailPage from './pages/SubmissionDetailPage'
@@ -60,6 +61,14 @@ export default function App() {
 
       {/* Protected Routes */}
       <Route 
+        path="/overview" 
+        element={
+          <ProtectedRoute>
+            <OverviewPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
         path="/dashboard" 
         element={
           <ProtectedRoute>
@@ -92,11 +101,11 @@ export default function App() {
         } 
       />
 
-      {/* Redirect root to dashboard */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      {/* Redirect root to overview */}
+      <Route path="/" element={<Navigate to="/overview" replace />} />
 
-      {/* 404 - Redirect to dashboard */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      {/* 404 - Redirect to overview */}
+      <Route path="*" element={<Navigate to="/overview" replace />} />
     </Routes>
   )
 }

@@ -28,6 +28,16 @@ const softwareSchema = new mongoose.Schema({
 });
 
 const clientSubmissionSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    rollNumber: {
+        type: String,
+        required: true,
+        trim: true
+    },
     email: {
         type: String,
         required: true,

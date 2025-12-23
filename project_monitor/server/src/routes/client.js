@@ -15,7 +15,15 @@ const Settings = require('../models/Settings');
  */
 router.post('/submit', async (req, res) => {
     try {
-        const { email, processes, software } = req.body;
+        const { name, rollNumber, email, processes, software } = req.body;
+        
+        if (!name || !name.trim()) {
+            return res.status(400).json({ error: 'Name is required' });
+        }
+        
+        if (!rollNumber || !rollNumber.trim()) {
+            return res.status(400).json({ error: 'Roll number is required' });
+        }
         
         if (!email || !email.trim()) {
             return res.status(400).json({ error: 'Email is required' });
@@ -29,6 +37,8 @@ router.post('/submit', async (req, res) => {
         
         // Create submission
         const submission = new ClientSubmission({
+            name: name.trim(),
+            rollNumber: rollNumber.trim(),
             email: email.trim(),
             timestamp: new Date(),
             processes: allProcesses,

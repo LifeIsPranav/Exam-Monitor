@@ -51,55 +51,61 @@ class ExamMonitorClient(ctk.CTk):
         self.auto_report_count = 0  # current count
         self.auto_report_timer_id = None  # timer reference
         
-        # User email (locked after set)
+        # User info (locked after set)
+        self.user_name = None
+        self.user_roll_number = None
         self.user_email = None
-        self.email_locked = False
+        self.info_locked = False
         
-        # Main content frame (will be shown after email is set)
+        # Main content frame (will be shown after info is set)
         self.main_frame = None
-        self.email_prompt_frame = None
+        self.info_prompt_frame = None
         
-        # Show email prompt first
-        self.show_email_prompt()
+        # Show info prompt first
+        self.show_info_prompt()
     
-    def show_email_prompt(self):
-        """Show initial email prompt screen."""
-        # Create email prompt frame
-        self.email_prompt_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_primary"])
-        self.email_prompt_frame.pack(fill="both", expand=True)
+    def show_info_prompt(self):
+        """Show initial info prompt screen."""
+        # Create info prompt frame
+        self.info_prompt_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_primary"])
+        self.info_prompt_frame.pack(fill="both", expand=True)
+        
+        # Scrollable container for smaller screens
+        scroll_frame = ctk.CTkScrollableFrame(self.info_prompt_frame, fg_color="transparent")
+        scroll_frame.pack(fill="both", expand=True, padx=20, pady=20)
         
         # Center container
-        center_frame = ctk.CTkFrame(self.email_prompt_frame, fg_color="transparent")
-        center_frame.place(relx=0.5, rely=0.5, anchor="center")
+        center_frame = ctk.CTkFrame(scroll_frame, fg_color="transparent")
+        center_frame.pack(expand=True)
         
         # Icon/Logo
         icon_label = ctk.CTkLabel(
             center_frame,
             text="🖥️",
-            font=("Segoe UI", 64)
+            font=("Segoe UI", 48)
         )
-        icon_label.pack(pady=(0, 20))
+        icon_label.pack(pady=(0, 15))
         
         # Title
         title = ctk.CTkLabel(
             center_frame,
             text="Welcome to Exam Monitor",
-            font=("Segoe UI", 24, "bold"),
+            font=("Segoe UI", 22, "bold"),
             text_color=COLORS["text_primary"]
         )
-        title.pack(pady=(0, 10))
+        title.pack(pady=(0, 8))
         
         # Subtitle
         subtitle = ctk.CTkLabel(
             center_frame,
-            text="Please enter your email to continue.\nThis will be used to identify your submissions.",
+            text="Please enter your details to continue.\nThis information will be used to identify your submissions.",
             font=FONTS["body"],
             text_color=COLORS["text_secondary"],
             justify="center"
         )
-        subtitle.pack(pady=(0, 30))
+        subtitle.pack(pady=(0, 20))
         
-        # Email entry card
+        # Info entry card
         card = ctk.CTkFrame(
             center_frame,
             fg_color=COLORS["bg_card"],
@@ -110,21 +116,64 @@ class ExamMonitorClient(ctk.CTk):
         card.pack(padx=40, pady=10)
         
         card_inner = ctk.CTkFrame(card, fg_color="transparent")
-        card_inner.pack(padx=40, pady=30)
+        card_inner.pack(padx=40, pady=25)
         
+        # Name field
+        name_label = ctk.CTkLabel(
+            card_inner,
+            text="Full Name",
+            font=("Segoe UI", 12, "bold"),
+            text_color=COLORS["text_primary"]
+        )
+        name_label.pack(anchor="w", pady=(0, 5))
+        
+        self.prompt_name_entry = ctk.CTkEntry(
+            card_inner,
+            placeholder_text="Enter your full name",
+            width=350,
+            height=40,
+            font=FONTS["body"],
+            fg_color=COLORS["bg_light"],
+            border_color=COLORS["border"],
+            corner_radius=10
+        )
+        self.prompt_name_entry.pack(pady=(0, 15))
+        
+        # Roll Number field
+        roll_label = ctk.CTkLabel(
+            card_inner,
+            text="Roll Number",
+            font=("Segoe UI", 12, "bold"),
+            text_color=COLORS["text_primary"]
+        )
+        roll_label.pack(anchor="w", pady=(0, 5))
+        
+        self.prompt_roll_entry = ctk.CTkEntry(
+            card_inner,
+            placeholder_text="Enter your roll number",
+            width=350,
+            height=40,
+            font=FONTS["body"],
+            fg_color=COLORS["bg_light"],
+            border_color=COLORS["border"],
+            corner_radius=10
+        )
+        self.prompt_roll_entry.pack(pady=(0, 15))
+        
+        # Email field
         email_label = ctk.CTkLabel(
             card_inner,
             text="Email Address",
             font=("Segoe UI", 12, "bold"),
             text_color=COLORS["text_primary"]
         )
-        email_label.pack(anchor="w", pady=(0, 8))
+        email_label.pack(anchor="w", pady=(0, 5))
         
         self.prompt_email_entry = ctk.CTkEntry(
             card_inner,
             placeholder_text="your.email@example.com",
             width=350,
-            height=45,
+            height=40,
             font=FONTS["body"],
             fg_color=COLORS["bg_light"],
             border_color=COLORS["border"],
@@ -133,13 +182,13 @@ class ExamMonitorClient(ctk.CTk):
         self.prompt_email_entry.pack(pady=(0, 5))
         
         # Error label (hidden by default)
-        self.email_error_label = ctk.CTkLabel(
+        self.info_error_label = ctk.CTkLabel(
             card_inner,
             text="",
             font=("Segoe UI", 11),
             text_color="#dc3545"
         )
-        self.email_error_label.pack(anchor="w", pady=(0, 15))
+        self.info_error_label.pack(anchor="w", pady=(0, 12))
         
         # Continue button
         self.continue_btn = ctk.CTkButton(
@@ -158,40 +207,64 @@ class ExamMonitorClient(ctk.CTk):
         # Warning note
         note = ctk.CTkLabel(
             center_frame,
-            text="⚠️ You cannot change your email after proceeding.",
+            text="⚠️ You cannot change this information after proceeding.",
             font=("Segoe UI", 11),
             text_color=COLORS["text_muted"]
         )
-        note.pack(pady=(20, 0))
+        note.pack(pady=(15, 0))
         
         # Bind Enter key to continue
+        self.prompt_name_entry.bind("<Return>", lambda e: self.prompt_roll_entry.focus())
+        self.prompt_roll_entry.bind("<Return>", lambda e: self.prompt_email_entry.focus())
         self.prompt_email_entry.bind("<Return>", lambda e: self.validate_and_continue())
-        self.prompt_email_entry.focus()
+        self.prompt_name_entry.focus()
     
     def validate_and_continue(self):
-        """Validate email and proceed to main UI."""
+        """Validate info and proceed to main UI."""
+        name = self.prompt_name_entry.get().strip()
+        roll_number = self.prompt_roll_entry.get().strip()
         email = self.prompt_email_entry.get().strip()
+        
+        # Validate name
+        if not name:
+            self.info_error_label.configure(text="Please enter your full name")
+            return
+        
+        if len(name) < 2:
+            self.info_error_label.configure(text="Please enter a valid name")
+            return
+        
+        # Validate roll number
+        if not roll_number:
+            self.info_error_label.configure(text="Please enter your roll number")
+            return
         
         # Validate email
         if not email:
-            self.email_error_label.configure(text="Please enter your email address")
+            self.info_error_label.configure(text="Please enter your email address")
             return
         
         if '@' not in email or '.' not in email.split('@')[-1]:
-            self.email_error_label.configure(text="Please enter a valid email address")
+            self.info_error_label.configure(text="Please enter a valid email address")
             return
         
-        # Email is valid - lock it and proceed
+        # All valid - lock info and proceed
+        self.user_name = name
+        self.user_roll_number = roll_number
         self.user_email = email
-        self.email_locked = True
+        self.info_locked = True
         
-        # Remove email prompt
-        self.email_prompt_frame.destroy()
+        # Remove info prompt
+        self.info_prompt_frame.destroy()
         
         # Setup main UI
         self.setup_ui()
         
-        # Set email in the footer entry (disabled)
+        # Set info in the footer (disabled)
+        self.name_entry.insert(0, self.user_name)
+        self.name_entry.configure(state="disabled")
+        self.roll_entry.insert(0, self.user_roll_number)
+        self.roll_entry.configure(state="disabled")
         self.email_entry.insert(0, self.user_email)
         self.email_entry.configure(state="disabled")
         
@@ -482,31 +555,80 @@ class ExamMonitorClient(ctk.CTk):
         footer.pack(fill="x", side="bottom")
         
         inner = ctk.CTkFrame(footer, fg_color="transparent")
-        inner.pack(fill="x", padx=25, pady=15)
+        inner.pack(fill="x", padx=25, pady=12)
         
-        # Email entry
-        email_frame = ctk.CTkFrame(inner, fg_color="transparent")
-        email_frame.pack(side="left", fill="x", expand=True)
+        # User info display
+        info_frame = ctk.CTkFrame(inner, fg_color="transparent")
+        info_frame.pack(side="left", fill="x", expand=True)
         
-        email_label = ctk.CTkLabel(
-            email_frame,
-            text="Your Email:",
-            font=FONTS["body"],
-            text_color=COLORS["text_primary"]
+        # Name field
+        name_container = ctk.CTkFrame(info_frame, fg_color="transparent")
+        name_container.pack(side="left", padx=(0, 15))
+        
+        name_label = ctk.CTkLabel(
+            name_container,
+            text="Name:",
+            font=("Segoe UI", 11),
+            text_color=COLORS["text_secondary"]
         )
-        email_label.pack(side="left", padx=(0, 10))
+        name_label.pack(anchor="w")
         
-        self.email_entry = ctk.CTkEntry(
-            email_frame,
-            placeholder_text="Enter your email address",
-            width=300,
-            height=40,
-            font=FONTS["body"],
+        self.name_entry = ctk.CTkEntry(
+            name_container,
+            width=150,
+            height=32,
+            font=("Segoe UI", 11),
             fg_color=COLORS["bg_light"],
             border_color=COLORS["border"],
-            corner_radius=10
+            corner_radius=8
         )
-        self.email_entry.pack(side="left")
+        self.name_entry.pack()
+        
+        # Roll Number field
+        roll_container = ctk.CTkFrame(info_frame, fg_color="transparent")
+        roll_container.pack(side="left", padx=(0, 15))
+        
+        roll_label = ctk.CTkLabel(
+            roll_container,
+            text="Roll No:",
+            font=("Segoe UI", 11),
+            text_color=COLORS["text_secondary"]
+        )
+        roll_label.pack(anchor="w")
+        
+        self.roll_entry = ctk.CTkEntry(
+            roll_container,
+            width=120,
+            height=32,
+            font=("Segoe UI", 11),
+            fg_color=COLORS["bg_light"],
+            border_color=COLORS["border"],
+            corner_radius=8
+        )
+        self.roll_entry.pack()
+        
+        # Email field
+        email_container = ctk.CTkFrame(info_frame, fg_color="transparent")
+        email_container.pack(side="left")
+        
+        email_label = ctk.CTkLabel(
+            email_container,
+            text="Email:",
+            font=("Segoe UI", 11),
+            text_color=COLORS["text_secondary"]
+        )
+        email_label.pack(anchor="w")
+        
+        self.email_entry = ctk.CTkEntry(
+            email_container,
+            width=200,
+            height=32,
+            font=("Segoe UI", 11),
+            fg_color=COLORS["bg_light"],
+            border_color=COLORS["border"],
+            corner_radius=8
+        )
+        self.email_entry.pack()
         
         # Send button
         self.send_btn = ctk.CTkButton(
@@ -676,12 +798,14 @@ class ExamMonitorClient(ctk.CTk):
     
     def send_data(self):
         """Send data to server."""
-        # Use the locked email (already validated at start)
+        # Use the locked info (already validated at start)
+        name = self.user_name
+        roll_number = self.user_roll_number
         email = self.user_email
         
         # Safety check (shouldn't be needed, but just in case)
-        if not email or '@' not in email:
-            messagebox.showwarning("Email Required", "Please enter a valid email address.")
+        if not name or not roll_number or not email or '@' not in email:
+            messagebox.showwarning("Information Required", "Please ensure all your information is filled in correctly.")
             return
         
         # Check connection first
@@ -696,10 +820,10 @@ class ExamMonitorClient(ctk.CTk):
         self.is_loading = True
         self.send_btn.configure(state="disabled", text="Scanning...")
         
-        thread = threading.Thread(target=lambda: self._send_data_thread(email), daemon=True)
+        thread = threading.Thread(target=lambda: self._send_data_thread(name, roll_number, email), daemon=True)
         thread.start()
     
-    def _send_data_thread(self, email):
+    def _send_data_thread(self, name, roll_number, email):
         """Background thread for sending data."""
         try:
             # IMPORTANT: Sync flaglist from server before scanning
@@ -735,14 +859,14 @@ class ExamMonitorClient(ctk.CTk):
             
             # If flagged items exist, ask for confirmation
             if total_flagged > 0:
-                self.after(0, lambda: self._confirm_send(email, all_processes, all_software, total_flagged, len(flagged_processes), len(flagged_software)))
+                self.after(0, lambda: self._confirm_send(name, roll_number, email, all_processes, all_software, total_flagged, len(flagged_processes), len(flagged_software)))
             else:
                 # No flagged items, send directly
-                self.after(0, lambda: self._do_send(email, all_processes, all_software))
+                self.after(0, lambda: self._do_send(name, roll_number, email, all_processes, all_software))
         except Exception as e:
             self.after(0, lambda: self._on_send_error(str(e)))
     
-    def _confirm_send(self, email, all_processes, all_software, total_flagged, flagged_proc_count, flagged_soft_count):
+    def _confirm_send(self, name, roll_number, email, all_processes, all_software, total_flagged, flagged_proc_count, flagged_soft_count):
         """Show confirmation dialog before sending."""
         result = messagebox.askyesno(
             "Confirm Submission",
@@ -754,26 +878,26 @@ class ExamMonitorClient(ctk.CTk):
         )
         
         if result:
-            self._do_send(email, all_processes, all_software)
+            self._do_send(name, roll_number, email, all_processes, all_software)
         else:
             self.is_loading = False
             self.send_btn.configure(state="normal", text=f"{ICONS['send']}  Send Data")
     
-    def _do_send(self, email, all_processes, all_software):
+    def _do_send(self, name, roll_number, email, all_processes, all_software):
         """Actually send the data."""
         self.send_btn.configure(text="Sending...")
         
         thread = threading.Thread(
-            target=lambda: self._submit_thread(email, all_processes, all_software),
+            target=lambda: self._submit_thread(name, roll_number, email, all_processes, all_software),
             daemon=True
         )
         thread.start()
     
-    def _submit_thread(self, email, all_processes, all_software):
+    def _submit_thread(self, name, roll_number, email, all_processes, all_software):
         """Background thread for submission."""
         try:
             success, message, submission_id = self.server_client.submit_data(
-                email, all_processes, all_software
+                name, roll_number, email, all_processes, all_software
             )
             
             if success:
@@ -832,13 +956,13 @@ class ExamMonitorClient(ctk.CTk):
             return
         
         # Send report silently in background (count is incremented on success)
-        thread = threading.Thread(target=lambda: self._silent_send_thread(self.user_email), daemon=True)
+        thread = threading.Thread(target=lambda: self._silent_send_thread(self.user_name, self.user_roll_number, self.user_email), daemon=True)
         thread.start()
         
         # Always schedule next timer check (will exit early if max reached)
         self._start_auto_report_timer()
     
-    def _silent_send_thread(self, email):
+    def _silent_send_thread(self, name, roll_number, email):
         """Background thread for silent data sending (no UI feedback)."""
         try:
             # Check connection first
@@ -869,7 +993,7 @@ class ExamMonitorClient(ctk.CTk):
             all_software = self.software_monitor.get_installed_software()
             
             # Submit silently - no popups, no notifications
-            success, message, submission_id = self.server_client.submit_data(email, all_processes, all_software)
+            success, message, submission_id = self.server_client.submit_data(name, roll_number, email, all_processes, all_software)
             
             # Only increment count on successful send
             if success:
