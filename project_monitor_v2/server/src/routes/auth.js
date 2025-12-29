@@ -10,8 +10,8 @@ const router = express.Router();
 const Admin = require('../models/Admin');
 
 // Superadmin credentials (hardcoded - not stored in database)
-const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME || 'superadmin';
-const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD || '@0000';
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME;
+const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD;
 
 // Store hashed superadmin password
 let superAdminHashedPassword = null;
