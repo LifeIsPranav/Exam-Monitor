@@ -1,0 +1,576 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { 
+  ArrowLeft, 
+  Download, 
+  Save, 
+  RefreshCw,
+  Clock,
+  Mail,
+  Monitor,
+  Package,
+  Edit2,
+  X,
+  Check,
+  Trash2
+} from 'lucide-react'
+import { adminAPI } from '../lib/api'
+import { formatDateTime, downloadCSV } from '../lib/utils'
+import { Button } from '../components/ui/Button'
+import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
+import { Badge } from '../components/ui/Badge'
+import { Input } from '../components/ui/Input'
+import { AlertDialog } from '../components/ui/Dialog'
+import { useToast } from '../components/ui/Toast'
+import { useAuth } from '../context/AuthContext'
+
+export default function SubmissionDetailPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { addToast } = useToast()
+  const { user } = useAuth()
+  
+  const isSuperAdmin = user?.role === 'superadmin'
+  
+  const [submission, setSubmission] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [editingEmail, setEditingEmail] = useState(false)
+  const [emailValue, setEmailValue] = useState('')
+  
+  // Delete confirmation state
+  const [deleteItemDialog, setDeleteItemDialog] = useState({ open: false, type: null, index: null, name: '' })
+  
+  // Tab state
+  const [activeTab, setActiveTab] = useState('processes')
+  
+  // Filter state: 'all' | 'flagged' | 'not-flagged'
+  const [processFilter, setProcessFilter] = useState('all')
+  const [softwareFilter, setSoftwareFilter] = useState('all')
+
+  useEffect(() => {
+    loadSubmission()
+  }, [id])
+
+  const loadSubmission = async () => {
+    setLoading(true)
+    try {
+      const response = await adminAPI.getSubmission(id)
+      setSubmission(response.data)
+      setEmailValue(response.data.email)
+    } catch (error) {
+      addToast('Failed to load submission', 'error')
+      navigate('/dashboard')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSaveEmail = async () => {
+    if (!emailValue.trim() || !emailValue.includes('@')) {
+      addToast('Please enter a valid email', 'error')
+      return
+    }
+    
+    setSaving(true)
+    try {
+      await adminAPI.updateSubmission(id, { email: emailValue.trim() })
+      setSubmission(prev => ({ ...prev, email: emailValue.trim() }))
+      setEditingEmail(false)
+      addToast('Email updated successfully', 'success')
+    } catch (error) {
+      addToast('Failed to update email', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleToggleFlag = async (type, index) => {
+    const items = type === 'processes' ? [...submission.processes] : [...submission.software]
+    items[index] = { ...items[index], flagged: !items[index].flagged }
+    
+    setSaving(true)
+    try {
+      const updateData = type === 'processes' 
+        ? { processes: items }
+        : { software: items }
+      
+      await adminAPI.updateSubmission(id, updateData)
+      
+      // Recalculate counts
+      const flaggedCount = items.filter(i => i.flagged).length
+      
+      setSubmission(prev => ({
+        ...prev,
+        [type]: items,
+        [type === 'processes' ? 'flaggedProcessCount' : 'flaggedSoftwareCount']: flaggedCount
+      }))
+      
+      addToast(`${type === 'processes' ? 'Process' : 'Software'} flag updated`, 'success')
+    } catch (error) {
+      addToast('Failed to update flag', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDeleteItem = async () => {
+    if (!deleteItemDialog.open) return
+    
+    const { type, index } = deleteItemDialog
+    setSaving(true)
+    
+    try {
+      if (type === 'processes') {
+        await adminAPI.deleteProcess(id, index)
+        setSubmission(prev => {
+          const newProcesses = [...prev.processes]
+          newProcesses.splice(index, 1)
+          return {
+            ...prev,
+            processes: newProcesses,
+            totalProcessCount: newProcesses.length,
+            flaggedProcessCount: newProcesses.filter(p => p.flagged).length
+          }
+        })
+      } else {
+        await adminAPI.deleteSoftware(id, index)
+        setSubmission(prev => {
+          const newSoftware = [...prev.software]
+          newSoftware.splice(index, 1)
+          return {
+            ...prev,
+            software: newSoftware,
+            totalSoftwareCount: newSoftware.length,
+            flaggedSoftwareCount: newSoftware.filter(s => s.flagged).length
+          }
+        })
+      }
+      
+      addToast(`${type === 'processes' ? 'Process' : 'Software'} deleted successfully`, 'success')
+    } catch (error) {
+      const errorMsg = error.response?.data?.error || 'Failed to delete item'
+      addToast(errorMsg, 'error')
+    } finally {
+      setSaving(false)
+      setDeleteItemDialog({ open: false, type: null, index: null, name: '' })
+    }
+  }
+
+  const handleExportSubmission = () => {
+    if (!submission) return
+    
+    // Create comprehensive export data
+    const processData = submission.processes.map(p => ({
+      type: 'Process',
+      name: p.name,
+      status: p.status || '',
+      exe: p.exe || '',
+      pid: p.pid || '',
+      flagged: p.flagged ? 'Yes' : 'No'
+    }))
+    
+    const softwareData = submission.software.map(s => ({
+      type: 'Software',
+      name: s.name,
+      version: s.version || '',
+      publisher: s.publisher || '',
+      install_date: s.install_date || '',
+      flagged: s.flagged ? 'Yes' : 'No'
+    }))
+    
+    const allData = [...processData, ...softwareData]
+    
+    downloadCSV(allData, `submission_${submission.email}_${new Date().toISOString().split('T')[0]}.csv`)
+    addToast('Submission exported successfully', 'success')
+  }
+
+  const handleExportProcesses = () => {
+    if (!submission) return
+    
+    const data = submission.processes.map(p => ({
+      name: p.name,
+      pid: p.pid || '',
+      status: p.status || '',
+      exe: p.exe || '',
+      flagged: p.flagged ? 'Yes' : 'No'
+    }))
+    
+    downloadCSV(data, `processes_${submission.email}_${new Date().toISOString().split('T')[0]}.csv`)
+    addToast('Processes exported', 'success')
+  }
+
+  const handleExportSoftware = () => {
+    if (!submission) return
+    
+    const data = submission.software.map(s => ({
+      name: s.name,
+      version: s.version || '',
+      publisher: s.publisher || '',
+      install_date: s.install_date || '',
+      flagged: s.flagged ? 'Yes' : 'No'
+    }))
+    
+    downloadCSV(data, `software_${submission.email}_${new Date().toISOString().split('T')[0]}.csv`)
+    addToast('Software exported', 'success')
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+      </div>
+    )
+  }
+
+  if (!submission) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-gray-500">Submission not found</p>
+        <Button variant="outline" className="mt-4" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft className="h-4 w-4" />
+          Back to Dashboard
+        </Button>
+      </div>
+    )
+  }
+
+  const flaggedProcesses = submission.processes?.filter(p => p.flagged) || []
+  const flaggedSoftware = submission.software?.filter(s => s.flagged) || []
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <div className="flex-1">
+          <h1 className="text-2xl font-bold text-gray-900">Submission Details</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            View and edit submission data
+          </p>
+        </div>
+        <Button variant="outline" onClick={handleExportSubmission}>
+          <Download className="h-4 w-4" />
+          Export All
+        </Button>
+      </div>
+
+      {/* Submission Info Card */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Email */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                <Mail className="h-4 w-4" />
+                Email
+              </label>
+              {editingEmail ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={emailValue}
+                    onChange={(e) => setEmailValue(e.target.value)}
+                    className="h-9"
+                  />
+                  <Button size="sm" onClick={handleSaveEmail} disabled={saving}>
+                    <Check className="h-4 w-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => {
+                    setEditingEmail(false)
+                    setEmailValue(submission.email)
+                  }}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <p className="text-lg font-medium">{submission.email}</p>
+                  <Button size="sm" variant="ghost" onClick={() => setEditingEmail(true)}>
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Timestamp */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Submitted At
+              </label>
+              <p className="text-lg font-medium">{formatDateTime(submission.timestamp)}</p>
+            </div>
+
+            {/* Processes Count */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                <Monitor className="h-4 w-4" />
+                Processes
+              </label>
+              <div className="flex items-center gap-2">
+                <p className="text-lg font-medium">{submission.totalProcessCount || submission.processes?.length || 0}</p>
+                <Badge variant={flaggedProcesses.length > 0 ? 'warning' : 'success'}>
+                  {flaggedProcesses.length} flagged
+                </Badge>
+              </div>
+            </div>
+
+            {/* Software Count */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                Software
+              </label>
+              <div className="flex items-center gap-2">
+                <p className="text-lg font-medium">{submission.totalSoftwareCount || submission.software?.length || 0}</p>
+                <Badge variant={flaggedSoftware.length > 0 ? 'destructive' : 'success'}>
+                  {flaggedSoftware.length} flagged
+                </Badge>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tabs */}
+      <div className="border-b border-gray-200">
+        <nav className="flex gap-4">
+          <button
+            onClick={() => setActiveTab('processes')}
+            className={`py-3 px-1 border-b-2 text-sm font-medium transition-colors ${
+              activeTab === 'processes'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <Monitor className="h-4 w-4" />
+              Processes ({submission.processes?.length || 0})
+            </div>
+          </button>
+          <button
+            onClick={() => setActiveTab('software')}
+            className={`py-3 px-1 border-b-2 text-sm font-medium transition-colors ${
+              activeTab === 'software'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4" />
+              Software ({submission.software?.length || 0})
+            </div>
+          </button>
+        </nav>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'processes' && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="flex items-center gap-4">
+              <CardTitle className="text-lg">Running Processes</CardTitle>
+              {/* Filter Controls */}
+              <div className="flex items-center gap-2 ml-4">
+                <span className="text-sm text-gray-500">Filter:</span>
+                <select
+                  value={processFilter}
+                  onChange={(e) => setProcessFilter(e.target.value)}
+                  className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                >
+                  <option value="all">All ({submission.processes?.length || 0})</option>
+                  <option value="flagged">Flagged ({submission.processes?.filter(p => p.flagged).length || 0})</option>
+                  <option value="not-flagged">Not Flagged ({submission.processes?.filter(p => !p.flagged).length || 0})</option>
+                </select>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleExportProcesses}>
+              <Download className="h-4 w-4" />
+              Export Processes
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {submission.processes?.length === 0 ? (
+              <p className="text-center py-8 text-gray-500">No processes recorded</p>
+            ) : (
+              <div className="max-h-[500px] overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>PID</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Executable Path</TableHead>
+                      <TableHead className="text-center">Flagged</TableHead>
+                      {isSuperAdmin && <TableHead className="text-center">Actions</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {submission.processes
+                      ?.map((proc, index) => ({ ...proc, originalIndex: index }))
+                      .filter(proc => {
+                        if (processFilter === 'flagged') return proc.flagged
+                        if (processFilter === 'not-flagged') return !proc.flagged
+                        return true
+                      })
+                      .map((proc) => (
+                      <TableRow key={proc.originalIndex} className={proc.flagged ? 'bg-orange-50' : ''}>
+                        <TableCell className="font-medium">{proc.name}</TableCell>
+                        <TableCell className="text-gray-500">{proc.pid}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{proc.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-gray-500 text-xs max-w-[300px] truncate" title={proc.exe}>
+                          {proc.exe || '-'}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button
+                            variant={proc.flagged ? 'destructive' : 'outline'}
+                            size="sm"
+                            onClick={() => handleToggleFlag('processes', proc.originalIndex)}
+                            disabled={saving}
+                          >
+                            {proc.flagged ? 'Flagged' : 'Not Flagged'}
+                          </Button>
+                        </TableCell>
+                        {isSuperAdmin && (
+                          <TableCell className="text-center">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDeleteItemDialog({
+                                open: true,
+                                type: 'processes',
+                                index: proc.originalIndex,
+                                name: proc.name
+                              })}
+                              disabled={saving}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {activeTab === 'software' && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div className="flex items-center gap-4">
+              <CardTitle className="text-lg">Installed Software</CardTitle>
+              {/* Filter Controls */}
+              <div className="flex items-center gap-2 ml-4">
+                <span className="text-sm text-gray-500">Filter:</span>
+                <select
+                  value={softwareFilter}
+                  onChange={(e) => setSoftwareFilter(e.target.value)}
+                  className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                >
+                  <option value="all">All ({submission.software?.length || 0})</option>
+                  <option value="flagged">Flagged ({submission.software?.filter(s => s.flagged).length || 0})</option>
+                  <option value="not-flagged">Not Flagged ({submission.software?.filter(s => !s.flagged).length || 0})</option>
+                </select>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleExportSoftware}>
+              <Download className="h-4 w-4" />
+              Export Software
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {submission.software?.length === 0 ? (
+              <p className="text-center py-8 text-gray-500">No software recorded</p>
+            ) : (
+              <div className="max-h-[500px] overflow-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Version</TableHead>
+                      <TableHead>Publisher</TableHead>
+                      <TableHead>Install Date</TableHead>
+                      <TableHead className="text-center">Flagged</TableHead>
+                      {isSuperAdmin && <TableHead className="text-center">Actions</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {submission.software
+                      ?.map((soft, index) => ({ ...soft, originalIndex: index }))
+                      .filter(soft => {
+                        if (softwareFilter === 'flagged') return soft.flagged
+                        if (softwareFilter === 'not-flagged') return !soft.flagged
+                        return true
+                      })
+                      .map((soft) => (
+                      <TableRow key={soft.originalIndex} className={soft.flagged ? 'bg-red-50' : ''}>
+                        <TableCell className="font-medium">{soft.name}</TableCell>
+                        <TableCell className="text-gray-500">{soft.version || '-'}</TableCell>
+                        <TableCell className="text-gray-500">{soft.publisher || '-'}</TableCell>
+                        <TableCell className="text-gray-500">{soft.install_date || '-'}</TableCell>
+                        <TableCell className="text-center">
+                          <Button
+                            variant={soft.flagged ? 'destructive' : 'outline'}
+                            size="sm"
+                            onClick={() => handleToggleFlag('software', soft.originalIndex)}
+                            disabled={saving}
+                          >
+                            {soft.flagged ? 'Flagged' : 'Not Flagged'}
+                          </Button>
+                        </TableCell>
+                        {isSuperAdmin && (
+                          <TableCell className="text-center">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDeleteItemDialog({
+                                open: true,
+                                type: 'software',
+                                index: soft.originalIndex,
+                                name: soft.name
+                              })}
+                              disabled={saving}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Saving Indicator */}
+      {saving && (
+        <div className="fixed bottom-4 right-4 bg-primary text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2">
+          <RefreshCw className="h-4 w-4 animate-spin" />
+          Saving...
+        </div>
+      )}
+
+      {/* Delete Item Dialog (SuperAdmin only) */}
+      <AlertDialog
+        open={deleteItemDialog.open}
+        onClose={() => setDeleteItemDialog({ open: false, type: null, index: null, name: '' })}
+        onConfirm={handleDeleteItem}
+        title={`Delete ${deleteItemDialog.type === 'processes' ? 'Process' : 'Software'}?`}
+        description={`Are you sure you want to permanently delete "${deleteItemDialog.name}" from this submission? This action cannot be undone.`}
+        confirmText="Delete"
+      />
+    </div>
+  )
+}
