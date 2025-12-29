@@ -81,8 +81,8 @@ class ExamMonitorClient(ctk.CTk):
         # Icon/Logo
         icon_label = ctk.CTkLabel(
             center_frame,
-            text="🖥️",
-            font=("Segoe UI", 48)
+            text=" ",
+            font=("Segoe UI", 32)
         )
         icon_label.pack(pady=(0, 15))
         
