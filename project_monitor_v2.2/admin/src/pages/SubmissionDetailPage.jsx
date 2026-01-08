@@ -16,7 +16,8 @@ import {
   Network,
   User,
   Hash,
-  Activity
+  Activity,
+  FileText
 } from 'lucide-react'
 import { adminAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
@@ -247,7 +248,7 @@ export default function SubmissionDetailPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
@@ -256,6 +257,13 @@ export default function SubmissionDetailPage() {
             View and edit submission data
           </p>
         </div>
+        <Button 
+          variant="outline" 
+          onClick={() => navigate(`/student-submissions?email=${encodeURIComponent(submission.email)}`)}
+        >
+          <FileText className="h-4 w-4" />
+          All Submissions
+        </Button>
         <Button variant="outline" onClick={handleExportSubmission}>
           <Download className="h-4 w-4" />
           Export All

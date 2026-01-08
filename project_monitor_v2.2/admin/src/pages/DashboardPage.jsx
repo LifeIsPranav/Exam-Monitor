@@ -12,7 +12,8 @@ import {
   Eye,
   Search,
   Filter,
-  X
+  X,
+  ChevronDown
 } from 'lucide-react'
 import { adminAPI } from '../lib/api'
 import { formatDate, downloadCSV } from '../lib/utils'
@@ -31,15 +32,23 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [deleteId, setDeleteId] = useState(null)
-  const [searchEmail, setSearchEmail] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [filter, setFilter] = useState('all') // 'all', 'flagged-processes', 'flagged-software', 'any-flagged'
+  const [displayLimit, setDisplayLimit] = useState(20)
   const { addToast } = useToast()
 
   // Filter and search submissions
   const filteredSubmissions = submissions.filter(sub => {
-    // Email search
-    if (searchEmail && !sub.email.toLowerCase().includes(searchEmail.toLowerCase())) {
-      return false
+    // Search by name, roll number, or email
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase()
+      const matchesName = sub.name && sub.name.toLowerCase().includes(query)
+      const matchesRoll = sub.rollNumber && sub.rollNumber.toLowerCase().includes(query)
+      const matchesEmail = sub.email && sub.email.toLowerCase().includes(query)
+      
+      if (!matchesName && !matchesRoll && !matchesEmail) {
+        return false
+      }
     }
     // Filter by flagged status
     if (filter === 'flagged-processes' && (sub.flaggedProcessCount || 0) === 0) {
@@ -54,16 +63,25 @@ export default function DashboardPage() {
     return true
   })
 
+  // Limit displayed submissions
+  const displayedSubmissions = filteredSubmissions.slice(0, displayLimit)
+  const hasMore = filteredSubmissions.length > displayLimit
+
+  const loadMore = () => {
+    setDisplayLimit(prev => prev + 20)
+  }
+
   useEffect(() => {
     loadData()
   }, [])
 
   const loadData = async () => {
     setLoading(true)
+    setDisplayLimit(20) // Reset display limit on refresh
     try {
       const [statsRes, submissionsRes] = await Promise.all([
         adminAPI.getStats(),
-        adminAPI.getSubmissions({ limit: 50 })
+        adminAPI.getSubmissions({ limit: 10000 })
       ])
       setStats(statsRes.data)
       setSubmissions(submissionsRes.data.submissions)
@@ -232,18 +250,18 @@ export default function DashboardPage() {
           
           {/* Search and Filter Controls */}
           <div className="flex flex-col sm:flex-row gap-4">
-            {/* Search by Email */}
+            {/* Search by Name, Roll Number, or Email */}
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Search by email..."
-                value={searchEmail}
-                onChange={(e) => setSearchEmail(e.target.value)}
+                placeholder="Search by name, roll number, or email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 pr-9"
               />
-              {searchEmail && (
+              {searchQuery && (
                 <button
-                  onClick={() => setSearchEmail('')}
+                  onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   <X className="h-4 w-4" />
@@ -288,7 +306,7 @@ export default function DashboardPage() {
           </div>
           
           {/* Results count */}
-          {(searchEmail || filter !== 'all') && (
+          {(searchQuery || filter !== 'all') && (
             <p className="text-sm text-gray-500">
               Showing {filteredSubmissions.length} of {submissions.length} submissions
             </p>
@@ -308,18 +326,19 @@ export default function DashboardPage() {
               No submissions match your search or filter
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Timestamp</TableHead>
-                  <TableHead>Processes</TableHead>
-                  <TableHead>Software</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSubmissions.map((sub) => (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                    <TableHead>Processes</TableHead>
+                    <TableHead>Software</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {displayedSubmissions.map((sub) => (
                   <TableRow 
                     key={sub._id} 
                     className="cursor-pointer hover:bg-gray-50"
@@ -376,6 +395,17 @@ export default function DashboardPage() {
                 ))}
               </TableBody>
             </Table>
+              
+              {/* Load More Button */}
+              {hasMore && (
+                <div className="flex justify-center pt-4">
+                  <Button variant="outline" onClick={loadMore}>
+                    <ChevronDown className="h-4 w-4" />
+                    Load More ({filteredSubmissions.length - displayLimit} remaining)
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

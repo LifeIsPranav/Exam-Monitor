@@ -6,6 +6,7 @@ import OverviewPage from './pages/OverviewPage'
 import DashboardPage from './pages/DashboardPage'
 import FlaglistPage from './pages/FlaglistPage'
 import SubmissionDetailPage from './pages/SubmissionDetailPage'
+import StudentSubmissionsPage from './pages/StudentSubmissionsPage'
 import SettingsPage from './pages/SettingsPage'
 import AdminsPage from './pages/AdminsPage'
 import BuildsPage from './pages/BuildsPage'
@@ -91,6 +92,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <SubmissionDetailPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/student-submissions" 
+        element={
+          <ProtectedRoute>
+            <StudentSubmissionsPage />
           </ProtectedRoute>
         } 
       />

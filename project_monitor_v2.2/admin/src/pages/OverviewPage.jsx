@@ -5,7 +5,9 @@ import {
   Eye,
   Search,
   X,
-  Users
+  Users,
+  AlertTriangle,
+  ChevronDown
 } from 'lucide-react'
 import { adminAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -19,6 +21,7 @@ export default function OverviewPage() {
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [displayLimit, setDisplayLimit] = useState(20)
   const { addToast } = useToast()
 
   useEffect(() => {
@@ -27,8 +30,9 @@ export default function OverviewPage() {
 
   const loadData = async () => {
     setLoading(true)
+    setDisplayLimit(20) // Reset display limit on refresh
     try {
-      const response = await adminAPI.getSubmissions({ limit: 500 })
+      const response = await adminAPI.getSubmissions({ limit: 10000 })
       setSubmissions(response.data.submissions)
     } catch (error) {
       addToast('Failed to load data', 'error')
@@ -37,19 +41,35 @@ export default function OverviewPage() {
     }
   }
 
-  // Get unique clients by email (latest submission per email)
+  // Get unique clients by email (latest submission per email) with submission count
   const getUniqueClients = () => {
     const clientMap = new Map()
+    const countMap = new Map()
+    const flaggedMap = new Map()
+    
+    // Count submissions and flagged items per email
+    for (const sub of submissions) {
+      countMap.set(sub.email, (countMap.get(sub.email) || 0) + 1)
+      
+      // Count flagged processes and software
+      const flaggedProcesses = sub.processes?.filter(p => p.flagged).length || 0
+      const flaggedSoftware = sub.software?.filter(s => s.flagged).length || 0
+      flaggedMap.set(sub.email, (flaggedMap.get(sub.email) || 0) + flaggedProcesses + flaggedSoftware)
+    }
     
     // Sort by timestamp descending to get latest first
     const sorted = [...submissions].sort((a, b) => 
       new Date(b.timestamp) - new Date(a.timestamp)
     )
     
-    // Keep only the latest submission per email
+    // Keep only the latest submission per email, but add submission count and flagged count
     for (const sub of sorted) {
       if (!clientMap.has(sub.email)) {
-        clientMap.set(sub.email, sub)
+        clientMap.set(sub.email, {
+          ...sub,
+          submissionCount: countMap.get(sub.email) || 1,
+          totalFlagged: flaggedMap.get(sub.email) || 0
+        })
       }
     }
     
@@ -66,6 +86,14 @@ export default function OverviewPage() {
       (client.email && client.email.toLowerCase().includes(query))
     )
   })
+
+  // Limit displayed clients
+  const displayedClients = filteredClients.slice(0, displayLimit)
+  const hasMore = filteredClients.length > displayLimit
+
+  const loadMore = () => {
+    setDisplayLimit(prev => prev + 20)
+  }
 
   return (
     <div className="space-y-6">
@@ -132,39 +160,70 @@ export default function OverviewPage() {
               {searchQuery ? 'No participants match your search' : 'No submissions yet'}
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Roll Number</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredClients.map((client) => (
-                  <TableRow key={client._id}>
-                    <TableCell className="font-medium">
-                      {client.name || <span className="text-gray-400 italic">N/A</span>}
-                    </TableCell>
-                    <TableCell>
-                      {client.rollNumber || <span className="text-gray-400 italic">N/A</span>}
-                    </TableCell>
-                    <TableCell>{client.email}</TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/submission/${client._id}`)}
-                      >
-                        <Eye className="h-4 w-4 mr-1" />
-                        View Submission
-                      </Button>
-                    </TableCell>
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Roll Number</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead className="text-center">Total Submissions</TableHead>
+                    <TableHead className="text-center">Total Flagged</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {displayedClients.map((client) => (
+                    <TableRow key={client._id}>
+                      <TableCell className="font-medium">
+                        {client.name || <span className="text-gray-400 italic">N/A</span>}
+                      </TableCell>
+                      <TableCell>
+                        {client.rollNumber || <span className="text-gray-400 italic">N/A</span>}
+                      </TableCell>
+                      <TableCell>{client.email}</TableCell>
+                      <TableCell className="text-center">
+                        <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700">
+                          {client.submissionCount}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {client.totalFlagged > 0 ? (
+                          <span className="inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-red-50 text-red-700">
+                            <AlertTriangle className="h-3 w-3" />
+                            {client.totalFlagged}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-green-50 text-green-700">
+                            0
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/student-submissions?email=${encodeURIComponent(client.email)}`)}
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          View Submissions
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {/* Load More Button */}
+              {hasMore && (
+                <div className="flex justify-center pt-4">
+                  <Button variant="outline" onClick={loadMore}>
+                    <ChevronDown className="h-4 w-4" />
+                    Load More ({filteredClients.length - displayLimit} remaining)
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
