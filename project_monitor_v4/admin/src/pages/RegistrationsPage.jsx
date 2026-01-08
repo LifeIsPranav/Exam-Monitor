@@ -524,7 +524,7 @@ export default function RegistrationsPage() {
             Import students using a CSV file with the format: <code className="bg-gray-100 px-1 rounded">Name,RollNumber,Email</code>
           </p>
           <p className="text-sm text-gray-500 mt-1">
-            Example: <code className="bg-gray-100 px-1 rounded">John Doe,12345,john@example.com</code>
+            Example: <code className="bg-gray-100 px-1 rounded">Pranav,222222,pranav@example.com</code>
           </p>
         </CardContent>
       </Card>

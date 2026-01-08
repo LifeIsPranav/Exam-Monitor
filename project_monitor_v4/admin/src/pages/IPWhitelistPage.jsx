@@ -11,9 +11,7 @@ import {
   AlertCircle,
   CheckCircle,
   Network,
-  Monitor,
-  Apple,
-  Globe
+  Pencil
 } from 'lucide-react'
 import { ipWhitelistAPI, settingsAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -33,17 +31,15 @@ export default function IPWhitelistPage() {
     ip: '', 
     startIP: '', 
     endIP: '', 
-    platform: 'both', 
-    description: '' 
+    description: '',
+    allowAllRange: false
   })
   const [settings, setSettings] = useState({
     ipWhitelistingEnabled: false,
-    allowAllIPs: true,
-    allowAllIPsWindows: true,
-    allowAllIPsMac: true,
-    useSeparateIPSettings: false
+    allowAllIPs: true
   })
   const [savingSettings, setSavingSettings] = useState(false)
+  const [editingEntry, setEditingEntry] = useState(null) // For editing existing entries
   const fileInputRef = useRef(null)
   const { addToast } = useToast()
 
@@ -57,10 +53,7 @@ export default function IPWhitelistPage() {
       const response = await settingsAPI.getSettings()
       setSettings({
         ipWhitelistingEnabled: response.data.ipWhitelistingEnabled || false,
-        allowAllIPs: response.data.allowAllIPs ?? true,
-        allowAllIPsWindows: response.data.allowAllIPsWindows ?? true,
-        allowAllIPsMac: response.data.allowAllIPsMac ?? true,
-        useSeparateIPSettings: response.data.useSeparateIPSettings || false
+        allowAllIPs: response.data.allowAllIPs ?? true
       })
     } catch (error) {
       console.error('Failed to load settings:', error)
@@ -96,22 +89,28 @@ export default function IPWhitelistPage() {
   const handleAddEntry = async (e) => {
     e.preventDefault()
     try {
-      const data = {
-        type: addType,
-        platform: formData.platform,
+      let data = {
         description: formData.description
       }
       
-      if (addType === 'single') {
+      // If "Allow All IP Range" is checked, create a range from 0.0.0.0 to 255.255.255.255
+      if (formData.allowAllRange) {
+        data.type = 'range'
+        data.startIP = '0.0.0.0'
+        data.endIP = '255.255.255.255'
+        data.description = formData.description || 'All IPs allowed'
+      } else if (addType === 'single') {
+        data.type = 'single'
         data.ip = formData.ip
       } else {
+        data.type = 'range'
         data.startIP = formData.startIP
         data.endIP = formData.endIP
       }
       
       await ipWhitelistAPI.addEntry(data)
       addToast('IP whitelist entry added', 'success')
-      setFormData({ ip: '', startIP: '', endIP: '', platform: 'both', description: '' })
+      setFormData({ ip: '', startIP: '', endIP: '', description: '', allowAllRange: false })
       setShowAddForm(false)
       loadData()
     } catch (error) {
@@ -136,6 +135,54 @@ export default function IPWhitelistPage() {
       loadData()
     } catch (error) {
       addToast('Failed to delete entry', 'error')
+    }
+  }
+
+  const handleEditEntry = (entry) => {
+    setEditingEntry(entry)
+    setAddType(entry.type)
+    // Check if this is an "all IPs" range
+    const isAllRange = entry.type === 'range' && entry.startIP === '0.0.0.0' && entry.endIP === '255.255.255.255'
+    setFormData({
+      ip: entry.ip || '',
+      startIP: entry.startIP || '',
+      endIP: entry.endIP || '',
+      description: entry.description || '',
+      allowAllRange: isAllRange
+    })
+    setShowAddForm(true)
+  }
+
+  const handleUpdateEntry = async (e) => {
+    e.preventDefault()
+    try {
+      let data = {
+        description: formData.description
+      }
+      
+      // If "Allow All IP Range" is checked, create a range from 0.0.0.0 to 255.255.255.255
+      if (formData.allowAllRange) {
+        data.type = 'range'
+        data.startIP = '0.0.0.0'
+        data.endIP = '255.255.255.255'
+        data.description = formData.description || 'All IPs allowed'
+      } else if (addType === 'single') {
+        data.type = 'single'
+        data.ip = formData.ip
+      } else {
+        data.type = 'range'
+        data.startIP = formData.startIP
+        data.endIP = formData.endIP
+      }
+      
+      await ipWhitelistAPI.updateEntry(editingEntry._id, data)
+      addToast('IP whitelist entry updated', 'success')
+      setFormData({ ip: '', startIP: '', endIP: '', description: '', allowAllRange: false })
+      setShowAddForm(false)
+      setEditingEntry(null)
+      loadData()
+    } catch (error) {
+      addToast(error.response?.data?.error || 'Failed to update entry', 'error')
     }
   }
 
@@ -223,21 +270,9 @@ export default function IPWhitelistPage() {
       entry.ip?.toLowerCase().includes(search) ||
       entry.startIP?.toLowerCase().includes(search) ||
       entry.endIP?.toLowerCase().includes(search) ||
-      entry.description?.toLowerCase().includes(search) ||
-      entry.platform?.toLowerCase().includes(search)
+      entry.description?.toLowerCase().includes(search)
     )
   })
-
-  const getPlatformBadge = (platform) => {
-    switch (platform) {
-      case 'windows':
-        return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200"><Monitor className="h-3 w-3 mr-1" /> Windows</Badge>
-      case 'mac':
-        return <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200"><Apple className="h-3 w-3 mr-1" /> Mac</Badge>
-      default:
-        return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200"><Globe className="h-3 w-3 mr-1" /> Both</Badge>
-    }
-  }
 
   // Toggle switch component for consistent styling
   const ToggleSwitch = ({ enabled, onChange, disabled = false, colorClass = 'bg-blue-600' }) => (
@@ -307,90 +342,26 @@ export default function IPWhitelistPage() {
 
           {/* Sub Toggles - Only visible when IP whitelisting is enabled */}
           {settings.ipWhitelistingEnabled && (
-            <>
-              {/* Separate Platform Settings Toggle */}
-              <div className="flex items-center justify-between p-4 bg-indigo-50 rounded-lg border border-indigo-100">
-                <div className="flex items-center gap-3">
-                  <Shield className="h-5 w-5 text-indigo-600" />
-                  <div>
-                    <p className="font-medium">Separate Platform Settings</p>
-                    <p className="text-sm text-gray-500">
-                      {settings.useSeparateIPSettings 
-                        ? 'Windows and Mac have independent IP settings' 
-                        : 'Same IP settings apply to both Windows and Mac'}
-                    </p>
-                  </div>
+            /* Combined Allow All Setting */
+            <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg border border-green-100">
+              <div className="flex items-center gap-3">
+                <Network className="h-5 w-5 text-green-600" />
+                <div>
+                  <p className="font-medium">Allow All IPs</p>
+                  <p className="text-sm text-gray-500">
+                    {settings.allowAllIPs 
+                      ? 'All IPs can submit. Non-whitelisted IPs are marked as blacklisted' 
+                      : 'Only whitelisted IPs can submit'}
+                  </p>
                 </div>
-                <ToggleSwitch
-                  enabled={settings.useSeparateIPSettings}
-                  onChange={() => handleToggleSetting('useSeparateIPSettings', !settings.useSeparateIPSettings)}
-                  disabled={savingSettings}
-                  colorClass="bg-indigo-600"
-                />
               </div>
-
-              {!settings.useSeparateIPSettings ? (
-                /* Combined Allow All Setting */
-                <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg border border-green-100">
-                  <div className="flex items-center gap-3">
-                    <Network className="h-5 w-5 text-green-600" />
-                    <div>
-                      <p className="font-medium">Allow All IPs</p>
-                      <p className="text-sm text-gray-500">
-                        {settings.allowAllIPs 
-                          ? 'All IPs can submit. Non-whitelisted IPs are marked in ORANGE' 
-                          : 'Only whitelisted IPs can submit. Old submissions shown in BLUE'}
-                      </p>
-                    </div>
-                  </div>
-                  <ToggleSwitch
-                    enabled={settings.allowAllIPs}
-                    onChange={() => handleToggleSetting('allowAllIPs', !settings.allowAllIPs)}
-                    disabled={savingSettings}
-                    colorClass="bg-green-600"
-                  />
-                </div>
-              ) : (
-                /* Separate Platform Settings */
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <div className="flex items-center gap-3">
-                      <Monitor className="h-5 w-5 text-blue-600" />
-                      <div>
-                        <p className="font-medium">Windows - Allow All</p>
-                        <p className="text-sm text-gray-500">
-                          {settings.allowAllIPsWindows ? 'All IPs allowed' : 'Whitelist only'}
-                        </p>
-                      </div>
-                    </div>
-                    <ToggleSwitch
-                      enabled={settings.allowAllIPsWindows}
-                      onChange={() => handleToggleSetting('allowAllIPsWindows', !settings.allowAllIPsWindows)}
-                      disabled={savingSettings}
-                      colorClass="bg-blue-600"
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 bg-gray-100 rounded-lg border border-gray-200">
-                    <div className="flex items-center gap-3">
-                      <Apple className="h-5 w-5 text-gray-600" />
-                      <div>
-                        <p className="font-medium">Mac - Allow All</p>
-                        <p className="text-sm text-gray-500">
-                          {settings.allowAllIPsMac ? 'All IPs allowed' : 'Whitelist only'}
-                        </p>
-                      </div>
-                    </div>
-                    <ToggleSwitch
-                      enabled={settings.allowAllIPsMac}
-                      onChange={() => handleToggleSetting('allowAllIPsMac', !settings.allowAllIPsMac)}
-                      disabled={savingSettings}
-                      colorClass="bg-gray-600"
-                    />
-                  </div>
-                </div>
-              )}
-            </>
+              <ToggleSwitch
+                enabled={settings.allowAllIPs}
+                onChange={() => handleToggleSetting('allowAllIPs', !settings.allowAllIPs)}
+                disabled={savingSettings}
+                colorClass="bg-green-600"
+              />
+            </div>
           )}
         </CardContent>
       </Card>
@@ -439,74 +410,89 @@ export default function IPWhitelistPage() {
         )}
       </div>
 
-      {/* Add Form */}
+      {/* Add/Edit Form */}
       {showAddForm && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Add IP Whitelist Entry</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg">
+                {editingEntry ? 'Edit IP Whitelist Entry' : 'Add IP Whitelist Entry'}
+              </CardTitle>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.allowAllRange}
+                  onChange={(e) => setFormData({ ...formData, allowAllRange: e.target.checked })}
+                  className="h-4 w-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                />
+                <span className="text-sm font-medium text-gray-700">Allow All IP Range</span>
+              </label>
+            </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleAddEntry} className="space-y-4">
-              {/* Type Selection */}
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="addType"
-                    value="single"
-                    checked={addType === 'single'}
-                    onChange={() => setAddType('single')}
-                    className="text-indigo-600"
-                  />
-                  <span>Single IP</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="addType"
-                    value="range"
-                    checked={addType === 'range'}
-                    onChange={() => setAddType('range')}
-                    className="text-indigo-600"
-                  />
-                  <span>IP Range</span>
-                </label>
-              </div>
+            <form onSubmit={editingEntry ? handleUpdateEntry : handleAddEntry} className="space-y-4">
+              {/* Type Selection - hidden when allowAllRange is checked */}
+              {!formData.allowAllRange && (
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="addType"
+                      value="single"
+                      checked={addType === 'single'}
+                      onChange={() => setAddType('single')}
+                      className="text-indigo-600"
+                    />
+                    <span>Single IP</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="addType"
+                      value="range"
+                      checked={addType === 'range'}
+                      onChange={() => setAddType('range')}
+                      className="text-indigo-600"
+                    />
+                    <span>IP Range</span>
+                  </label>
+                </div>
+              )}
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {addType === 'single' ? (
-                  <Input
-                    placeholder="IP Address (e.g., 192.168.1.100)"
-                    value={formData.ip}
-                    onChange={(e) => setFormData({ ...formData, ip: e.target.value })}
-                    required
-                  />
-                ) : (
-                  <>
+              {/* Show info message when allowAllRange is checked */}
+              {formData.allowAllRange && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+                  <p>This will allow all IP addresses (0.0.0.0 - 255.255.255.255).</p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* IP inputs - hidden when allowAllRange is checked */}
+                {!formData.allowAllRange && (
+                  addType === 'single' ? (
                     <Input
-                      placeholder="Start IP (e.g., 192.168.1.1)"
-                      value={formData.startIP}
-                      onChange={(e) => setFormData({ ...formData, startIP: e.target.value })}
+                      placeholder="IP Address (e.g., 192.168.1.100)"
+                      value={formData.ip}
+                      onChange={(e) => setFormData({ ...formData, ip: e.target.value })}
                       required
                     />
-                    <Input
-                      placeholder="End IP (e.g., 192.168.1.255)"
-                      value={formData.endIP}
-                      onChange={(e) => setFormData({ ...formData, endIP: e.target.value })}
-                      required
-                    />
-                  </>
+                  ) : (
+                    <>
+                      <Input
+                        placeholder="Start IP (e.g., 192.168.1.1)"
+                        value={formData.startIP}
+                        onChange={(e) => setFormData({ ...formData, startIP: e.target.value })}
+                        required
+                      />
+                      <Input
+                        placeholder="End IP (e.g., 192.168.1.255)"
+                        value={formData.endIP}
+                        onChange={(e) => setFormData({ ...formData, endIP: e.target.value })}
+                        required
+                      />
+                    </>
+                  )
                 )}
-                
-                <select
-                  value={formData.platform}
-                  onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
-                  className="h-10 px-3 rounded-md border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="both">Both Platforms</option>
-                  <option value="windows">Windows Only</option>
-                  <option value="mac">Mac Only</option>
-                </select>
                 
                 <Input
                   placeholder="Description (optional)"
@@ -517,10 +503,14 @@ export default function IPWhitelistPage() {
               
               <div className="flex gap-2">
                 <Button type="submit">
-                  <Plus className="h-4 w-4" />
-                  Add Entry
+                  {editingEntry ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  {editingEntry ? 'Update Entry' : 'Add Entry'}
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => setShowAddForm(false)}>
+                <Button type="button" variant="ghost" onClick={() => {
+                  setShowAddForm(false)
+                  setEditingEntry(null)
+                  setFormData({ ip: '', startIP: '', endIP: '', description: '', allowAllRange: false })
+                }}>
                   Cancel
                 </Button>
               </div>
@@ -579,7 +569,6 @@ export default function IPWhitelistPage() {
                 <TableRow>
                   <TableHead>Type</TableHead>
                   <TableHead>IP / Range</TableHead>
-                  <TableHead>Platform</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -598,7 +587,6 @@ export default function IPWhitelistPage() {
                         ? entry.ip 
                         : `${entry.startIP} - ${entry.endIP}`}
                     </TableCell>
-                    <TableCell>{getPlatformBadge(entry.platform)}</TableCell>
                     <TableCell className="text-gray-500">
                       {entry.description || '-'}
                     </TableCell>
@@ -619,14 +607,24 @@ export default function IPWhitelistPage() {
                       </button>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteEntry(entry._id)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEditEntry(entry)}
+                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteEntry(entry._id)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

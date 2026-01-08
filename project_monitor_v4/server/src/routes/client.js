@@ -56,30 +56,22 @@ router.post('/submit', async (req, res) => {
         
         // Check IP whitelisting if enabled
         let isIPWhitelisted = false;
-        if (settings.ipWhitelistingEnabled && ipAddress && platform) {
-            // Determine if we should allow all IPs for this platform
-            let shouldAllowAll = settings.allowAllIPs;
-            
-            if (settings.useSeparateIPSettings) {
-                // Use platform-specific setting
-                shouldAllowAll = platform.toLowerCase() === 'windows' 
-                    ? settings.allowAllIPsWindows 
-                    : settings.allowAllIPsMac;
-            }
-            
-            if (!shouldAllowAll) {
+        
+        if (settings.ipWhitelistingEnabled && ipAddress) {
+            if (!settings.allowAllIPs) {
                 // Whitelist-only mode: check if IP is in whitelist
-                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress, platform.toLowerCase());
+                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
                 
                 if (!isIPWhitelisted) {
                     return res.status(403).json({
                         error: 'IP not whitelisted',
-                        message: 'Your IP address is not authorized to submit. Please contact your administrator.'
+                        message: `IP Address: ${ipAddress} is not authorized. Please contact your administrator.`,
+                        ipAddress: ipAddress
                     });
                 }
             } else {
                 // Allow-all mode: check if IP is in whitelist (for status tracking)
-                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress, platform.toLowerCase());
+                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
             }
         }
         

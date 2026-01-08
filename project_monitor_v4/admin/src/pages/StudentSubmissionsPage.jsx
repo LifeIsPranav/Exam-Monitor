@@ -312,9 +312,21 @@ export default function StudentSubmissionsPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="text-gray-600 font-mono text-sm">
-                          {submission.ipAddress || 'N/A'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-600 font-mono text-sm">
+                            {submission.ipAddress || 'N/A'}
+                          </span>
+                          {settings?.ipWhitelistingEnabled && submission.ipAddress && (
+                            <span 
+                              className={`h-2 w-2 rounded-full ${
+                                submission.isIPWhitelisted 
+                                  ? 'bg-green-500' 
+                                  : 'bg-red-500'
+                              }`}
+                              title={submission.isIPWhitelisted ? 'Whitelisted IP' : 'Blacklisted IP'}
+                            />
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>{submission.processes?.length || 0}</TableCell>
                       <TableCell>{submission.software?.length || 0}</TableCell>

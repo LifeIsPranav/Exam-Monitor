@@ -5862,7 +5862,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))
  *             else:
  *                 error_data = response.json()             # <<<<<<<<<<<<<<
- *                 self.last_error = error_data.get('error', 'Submission failed')
+ *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))
  *                 return (False, self.last_error, None)
 */
       /*else*/ {
@@ -5882,41 +5882,52 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
         /* "core/server_client.py":165
  *             else:
  *                 error_data = response.json()
- *                 self.last_error = error_data.get('error', 'Submission failed')             # <<<<<<<<<<<<<<
+ *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))             # <<<<<<<<<<<<<<
  *                 return (False, self.last_error, None)
  * 
 */
-        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_error_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 165, __pyx_L3_error)
-        __Pyx_GOTREF(__pyx_t_10);
-        __pyx_t_4 = __Pyx_PyObject_Call(__pyx_t_10, __pyx_mstate_global->__pyx_tuple[6], NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 165, __pyx_L3_error)
-        __Pyx_GOTREF(__pyx_t_4);
+        __pyx_t_4 = __pyx_v_error_data;
+        __Pyx_INCREF(__pyx_t_4);
+        __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_error_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 165, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __pyx_t_9 = __Pyx_PyObject_Call(__pyx_t_8, __pyx_mstate_global->__pyx_tuple[6], NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 165, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_9);
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __pyx_t_7 = 0;
+        {
+          PyObject *__pyx_callargs[3] = {__pyx_t_4, __pyx_mstate_global->__pyx_n_u_message, __pyx_t_9};
+          __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_7, (3-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+          __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 165, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+        }
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_10) < (0)) __PYX_ERR(0, 165, __pyx_L3_error)
         __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_4) < (0)) __PYX_ERR(0, 165, __pyx_L3_error)
-        __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
         /* "core/server_client.py":166
  *                 error_data = response.json()
- *                 self.last_error = error_data.get('error', 'Submission failed')
+ *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))
  *                 return (False, self.last_error, None)             # <<<<<<<<<<<<<<
  * 
  *         except requests.exceptions.ConnectionError:
 */
         __Pyx_XDECREF(__pyx_r);
-        __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 166, __pyx_L3_error)
-        __Pyx_GOTREF(__pyx_t_4);
-        __pyx_t_10 = PyTuple_New(3); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 166, __pyx_L3_error)
+        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 166, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_10);
+        __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 166, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_9);
         __Pyx_INCREF(Py_False);
         __Pyx_GIVEREF(Py_False);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 0, Py_False) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
-        __Pyx_GIVEREF(__pyx_t_4);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 1, __pyx_t_4) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 0, Py_False) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
+        __Pyx_GIVEREF(__pyx_t_10);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_10) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
         __Pyx_INCREF(Py_None);
         __Pyx_GIVEREF(Py_None);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 2, Py_None) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
-        __pyx_t_4 = 0;
-        __pyx_r = __pyx_t_10;
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 2, Py_None) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
         __pyx_t_10 = 0;
+        __pyx_r = __pyx_t_9;
+        __pyx_t_9 = 0;
         goto __pyx_L7_try_return;
       }
 
@@ -5943,25 +5954,25 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."
 */
-    __Pyx_ErrFetch(&__pyx_t_10, &__pyx_t_4, &__pyx_t_8);
-    __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 168, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_9);
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 168, __pyx_L5_except_error)
+    __Pyx_ErrFetch(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4);
+    __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 168, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_8);
+    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 168, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-    __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 168, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_9);
+    __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 168, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_8);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_10, __pyx_t_9);
-    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-    __Pyx_ErrRestore(__pyx_t_10, __pyx_t_4, __pyx_t_8);
-    __pyx_t_10 = 0; __pyx_t_4 = 0; __pyx_t_8 = 0;
+    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_9, __pyx_t_8);
+    __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __Pyx_ErrRestore(__pyx_t_9, __pyx_t_10, __pyx_t_4);
+    __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_10) < 0) __PYX_ERR(0, 168, __pyx_L5_except_error)
-      __Pyx_XGOTREF(__pyx_t_8);
+      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_9) < 0) __PYX_ERR(0, 168, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_XGOTREF(__pyx_t_9);
 
       /* "core/server_client.py":169
  * 
@@ -5989,23 +6000,23 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 171, __pyx_L5_except_error)
-      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 171, __pyx_L5_except_error)
+      __Pyx_GOTREF(__pyx_t_8);
       __pyx_t_6 = PyTuple_New(3); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 171, __pyx_L5_except_error)
       __Pyx_GOTREF(__pyx_t_6);
       __Pyx_INCREF(Py_False);
       __Pyx_GIVEREF(Py_False);
       if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 0, Py_False) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
-      __Pyx_GIVEREF(__pyx_t_9);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 1, __pyx_t_9) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
+      __Pyx_GIVEREF(__pyx_t_8);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 1, __pyx_t_8) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
       __Pyx_INCREF(Py_None);
       __Pyx_GIVEREF(Py_None);
       if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 2, Py_None) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
-      __pyx_t_9 = 0;
+      __pyx_t_8 = 0;
       __pyx_r = __pyx_t_6;
       __pyx_t_6 = 0;
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       goto __pyx_L6_except_return;
     }
@@ -6017,25 +6028,25 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."
 */
-    __Pyx_ErrFetch(&__pyx_t_10, &__pyx_t_4, &__pyx_t_8);
+    __Pyx_ErrFetch(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4);
     __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 172, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_9);
+    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 172, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_8);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L5_except_error)
+    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_10, __pyx_t_6);
+    __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_9, __pyx_t_6);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __Pyx_ErrRestore(__pyx_t_10, __pyx_t_4, __pyx_t_8);
-    __pyx_t_10 = 0; __pyx_t_4 = 0; __pyx_t_8 = 0;
+    __Pyx_ErrRestore(__pyx_t_9, __pyx_t_10, __pyx_t_4);
+    __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_10) < 0) __PYX_ERR(0, 172, __pyx_L5_except_error)
-      __Pyx_XGOTREF(__pyx_t_8);
+      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_9) < 0) __PYX_ERR(0, 172, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_XGOTREF(__pyx_t_9);
 
       /* "core/server_client.py":173
  *             return (False, self.last_error, None)
@@ -6065,21 +6076,21 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
       __Pyx_XDECREF(__pyx_r);
       __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 175, __pyx_L5_except_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 175, __pyx_L5_except_error)
-      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 175, __pyx_L5_except_error)
+      __Pyx_GOTREF(__pyx_t_8);
       __Pyx_INCREF(Py_False);
       __Pyx_GIVEREF(Py_False);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 0, Py_False) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
       __Pyx_GIVEREF(__pyx_t_6);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
       __Pyx_INCREF(Py_None);
       __Pyx_GIVEREF(Py_None);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 2, Py_None) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
       __pyx_t_6 = 0;
-      __pyx_r = __pyx_t_9;
-      __pyx_t_9 = 0;
+      __pyx_r = __pyx_t_8;
+      __pyx_t_8 = 0;
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       goto __pyx_L6_except_return;
     }
@@ -6094,12 +6105,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
     __pyx_t_12 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_10, &__pyx_t_4, &__pyx_t_8) < 0) __PYX_ERR(0, 176, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4) < 0) __PYX_ERR(0, 176, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_9);
       __Pyx_XGOTREF(__pyx_t_10);
       __Pyx_XGOTREF(__pyx_t_4);
-      __Pyx_XGOTREF(__pyx_t_8);
-      __Pyx_INCREF(__pyx_t_4);
-      __pyx_v_e = __pyx_t_4;
+      __Pyx_INCREF(__pyx_t_10);
+      __pyx_v_e = __pyx_t_10;
       /*try:*/ {
 
         /* "core/server_client.py":177
@@ -6117,11 +6128,11 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.last_error = f"Submission error: {str(e)}"             # <<<<<<<<<<<<<<
  *             return (False, self.last_error, None)
 */
-        __pyx_t_9 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 178, __pyx_L19_error)
-        __Pyx_GOTREF(__pyx_t_9);
-        __pyx_t_6 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Submission_error, __pyx_t_9); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 178, __pyx_L19_error)
+        __pyx_t_8 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 178, __pyx_L19_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __pyx_t_6 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Submission_error, __pyx_t_8); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 178, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_6);
-        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
         if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_6) < (0)) __PYX_ERR(0, 178, __pyx_L19_error)
         __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
 
@@ -6133,21 +6144,21 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
         __Pyx_XDECREF(__pyx_r);
         __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 179, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_6);
-        __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 179, __pyx_L19_error)
-        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 179, __pyx_L19_error)
+        __Pyx_GOTREF(__pyx_t_8);
         __Pyx_INCREF(Py_False);
         __Pyx_GIVEREF(Py_False);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 0, Py_False) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
         __Pyx_GIVEREF(__pyx_t_6);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
         __Pyx_INCREF(Py_None);
         __Pyx_GIVEREF(Py_None);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 2, Py_None) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
         __pyx_t_6 = 0;
-        __pyx_r = __pyx_t_9;
-        __pyx_t_9 = 0;
+        __pyx_r = __pyx_t_8;
+        __pyx_t_8 = 0;
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
         goto __pyx_L18_return;
       }
@@ -6167,7 +6178,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
           __pyx_t_15 = 0; __pyx_t_16 = 0; __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0;
           __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
           __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
-          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+          __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
            __Pyx_ExceptionSwap(&__pyx_t_18, &__pyx_t_19, &__pyx_t_20);
           if ( unlikely(__Pyx_GetException(&__pyx_t_15, &__pyx_t_16, &__pyx_t_17) < 0)) __Pyx_ErrFetch(&__pyx_t_15, &__pyx_t_16, &__pyx_t_17);
           __Pyx_XGOTREF(__pyx_t_15);
@@ -6978,7 +6989,7 @@ static int __Pyx_InitCachedConstants(__pyx_mstatetype *__pyx_mstate) {
   /* "core/server_client.py":165
  *             else:
  *                 error_data = response.json()
- *                 self.last_error = error_data.get('error', 'Submission failed')             # <<<<<<<<<<<<<<
+ *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))             # <<<<<<<<<<<<<<
  *                 return (False, self.last_error, None)
  * 
 */
@@ -7037,25 +7048,25 @@ static int __Pyx_InitCachedConstants(__pyx_mstatetype *__pyx_mstate) {
 static int __Pyx_InitConstants(__pyx_mstatetype *__pyx_mstate) {
   CYTHON_UNUSED_VAR(__pyx_mstate);
   {
-    const struct { const unsigned int length: 9; } index[] = {{1},{14},{9},{57},{78},{50},{54},{18},{25},{26},{28},{46},{14},{18},{17},{22},{1},{1},{20},{16},{18},{15},{21},{21},{7},{15},{11},{8},{4},{20},{10},{12},{21},{29},{29},{25},{25},{24},{7},{7},{13},{12},{18},{10},{11},{9},{8},{9},{10},{10},{16},{18},{5},{6},{11},{7},{18},{15},{4},{8},{7},{1},{5},{7},{9},{5},{10},{10},{6},{8},{1},{8},{9},{6},{8},{3},{12},{12},{11},{8},{15},{9},{10},{13},{9},{5},{4},{10},{4},{16},{8},{7},{13},{10},{4},{8},{11},{4},{2},{6},{6},{7},{7},{3},{4},{11},{5},{9},{8},{12},{1},{8},{8},{10},{11},{6},{1},{4},{12},{10},{10},{6},{8},{11},{12},{11},{3},{8},{7},{6},{7},{296},{284},{89},{125},{140},{51}};
-    #if (CYTHON_COMPRESS_STRINGS) == 2 /* compression: bz2 (1472 bytes) */
-const char* const cstring = "BZh91AY&SY\321H\353\242\000\000\336\177\377\345\377\377\377\374\223\377\322\277\377\377\316\277\377\377\372@@@@@@@@\000@@@@\000@\000P\005^\034\3323\004\250\004\215F\r\021\032#A4\321=\351\032\020\233F\232O\322M\244\300\023\000\006\223\010g\252\003\365'\352\201\350\001\036 \340\000\000\000\032\000\000\000\000\320h\000\000\000\031\000h\000\r4 \246\010j\236\232\207\251\372\246\232z\215\000\032\000\000\000\000\000\000\000\320\000\3208\000\000\000\006\200\000\000\0004\032\000\000\000\006@\032\000\002H\204\310\023D\302\236M5\036I\2444\365\030L\2004\003@\032h\001\243@\r\0004d\365&D\016\307\363\375\035\336\357\371\027hw\207\027 \035\347S\344\\\202!y\221L\336#%P\310\031\220&\222*\014\325\210a\204H$\315(\214\016A\010fC6r \216T\302\020\322W\205\216^\232\003\340\233\n\224\265]X\252q\016)\"\032\343(\360[R\323BF\002\304\344\301\205=\217LT\305e*-aN@\360\216\207\020\024)\371\037\017W\247\347\365\000\202\352X\253\277\255Y!\243\030\017\222A}\356&\215)\350\214i`\273\035\331\201\030\3458\332\016\342\0020V:\030\005\207\235\310N`\307\246\026\306LS0\202l\035y+\354\336fwI#`\343\036\205!\263\271455\227\210,\247\314u\222\216\366\254\221DJ'\000mg\365\223\253^\255\375\355\316~\360\235\2711\346\355\3754\276\200\305\316\017D\335\365\005\007n\336{N\271\313\">\205\004\347a\307\016}\2428y\344\n\277\024\274\n\274\210\025\"\\\027Y5:\347s\016\014\017\273m\251A@~bj\202oCc\026t\301U\010\024\314\211\016!\000\341\251b?l\213\354\026\rR\252\317MJm\n.\323\353\230)\371-\317\006\007\3663)\265R0\3002bm\257\345i6\331)\311D\274\317\013\367\330U%Pi\344\263D\030\00622*\327P(\017\311\006\014j\000\224 \244\022D*l\304jx\210 &\020\217\r\303\234\245\024\212\341,\302\324\376\032hd\241s\2054\001\203\227X?\274I\\\277\330\350\2120-\351\256\262\345\035\346l\346cR\376\033)\034\332E\325\255e\216\214\317\036\206\323\241\3216#\244\312\021\276\230k8\370\022\364uf\332N\215\267c)\322\276\\M\026\356\205\225\342\nDk\266&\227\013\327\303GX0D\262omK\006A)c\202wr\341\320\323\213\032`tp\243BM\260\257\251-'\006;\236|\323N\r\225\334\203""\025TD\216\212\004d\n\243\t\227\307\0172\350\024\224\373\364\337\315\234\026\rs\316\364\367\266\014x\002Ra\213\370\265)VB\242\256\242H\002\210S\013I\2154\"\271\262\323!\210\t\317\\\2553s_\310\2707zu\307\0269+\020\315u\025\270f\341DP\327e\222\014\226\002s\255&W8\024g\302\220MrF`F\256{'\313\216\324\370\274\267B\3365$\330\024\\lb\202\3052,\316k\341\2667H\240\332\275\366\010\213A\000\220I\020&\007&jV\006\302\242Y\037l\315\262\311EH\220\266\202\n\314\021\215\372\300\321\306?9\260\263F\261X\314\231\255ky\241\313&\\\331\314Zv@\335d\347\275\271\361\316FH\241\221\003y+\356\367\332\2526\231\005\0310\312.6\256+\013\332\354t'c\326e\0057[\304GJ\222r\0363\tFj\225+dA%4\315[Cb}\016^\215\254\257#\254\311\241\262\300\222\215i\020g%\013`\215L\231\215\265\030\236\312\313\331\025\0141\022\354z\340\3539\201e\006\"\365\332\261I\261\021\323\243,\363\255\372g\260\302v\253j\256\255\234U@\351\355\347\022\350;1\001\206!\266\351\246\345\21482d\231\223_\273z\003\031\333&.\010\313{)9\327mV\221MA\020+\225\222\352\214\231\205UC\240(b\266\350s5\333\242L\3240\013!\277\2545j\211\220\276\250Q\014\261\226-\221\022:B\247\210y\250\304R\304$D\225r\324\025\025a\262\373\310M\024_\326&\020\250\230J\021\236\252\317R0 \305\004&\245\032\261\007\214V\373\311\300\235\255\033\321esE\312U2U\201\216\245\022\223\260\245\225\r\266v\220\243\355\272ZM\365\327\343+\006g,\341KD\353\343\307\r^.\223.\214\360Sb\261\215\331\026\232\230\002\231#\271H\323No3R\034\265\023\264\317\317\307\301\217\013\306\225\366\332+\\\034\301i\353t\374\257u\036\367d\354\014\216\302\000 e\300\\\240\277e\306D9F\\\020\353\303\310\003\314\016\203\000d\217\372H\205\223\213V\024'\244\177\337\206\216\327dM\364\007 1\371\035\317;\325}\310\031\r\304\035\304\273_\236\317\004}Gq\223Q.!\372\2408\372\361i\037y!\207\201Q\033 \365\007Q\272^\256\332Cn,\213\234\347\334-\333\237\000\311]\202\361N\226S\267G\314oe\345`\304\276\243\034T\026W\231\020Xv\013\367\340~\347#\317\277k\312\340^5\304\211B\365\352\327U\233\354\263\362\302\337\257\246Y\231\330\365\261\226\370""\2179\022p\357\024\213\2554\t$\310 v[Y\2303!\245:\003\306E\201\027\205\350'(\306.\013^q\036\003-NT^\3059\200\356\225,I2\246\367\372BF=u\254\323\377\027rE8P\220\321H\353\242";
-    PyObject *data = __Pyx_DecompressString(cstring, 1472, 2);
+    const struct { const unsigned int length: 9; } index[] = {{1},{14},{9},{57},{78},{50},{54},{18},{25},{26},{28},{46},{14},{18},{17},{22},{1},{1},{20},{16},{18},{15},{21},{21},{7},{15},{11},{8},{4},{20},{10},{12},{21},{29},{29},{25},{25},{24},{7},{7},{13},{12},{18},{10},{11},{9},{8},{9},{10},{10},{16},{18},{5},{6},{11},{7},{18},{15},{4},{8},{7},{1},{5},{7},{9},{5},{10},{10},{6},{8},{1},{8},{9},{6},{8},{3},{12},{12},{11},{8},{15},{9},{10},{13},{9},{5},{4},{10},{4},{16},{8},{7},{13},{10},{4},{8},{11},{4},{2},{6},{6},{7},{7},{3},{4},{11},{5},{9},{8},{12},{1},{8},{8},{10},{11},{6},{1},{4},{12},{10},{10},{6},{8},{11},{12},{11},{3},{8},{7},{6},{7},{296},{293},{89},{125},{140},{51}};
+    #if (CYTHON_COMPRESS_STRINGS) == 2 /* compression: bz2 (1484 bytes) */
+const char* const cstring = "BZh91AY&SY\376R\321U\000\000\336\177\377\345\377\377\377\374\223\377\362\277\377\377\316\277\377\377\372@@@@@@@@@@@@@\000@\000P\005^9j3\004\200\025F\0304Di)\370\2056\021\3444\325=M=5=#\36524LG\244\320z\230\231\r4\r\246\221\203M\0315\030\t\346\240\340\000\000\000\000\000\014\200\000\000\000\000\000\000\000\310\0004\320\215)\3512\232\232di\262F\200\000\000\032\000\000\000\000\000\001\240\000\3208\000\000\000\000\000\003 \000\000\000\000\000\000\0002\000\t\024\020LM\001\252y4\324b54\323\004\304\320\001\240\0004\304\0002\000\006\206\2154\365)$\007_\370\376N\367{\373\224\034\177\322\002\342\003\277\005O\022\342\021\033\214\252\2231)\252\006\201\264\t\315\024\006\212\3041\210\230M\271\310a\002(ChoI G\032\220\214u\025\337\212\005\311\304\205\351\337B\236\273k\025\020\021\001M\003ay>+&\231T\022\030\301.Q\000\020\221\230\264\213oE\323\026\020\2210\025\245\270\341\202\205?\003\337\351\364|\276\200\020]K\025w\365+$\263\347!\361I/\271\305\021\242\231\343\005\214\335\321\305\267\001I\230B|\231\023)\234\"\372YK\337\255\326^\241\306\320g\242\230\265\203\031\254u\"\273\317\260\273\227\311\026\017\300~\247\307\303ZHbJ\357\020p\246b:\2713;\333\024<#\023@DZ}u\005d(\344l\317\301\003\273\032\255\315\227Oo\352\253\035@\313\240\020\251?\002\212\214\037o\013\rC\216D|J\t\321\242\310k\177\214\370w\033\024\366\322\360*\215\332Sq\361\355B\243bc}+6<|\021\")A@\\\343brd\210\202\233\222\006\"\020\0372$4\204\003\341\243Y\236\206\345PX\325\033\31314_`<\354\247\377\322\003\371+\265\324\260\273I\225-{!\221@\311iW\271Y\213\377\\\261\222\210\376\216\251p,\251\352\233\030\232U\223\000\306\014\025lU\025\017\307\006Lo\200J\020RI\004*lD\357\274\304\220\023)O9\303\235QE\"\331FIk>\355D0\241sE\225\003\007&\320\177Z\025\324\377\222\302H\274\263\244\274\345\306;\355\3514\032\327u\347%\243P\274j\326ya\242\022\350o\035\016\211\265\036+Q\225\325_\260\346\356\245\326\327\243x\246\247\275\265\252j\257\217#\0137\343\212\274aT\207n\324\347\301\n\370*\202\275\204\214T\302\312\025\355\004\347\222*\020\201i\004:d\315Q:7""\324\3437\264\257\251=G\026\334\267B\256Q\257#\321\010\021e\024\022%\306\250%0T\031)1\313'\231lJ\247O\202\255\232p\005{\266\024\334\241s\275\234\261)\261\227p\356)\3264\304\367\211\000\024B\232&\2066U\025\315\330\346\006@\024\246\261Z\2071\261\260\256\r\336\225t\223c\206\321-C\250\265\3036t\305[3W\0102\356\004\352q\311\214N\005u\322\260\023l$b3_\210\3243\344\261C\037\227\004,\306\264\235\345K\234\314qX\351$\334\r\234\026J\331\225\017o\217\222\2030\301\261\266M\271\275\316:\2709v\267\025.|c\314\334\305jS\315\211\215h\tJ\355\200a\316!\302\357\305\206\301bm7c\263\222\034r\222\327\244\307\253lM\374T\323\233~\031)\231\226Hh\211\231+\255\354\272*z\246\0254\306\245\001\353\345b.v\344\250\247\024+3\202\246\0131\"\tU8\021\3521)R\252\241Y2)*Su\270\355P\302\005\310\336j\342[\014\270<\361&\245ZD\\\t\306\310\243[M\233\324\030\341\212\262\346\212\0062E\2716F\013Iy\212\241\222\205v,sx\311j\303=:V\345Zq\027\323b\262\212\350\333\312\242'O{\204\237F\r\221\030\310\357[J|q\220\006\232M\247v\376h\214\322\362\343\335\224\363g)\246\273(\260\222u\010\211\\\361O\2524\330\250\240\202\002\243\035\226\307\221\262\314&\335E\341\212;\233\003^\271\031K\250\215H)\200Un\230\203\240/\274\303\321FAK\220\2212U\313T\250\277\242\273\031\340Q\024\277\220\262\220K+L\341\204#+TF:\021:\240\324n'*(\205\362\246AVf\235\351\262_.\242\223\201+\300\014\023G\024\212\212V`\346\305\201\250\271\267\345\2242\323\233\263+\006\340b\340K\nk\346\344\216\276~\243>\032b\251ec7\362\255T0\n\262\313}L\325W'\221\255\020,E6\032y\2317r_p\347u\226\n\310\004\013\326\257?\247\345{\310\367\373\007\\h\353\300\020\327\270\273B\374\027a#\264u~^\347\247\334\354\206\354\217\255\201\322;\361H\367]\277g\002\023TCs\027wh\021\376\300\356\000\307(\273^\302(\020\006@\374\200]\"\335\274\365 \207E\323#x\266E\311\243\353\375\245<\372I\013N\004\360\260\017L_7K\317\317<j[\251\207l\372\006\014\023,\214\2673\013\2555\353;\010\264>9\325\250[r\371\215\231\256\027\206\245\234\307l\313\202\314\030v\247A\005\356\354\001\312x\022#\t\0318t\325\241.\263Y\337-""\314}z\276\262\320\321\202\030<\323j\206\243\2426D\225\"\026\030\004\222\\\020>\2450\222\tA\241J\207\234\026\004^\027\244\234\2439\275\252\365\220\214\346[\\\250\256M(\003\272Z\263$\305\373\337\350\020g\326[\215\237\361w$S\205\t\017\345-\025P";
+    PyObject *data = __Pyx_DecompressString(cstring, 1484, 2);
     if (unlikely(!data)) __PYX_ERR(0, 1, __pyx_L1_error)
     const char* const bytes = __Pyx_PyBytes_AsString(data);
     #if !CYTHON_ASSUME_SAFE_MACROS
     if (likely(bytes)); else { Py_DECREF(data); __PYX_ERR(0, 1, __pyx_L1_error) }
     #endif
-    #elif (CYTHON_COMPRESS_STRINGS) != 0 /* compression: zlib (1341 bytes) */
-const char* const cstring = "x\332\225\224\315o\023G\024\300\261\204 P\247\261\023\007B)\260\006$$$\3548|\264\212TUn\222R>l\342|\025\211V\243\361\356\254=\315zf\2753\233\330EH\034s\334\343\036\367\270G\037\363'\364\350\243\217\376\023\370\023\372f\326\216\035\032\202\252dg\336\314\373\330\367~\357\255\213\245\345\302\312\323'\343\247\264\362Ca\031\376Jk\2301.\r\2233FLiHn\010\342\035\020\257`\2545\211\271ot\271\357\031\224I\3421rbF9+|\331q\323!X\020\303<\327\337\300\3142\244\3275p\003\323\363\242m\371\214Q\326\200\030\006\267m\2072b\264\270E\nk\016%L\0326\367\300\253\325\362\0315\261T\206\207T6\r\331$\006\351\340\026\3302*\301f\024nm\222\000\361<\356\255\032\033j3l\"\315\246\362\266\035\334p\250\220c\205\303\261\245\356\353>u,\243\211Es\325\330\326\261\246\213\221\264E,\203\373\262p\236nLfR\366\310z\224\312\266_oQ!\246\222\233\272\2611u\210\245/\244\204\200\3027M\"\204\355;N\267\360s\021\273\264hj$\305q\t\323w.\3240}\026:\216.\nQf\363\302_\2023\223{\244\230\200B\211]\301\3556\245tW\213E\207\233\330ir\000\363tyy\271\374+zQ\335\330\231\320\324\260\3267\3666^\277\331\254lTwPe\343\305fy{{\023\313&B\233\335\016<\353\324\224\250J:r\213\330\333o\326^\241\365\347[\345J\202 \351\346\264\\@\220\030\225\010\235\276T\375@I\336\252\031\247\224z\342\320\004\375)e\203H4&\363\037\205\256\016Q\367\224\"a\204,,\361\016\364\020:\270\313\366\031?d\330q\220\353q\205\237\010u\020\334\226\207\330\203\346v\231Iy\001@\2025\214\252\300\276\344[\304\345\236T\022\362\264X\207!@.\220\321\202\3579\272\236\337\240\234Ia\223\326|^\225\251\276\001\320 \351a\223\324\261\271o:\\\0200\260i#Yu\360\221\207jj\341TSM\337\363`Cp\243&K\325\007\017Qs\212\220\305M\204\010i\251ic\270\016#\007G\365\371\302\246z\254\027\315\204tL\342\252\204\004\351\000S\001\006\035\325/\033\376\301\031V\217\264}\302\314\256\355\361\277\t\203\013\237Ap\340=\335\213i\374 \013n\3563\2542I\272\257\177:\016\260S\241\314\227DP\267lY\036\200\247.\302\211\204\250@'\300A\346L\001\242\222\264\204\032j\007\013\231\244\256G\347\263\371A\010*\205\324Z\020\0107\210\022$6""\301\007\312\201\003\267|UI\222\320h%\304\022\273\256\"\306]\302\270p\261\207[j\005L\212\273C\353.\356\252\367\270\334u\341\213A0,D\351\225\000\365\234\214\016\010\r\345\213P\333\307N\022\336\323\320\000'\224\346*\266\036w\234\252\337\252\253\022`\324X\"\n\351Q\027b8@[\000\301\304\031$\213\330\330w$H2\231Y\005TaM&TH,}\305\313\"\342\344\267\345\20555\352\242\013\371\000iH{\024\001\350CF\243i\351_\274\031\226>]\275p\345\352 }=\350\2042*\r2\363A>x\022\264\007\231\245\360\033u^\n/\206\345O\227.\314f\216:\301\207h-\002\2252\366\243\362 \223\013*QVm\325(\0176\331;\241\025\335\2170\330\344\356\204\260<PR>\312*\335\374 \247c\205(.\217\305?\342\354\031\342\27385\310-*\237\305\240\332\277\273\322\313\367~<\326\251\\\016\017\242\275\370Y/;\234\273\036\274\217\362\203t&\230\rkj\3736\304\203t.x\036>\213\256E\007qm\360u\213\231\271\243\017ay\332\242\177{\365\370\336q\355\370\264\341\307\362\010\322\254\312!5\310\334\206H\231\033!T~+\334\211n\3058\021\364\2716\310|\237\000[\032S:A\272\030\324\376\007Pezi\004\364}\177\245\362\317N\277\266\333\337\335\353\357\375>\204\027\275\215v\343|b\3720^\357\245z7\216\363\t#\031\375\324K\235C\350I\370\001Z\3605\375Yt\036\367\036\367p\257=e\366\261<\234\271\242\252\311\006\227\202FX\013\355\350el\367\300o\366\350]\230\002F\351\331a&\033,\205\363\375\233\217\000\272B\024:\361\335\270\014\207\205\234>+\203k\000(\275\020\224\006s\031\275\353\300\303\364\334\321a\200\003?|\031\341!\200]\217R\321B\244\360eo\351\303\215\370\001LC\372\273\360a\364KDcO\035\346\216\336\207\017\000\343\"\264(|\024ub=\2049\305+.\rr7\303\325h'\316\306\205\343\324I\221\331 \333\237/\304\030L\341\252\255_~\366G\221\032j\"o\243?{\367z\023n\013Z\1776S]\325\0275\347r\006\203\376\305\353\020y&}\364:\234\211.Gm\3708\340\360*\271\253\000`\330\252a>\331\356\367o\027\343\366\277&!\357\365";
-    PyObject *data = __Pyx_DecompressString(cstring, 1341, 1);
+    #elif (CYTHON_COMPRESS_STRINGS) != 0 /* compression: zlib (1351 bytes) */
+const char* const cstring = "x\332\225\224\315o\023G\024\300\261\204 P\247\261\023\007BS`\rHHH\254\223\360\3216RU\271IJ\2418\344\273H\264\032Mvg\355i\3263\233\235\331\304.B\342\230\343\036\347\270\307=\372\230c\217\034}\364\321\177\002\177B\337\314:\211CCP\225\354\314\233y\037\373\336\357\275uev\306\236{\362\370\350\231\235\373\316\236\201\277\331\005\314\030\227\226\303\031#\216\264$\267\004\t\367Hh[\013\r\342\354Xm\036\205\026e\222\204\214\034\233Q\316\354\317;\256\370\004\013b9\347\372[\230\271\226\014\333\026\256cz^\264\265\2101\312\352\020\303\342\236\347SF\254&w\211\275\340S\302\244\345\361\020\274\232\315\210Q\007Km\270Oe\303\222\rb\221\026n\202-\243\022l\006\341\026N\022 a\310\303ykIo\226G\244\323\320\336\236\217\353>\025\362H\341s\354\352\373\355\210\372\256\325\300\2421o\255\233X\303\305H\332$\256\305#i\237\247;\"sR\366\300z\220\312z\264\335\244B\014%7t\343a\352\023\327\\H\t\001E\3448D\010/\362\375\266\375S\005\007\264\342\030$\225\243\022\206\357\002\250a\370,L\034S\024\242\314\343\366_\2023\207\207\244\222\201B\231\235\035\264\033R\006\363\225\212\317\035\35478\200y233S\375\005=_^\3328\241i`-.m-\275|\265R[Z\336@\265\245\347+\325\365\365\025,\033\010\255\264[\360,RG\242e\322\222k\304[\177\265\360\033Z|\266V\255e\010\262n\016\3136\202\304\250D\350\364\245\356\007\312\362\326\3158\2454\023\207N\320\237R\326\211DGd\376\2430\325!\032\234Rd\214\220\213%\336\200\036B\0077\331\016\343\373\014\373>\nB\256\361\023\241\017\202{r\037\207\320\3346s(\267\001$X\303\250\n\034I\276F\002\036J-\241\320\210\3330\004(\0002F\210B\337\324\363+\224sR\330Ik>\255\312\321\337\000h\220\014\261C\266\261\263\343\370\\\0200\360h=[M\360\201\207n\252}\252\251N\024\206\260!\270\321\223\245\353\203\207\3509E\310\345\016B\2044\365\2641\274\r#\007G\375\371\302\246{l\026\303\204\264\034\022\350\204\004i\001S\001\006-\335/\017\376\301\031\326\220\354F\2049m/\344\177\023\006\027\021\203\340\300{\270\027\303\370A\026\334\331aXg\222u\337\374t\354a\277FY$\211\240A\325uC\000O\003\2043\tQ\201\216\201\203\314\231\006D%i\n=\324>""\0262K\335\214\316'\363\203\020T\n\2515!\020\256\023-H\354\200\017\224\003\007\356F\272\222,\241\301J\210+6\003M\214\007\204q\021\340\0207\365\n\2304w\237n\007\270\255\337\023\360 \200/\006\301\260\020\255\327\002\324s<: \324\265/B\273\021\366\263\360\241\201\0068\241\264@\263\r\271\357/G\315m]\002\214\032\313D!C\032@\014\037h\013 \2309\203\344\022\017G\276\004If3\253\201j\254\331\204\n\211e\244y\271D\034\377\266<w\207F]\264!\037 \ri\017\"\000}\310h0-\335\213\323j\366\343\325\013W\256\366\362\327\343\226\222\311l\2570\036\227\343\307\361n\2570\245\276\322\347)uQU?^\2720Z8h\305\357\222\205\004T\3328J\252\275B)\256%E\275-'e\260)\336Vnr/\301`S\272\255`\271\257\245rR\324\272\361^\311\304R(\255\036\211\177\244\3053\3047i\256W\232\324>\223\361r\367\316\\\247\334\371\376\320\244rY\355%[\351\323N\261?v=~\233\224{\371B<\252V\365\366\265\302\275|)~\246\236&\327\222\275t\265\367e\213\221\261\203w\252:l\321\2755\177x\367p\365\360\264\341\373\352\000\322\250\316!\327+\334\202H\205\033\n*\277\2516\222\233)\316\004s^\355\025\276\315\200M\035Q:F:\031\257\376\017\240\332\364\322\000\350\333\356\\\355\303Fwu\263\273\271\325\335\372\275\017/z\235l\246\345\314\364A\272\330\311u\246\017_\374\343~(\177\370\241\273\261\231\301\222\311\217\235\3349\250\036\253w\320\213/\351\317\302\364\250\363\250\203;\273Cf\357\253\375\221+\272\254b|)\256\253U\345%/R\257\003~\243\007oT\016`\345G\373\205b<\245\306\273\323\017\201\276f\245\374\364NZ\205\303D\311\234\265\3015 \225\237\210g{c\005\263\233\300\375\374\330\301~\214\343H\275Hp\037\010/&\271d\"\321\034\2137\315\341Fz\037\306\"\377\215z\220\374\234\3204\324\207\261\203\267\352>\360\234\204^\251\207I+5\323X\322\340\322\331^iZ\315'\033i1\265\017s\307E\026\343bw\334N1\230\302\325\256y\371\331_G\256o\210\274N\376\354\334\355\234p\2330\372\263\231\232\252>\2539\2273\030t/^\207\310#\371\203\227j$\271\234\354\302W\002\207\337\262\273\032\000\206mY\225\263\355^\367V%\335\375\0275\303\364\247";
+    PyObject *data = __Pyx_DecompressString(cstring, 1351, 1);
     if (unlikely(!data)) __PYX_ERR(0, 1, __pyx_L1_error)
     const char* const bytes = __Pyx_PyBytes_AsString(data);
     #if !CYTHON_ASSUME_SAFE_MACROS
     if (likely(bytes)); else { Py_DECREF(data); __PYX_ERR(0, 1, __pyx_L1_error) }
     #endif
-    #else /* compression: none (2593 bytes) */
-const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Check your internet connection.Cannot connect to server. Please check your internet connection and try again.Cannot connect to server. Running in offline mode.Client for communicating with the exam monitor server.Connection error: Error fetching flaglist: Error loading build hash: Server connection timed out.Server connection timed out. Please try again.Server error: Submission error: Submission failedSubmitted successfully.?/api/client/flaglist/api/client/ping/api/client/submitbuild_info.jsoncore/server_client.pyhttp://localhost:5000AF_INETConnectionErrorDEVELOPMENT_MEIPASSPath__Pyx_PyDict_NextRefSOCK_DGRAMServerClientServerClient.__init__ServerClient._load_build_hashServerClient.check_connectionServerClient.get_flaglistServerClient.get_local_ipServerClient.submit_dataTimeoutUnknownall_processesall_softwareasyncio.coroutinesautoReportauto_reportbase_pathbase_urlbuildHashbuild_hashbuild_infocheck_connectioncline_in_tracebackcloseconfigconfig_pathconnectcore.server_clientcurrent_versiondatadatetime__doc__eemailenabled__enter__errorerror_dataexceptionsexists__exit__f__file__frequencyfrozen__func__getget_flaglistget_local_ipgetsockname__init__intervalMinutesipAddressip_address_is_coroutineis_onlineitemsjsonlast_errorload_load_build_hash__main__message__metaclass____module__name__name__needsUpdateopenosparamsparentpathlibpayloadpoppost__prepare__printprocessesprograms__qualname__rrequestsresponserollNumberroll_numberrstripsself__set_name__setdefaultsettimeoutsocketsoftwarestatus_codesubmissionIdsubmit_datasys__test__timeoutvaluesversion\320\004\033\2301\360\n\000\t\n\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\013\2401\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\360\006\000\021\037\230d\240$\240a\240q\330\024\037\230q\330\024'\240q\330\024!\240\021\360\006\000\021\022\330\024\030\230\004\230A\230_\250A""\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230[\250\001\330\024\025\360\006\000\021\025\220N\320\"2\260!\2608\2701\330\020\030\230\007\230v\240V\2506\260\021\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\036:\270#\270Q\270a\330\014\024\220G\2306\240\026\240v\250Q\200A\360\n\000\t\n\330\014\r\330\020\030\230\001\330\020\036\230a\330\020\031\230\021\330\020\035\230T\240\035\250a\330\020\035\230T\240\021\330\020\035\230Q\330\020\034\230A\360\006\000\r\030\220x\230u\240A\330\020\022\220!\2204\220q\330\020\025\220Q\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\330\020\030\230\006\230d\240$\240a\240{\3202M\310T\320QU\320UV\320VW\340\020\035\230X\240U\250!\330\020\024\220N\240*\250D\260\001\260\031\270!\330\020\030\230\007\230t\240=\260\001\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\024\220G\2304\230}\250A\200A\340\010\t\360\006\000\r\021\220\006\220g\230Q\230f\240J\250f\260A\330\014\r\210[\230\001\230\021\330\014\r\340\020\021\220\030\230\022\320\033-\250Q\330\020\035\230Q\230l\250\"\250A\250Q\330\023\024\330\020\035\230Q\340\020\021\220\026\220q\330\014\023\2201\330\017\020\330\014\023\2201\200A\340\010\t\340\014\017\210w\220a\220u\230J\240a\340\020\034\230D\240\001\240\023\240A\360\006\000\021\035\230D\240\001\240\031\250'\260\021\340\014\032\230*\240B\240i\250r\260\021\340\014\017\210{\230'\240\021\330\025\031\230\021\230-\240x""\250q\330\024!\240\024\240U\250!\2501\330\024\033\230:\240T\250\021\250.\270\001\330\010\017\210}\230A\330\014\021\220\021\320\022.\250a\250q\330\010\017\210q\200A\340\010\t\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\001\340\014\020\220\r\230X\240]\260#\260Q\330\014\020\220\016\230a\330\014\023\2204\220q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\023\2201\320\004\027\220q\330\010\014\210L\230\010\240\007\240q\250\001\330\010\014\210K\220q\330\010\014\210M\230\021\330\010\014\210N\230!\330\010\014\210N\230$\320\036/\250q";
+    #else /* compression: none (2602 bytes) */
+const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Check your internet connection.Cannot connect to server. Please check your internet connection and try again.Cannot connect to server. Running in offline mode.Client for communicating with the exam monitor server.Connection error: Error fetching flaglist: Error loading build hash: Server connection timed out.Server connection timed out. Please try again.Server error: Submission error: Submission failedSubmitted successfully.?/api/client/flaglist/api/client/ping/api/client/submitbuild_info.jsoncore/server_client.pyhttp://localhost:5000AF_INETConnectionErrorDEVELOPMENT_MEIPASSPath__Pyx_PyDict_NextRefSOCK_DGRAMServerClientServerClient.__init__ServerClient._load_build_hashServerClient.check_connectionServerClient.get_flaglistServerClient.get_local_ipServerClient.submit_dataTimeoutUnknownall_processesall_softwareasyncio.coroutinesautoReportauto_reportbase_pathbase_urlbuildHashbuild_hashbuild_infocheck_connectioncline_in_tracebackcloseconfigconfig_pathconnectcore.server_clientcurrent_versiondatadatetime__doc__eemailenabled__enter__errorerror_dataexceptionsexists__exit__f__file__frequencyfrozen__func__getget_flaglistget_local_ipgetsockname__init__intervalMinutesipAddressip_address_is_coroutineis_onlineitemsjsonlast_errorload_load_build_hash__main__message__metaclass____module__name__name__needsUpdateopenosparamsparentpathlibpayloadpoppost__prepare__printprocessesprograms__qualname__rrequestsresponserollNumberroll_numberrstripsself__set_name__setdefaultsettimeoutsocketsoftwarestatus_codesubmissionIdsubmit_datasys__test__timeoutvaluesversion\320\004\033\2301\360\n\000\t\n\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\013\2401\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\360\006\000\021\037\230d\240$\240a\240q\330\024\037\230q\330\024'\240q\330\024!\240\021\360\006\000\021\022\330\024\030\230\004\230A\230_\250A""\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230[\250\001\330\024\025\360\006\000\021\025\220N\320\"2\260!\2608\2701\330\020\030\230\007\230v\240V\2506\260\021\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\036:\270#\270Q\270a\330\014\024\220G\2306\240\026\240v\250Q\200A\360\n\000\t\n\330\014\r\330\020\030\230\001\330\020\036\230a\330\020\031\230\021\330\020\035\230T\240\035\250a\330\020\035\230T\240\021\330\020\035\230Q\330\020\034\230A\360\006\000\r\030\220x\230u\240A\330\020\022\220!\2204\220q\330\020\025\220Q\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\330\020\030\230\006\230d\240$\240a\240{\3202M\310T\320QU\320UV\320VW\340\020\035\230X\240U\250!\330\020\024\220N\240*\250D\260\001\260\033\270J\300d\310!\3109\320TU\330\020\030\230\007\230t\240=\260\001\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\024\220G\2304\230}\250A\200A\340\010\t\360\006\000\r\021\220\006\220g\230Q\230f\240J\250f\260A\330\014\r\210[\230\001\230\021\330\014\r\340\020\021\220\030\230\022\320\033-\250Q\330\020\035\230Q\230l\250\"\250A\250Q\330\023\024\330\020\035\230Q\340\020\021\220\026\220q\330\014\023\2201\330\017\020\330\014\023\2201\200A\340\010\t\340\014\017\210w\220a\220u\230J\240a\340\020\034\230D\240\001\240\023\240A\360\006\000\021\035\230D\240\001\240\031\250'\260\021\340\014\032\230*\240B\240i\250r\260\021\340\014\017\210{\230'\240\021\330\025""\031\230\021\230-\240x\250q\330\024!\240\024\240U\250!\2501\330\024\033\230:\240T\250\021\250.\270\001\330\010\017\210}\230A\330\014\021\220\021\320\022.\250a\250q\330\010\017\210q\200A\340\010\t\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\001\340\014\020\220\r\230X\240]\260#\260Q\330\014\020\220\016\230a\330\014\023\2204\220q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\023\2201\320\004\027\220q\330\010\014\210L\230\010\240\007\240q\250\001\330\010\014\210K\220q\330\010\014\210M\230\021\330\010\014\210N\230!\330\010\014\210N\230$\320\036/\250q";
     PyObject *data = NULL;
     CYTHON_UNUSED_VAR(__Pyx_DecompressString);
     #endif

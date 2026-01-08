@@ -56,17 +56,16 @@ const ipWhitelistSchema = new mongoose.Schema({
 });
 
 // Index for faster lookups
-ipWhitelistSchema.index({ ip: 1, platform: 1 });
-ipWhitelistSchema.index({ startIP: 1, endIP: 1, platform: 1 });
+ipWhitelistSchema.index({ ip: 1 });
+ipWhitelistSchema.index({ startIP: 1, endIP: 1 });
 
 /**
- * Check if an IP is whitelisted for a given platform
+ * Check if an IP is whitelisted
  * @param {string} ipAddress - IP address to check
- * @param {string} platform - 'windows' or 'mac'
  * @returns {Promise<boolean>}
  */
-ipWhitelistSchema.statics.isIPWhitelisted = async function(ipAddress, platform) {
-    if (!ipAddress || !platform) {
+ipWhitelistSchema.statics.isIPWhitelisted = async function(ipAddress) {
+    if (!ipAddress) {
         return false;
     }
 
@@ -86,7 +85,6 @@ ipWhitelistSchema.statics.isIPWhitelisted = async function(ipAddress, platform) 
     const exactMatch = await this.findOne({
         type: 'single',
         ip: ipAddress,
-        platform: { $in: ['both', platform] },
         enabled: true
     });
 
@@ -97,7 +95,6 @@ ipWhitelistSchema.statics.isIPWhitelisted = async function(ipAddress, platform) 
     // Check for range match
     const ranges = await this.find({
         type: 'range',
-        platform: { $in: ['both', platform] },
         enabled: true
     });
 

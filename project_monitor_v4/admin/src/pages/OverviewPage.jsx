@@ -10,9 +10,9 @@ import {
   ChevronDown,
   UserCheck,
   UserX,
-  Clock,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  Palette
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -32,9 +32,8 @@ export default function OverviewPage() {
   const [thresholdMac, setThresholdMac] = useState(1)
   // Registration validation state
   const [registrationValidationEnabled, setRegistrationValidationEnabled] = useState(false)
-  const [allowUnregisteredCandidates, setAllowUnregisteredCandidates] = useState(true)
-  const [registrationValidationEnabledAt, setRegistrationValidationEnabledAt] = useState(null)
   const [registeredStudents, setRegisteredStudents] = useState([]) // Store full student records for 3-field matching
+  const [showRegistrationColors, setShowRegistrationColors] = useState(false)
   
   // IP whitelisting state
   const [ipWhitelistingEnabled, setIPWhitelistingEnabled] = useState(false)
@@ -53,8 +52,6 @@ export default function OverviewPage() {
       setThresholdWindows(response.data.thresholdWindows || 1)
       setThresholdMac(response.data.thresholdMac || 1)
       setRegistrationValidationEnabled(response.data.registrationValidationEnabled || false)
-      setAllowUnregisteredCandidates(response.data.allowUnregisteredCandidates ?? true)
-      setRegistrationValidationEnabledAt(response.data.registrationValidationEnabledAt || null)
       
       // Load registered students if validation is enabled
       if (response.data.registrationValidationEnabled) {
@@ -117,7 +114,7 @@ export default function OverviewPage() {
         
         // Determine registration status for display
         // All 3 fields (name, rollNumber, email) must match (case-insensitive)
-        let registrationStatus = 'none' // 'none' = validation off, 'registered', 'unregistered', 'prior'
+        let registrationStatus = 'none' // 'none' = validation off, 'registered', 'unregistered'
         if (registrationValidationEnabled) {
           const subName = (sub.name || '').toLowerCase().trim()
           const subRollNumber = (sub.rollNumber || '').toLowerCase().trim()
@@ -130,26 +127,7 @@ export default function OverviewPage() {
             student.email?.toLowerCase().trim() === subEmail
           )
           
-          if (isRegistered) {
-            registrationStatus = 'registered'
-          } else {
-            // When unregistered candidates are allowed, treat all unregistered as 'unregistered'
-            // When they're NOT allowed, distinguish prior submissions
-            if (!allowUnregisteredCandidates) {
-              // Check if submission was before validation was enabled
-              const submissionTime = new Date(sub.timestamp)
-              const validationEnabledTime = registrationValidationEnabledAt ? new Date(registrationValidationEnabledAt) : null
-              
-              if (validationEnabledTime && submissionTime < validationEnabledTime) {
-                registrationStatus = 'prior' // Submitted before validation was enabled
-              } else {
-                registrationStatus = 'unregistered'
-              }
-            } else {
-              // When unregistered are allowed, all non-registered are 'unregistered'
-              registrationStatus = 'unregistered'
-            }
-          }
+          registrationStatus = isRegistered ? 'registered' : 'unregistered'
         }
         
         // Determine IP whitelist status
@@ -278,40 +256,22 @@ export default function OverviewPage() {
               </CardContent>
             </Card>
             
-            {/* Unregistered or Prior based on setting */}
-            {allowUnregisteredCandidates ? (
-              <Card className="border-red-200 bg-red-50/30">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-100">
-                      <UserX className="h-6 w-6 text-red-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-500">Unregistered</p>
-                      <p className="text-3xl font-bold text-red-600">
-                        {filteredClients.filter(c => c.registrationStatus === 'unregistered').length}
-                      </p>
-                    </div>
+            {/* Unregistered */}
+            <Card className="border-red-200 bg-red-50/30">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-100">
+                    <UserX className="h-6 w-6 text-red-600" />
                   </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="border-blue-200 bg-blue-50/30">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100">
-                      <Clock className="h-6 w-6 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-500">Prior Submissions</p>
-                      <p className="text-3xl font-bold text-blue-600">
-                        {filteredClients.filter(c => c.registrationStatus === 'prior').length}
-                      </p>
-                    </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Unregistered</p>
+                    <p className="text-3xl font-bold text-red-600">
+                      {filteredClients.filter(c => c.registrationStatus === 'unregistered').length}
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
+                </div>
+              </CardContent>
+            </Card>
           </>
         )}
       </div>
@@ -351,25 +311,35 @@ export default function OverviewPage() {
             </div>
           ) : (
             <>
-              {/* Legend for registration status */}
+              {/* Legend for registration status with toggle */}
               {registrationValidationEnabled && (
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="h-4 w-4 text-green-600" />
-                    <span className="text-gray-600">Registered</span>
-                  </div>
-                  {allowUnregisteredCandidates && (
+                <div className="mb-4 p-3 bg-gray-50 rounded-lg flex flex-wrap items-center justify-between">
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-4 w-4 text-green-600" />
+                      <span className="text-gray-600">Registered</span>
+                    </div>
                     <div className="flex items-center gap-2">
                       <UserX className="h-4 w-4 text-red-600" />
-                      <span className="text-gray-600">Unregistered (shown in red)</span>
+                      <span className="text-gray-600">Unregistered</span>
                     </div>
-                  )}
-                  {!allowUnregisteredCandidates && (
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-blue-600" />
-                      <span className="text-gray-600">Submitted before validation (shown in blue)</span>
-                    </div>
-                  )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Palette className="h-4 w-4 text-gray-500" />
+                    <span className="text-sm text-gray-600">Row Colors</span>
+                    <button
+                      onClick={() => setShowRegistrationColors(!showRegistrationColors)}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                        showRegistrationColors ? 'bg-blue-600' : 'bg-gray-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                          showRegistrationColors ? 'translate-x-5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               )}
               <Table>
@@ -393,16 +363,14 @@ export default function OverviewPage() {
                   {displayedClients.map((client) => {
                     // Determine row styling based on registration status only
                     const getRowClass = () => {
-                      if (!registrationValidationEnabled) return ''
+                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
                       if (client.registrationStatus === 'unregistered') return 'bg-red-50'
-                      if (client.registrationStatus === 'prior') return 'bg-blue-50'
                       return ''
                     }
                     
                     const getTextClass = () => {
-                      if (!registrationValidationEnabled) return ''
+                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
                       if (client.registrationStatus === 'unregistered') return 'text-red-700'
-                      if (client.registrationStatus === 'prior') return 'text-blue-700'
                       return ''
                     }
                     
@@ -415,9 +383,6 @@ export default function OverviewPage() {
                             )}
                             {client.registrationStatus === 'unregistered' && (
                               <UserX className="h-4 w-4 text-red-600" title="Unregistered" />
-                            )}
-                            {client.registrationStatus === 'prior' && (
-                              <Clock className="h-4 w-4 text-blue-600" title="Submitted before validation" />
                             )}
                           </TableCell>
                         )}
@@ -442,7 +407,7 @@ export default function OverviewPage() {
                         {(() => {
                           if (!thresholdEnabled) {
                             return (
-                              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700">
+                              <span className="text-sm font-medium">
                                 {client.submissionCount}
                               </span>
                             )

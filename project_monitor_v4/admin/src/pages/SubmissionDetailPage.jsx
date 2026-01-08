@@ -99,14 +99,7 @@ export default function SubmissionDetailPage() {
       return null // Feature disabled
     }
 
-    const validationEnabledAt = settings.registrationValidationEnabledAt
-      ? new Date(settings.registrationValidationEnabledAt)
-      : null
-
-    const submissionDate = new Date(sub.timestamp)
-    const isAfterValidation = !validationEnabledAt || submissionDate >= validationEnabledAt
-
-    // Check if student is registered
+    // Check if student is registered (all 3 fields must match)
     const isRegistered = registeredStudents.some(
       student =>
         student.name?.toLowerCase().trim() === sub.name?.toLowerCase().trim() &&
@@ -114,21 +107,7 @@ export default function SubmissionDetailPage() {
         student.email?.toLowerCase().trim() === sub.email?.toLowerCase().trim()
     )
 
-    if (isRegistered) {
-      return 'registered'
-    }
-
-    // Not registered - check if submission was before validation enabled
-    if (!isAfterValidation) {
-      // Only show "prior" status if unregistered candidates are blocked
-      if (!settings.allowUnregisteredCandidates) {
-        return 'prior'
-      }
-      // If allowing unregistered, treat prior submissions as unregistered
-      return 'unregistered'
-    }
-
-    return 'unregistered'
+    return isRegistered ? 'registered' : 'unregistered'
   }
 
   // Helper function to convert IP to number for range comparison
@@ -203,14 +182,6 @@ export default function SubmissionDetailPage() {
       return (
         <div className="p-3 bg-green-50 rounded-lg">
           <UserCheck className="h-5 w-5 text-green-600" />
-        </div>
-      )
-    }
-
-    if (status === 'prior') {
-      return (
-        <div className="p-3 bg-blue-50 rounded-lg">
-          <Clock className="h-5 w-5 text-blue-600" />
         </div>
       )
     }
@@ -394,7 +365,7 @@ export default function SubmissionDetailPage() {
           onClick={() => navigate(`/student-submissions?email=${encodeURIComponent(submission.email)}`)}
         >
           <FileText className="h-4 w-4" />
-          All Submissions
+          Related Submissions
         </Button>
         <Button variant="outline" onClick={handleExportSubmission}>
           <Download className="h-4 w-4" />

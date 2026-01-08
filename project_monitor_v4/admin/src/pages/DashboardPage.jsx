@@ -71,23 +71,7 @@ export default function DashboardPage() {
   const getRegistrationStatus = (sub) => {
     if (!registrationValidationEnabled) return 'none'
     
-    if (isSubmissionRegistered(sub)) {
-      return 'registered'
-    }
-    
-    // When unregistered candidates are allowed, treat all unregistered as 'unregistered'
-    // When they're NOT allowed, distinguish prior submissions
-    if (!allowUnregisteredCandidates) {
-      // Check if submission was before validation was enabled
-      const submissionTime = new Date(sub.timestamp)
-      const validationEnabledTime = registrationValidationEnabledAt ? new Date(registrationValidationEnabledAt) : null
-      
-      if (validationEnabledTime && submissionTime < validationEnabledTime) {
-        return 'prior'
-      }
-    }
-    
-    return 'unregistered'
+    return isSubmissionRegistered(sub) ? 'registered' : 'unregistered'
   }
   
   // Helper to check if an IP is whitelisted
@@ -175,9 +159,6 @@ export default function DashboardPage() {
       return false
     }
     if (filter === 'unregistered' && getRegistrationStatus(sub) !== 'unregistered') {
-      return false
-    }
-    if (filter === 'prior' && getRegistrationStatus(sub) !== 'prior') {
       return false
     }
     // Filter by IP whitelist status
@@ -459,12 +440,7 @@ export default function DashboardPage() {
                   {registrationValidationEnabled && (
                     <>
                       <option value="registered">Registered Only</option>
-                      {allowUnregisteredCandidates && (
-                        <option value="unregistered">Unregistered Only</option>
-                      )}
-                      {!allowUnregisteredCandidates && (
-                        <option value="prior">Prior Submissions</option>
-                      )}
+                      <option value="unregistered">Unregistered Only</option>
                     </>
                   )}
                   {ipWhitelistingEnabled && (
@@ -527,25 +503,17 @@ export default function DashboardPage() {
                     <UserCheck className="h-4 w-4 text-green-600" />
                     <span className="text-gray-600">Registered</span>
                   </div>
-                  {allowUnregisteredCandidates && (
-                    <div className="flex items-center gap-2">
-                      <UserX className="h-4 w-4 text-red-600" />
-                      <span className="text-gray-600">Unregistered (red)</span>
-                    </div>
-                  )}
-                  {!allowUnregisteredCandidates && (
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-blue-600" />
-                      <span className="text-gray-600">Prior submissions (blue)</span>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <UserX className="h-4 w-4 text-red-600" />
+                    <span className="text-gray-600">Unregistered (red row when colors enabled)</span>
+                  </div>
                 </div>
               )}
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {showRegistrationColors && registrationValidationEnabled && (
-                      <TableHead className="w-10"></TableHead>
+                    {registrationValidationEnabled && (
+                      <TableHead className="w-10">Reg</TableHead>
                     )}
                     {ipWhitelistingEnabled && (
                       <TableHead className="w-10">IP</TableHead>
@@ -566,14 +534,12 @@ export default function DashboardPage() {
                     const getRowClass = () => {
                       if (!showRegistrationColors || !registrationValidationEnabled) return ''
                       if (regStatus === 'unregistered') return 'bg-red-50'
-                      if (regStatus === 'prior') return 'bg-blue-50'
                       return ''
                     }
                     
                     const getTextClass = () => {
                       if (!showRegistrationColors || !registrationValidationEnabled) return ''
                       if (regStatus === 'unregistered') return 'text-red-700'
-                      if (regStatus === 'prior') return 'text-blue-700'
                       return ''
                     }
                     
@@ -583,16 +549,13 @@ export default function DashboardPage() {
                         className={`cursor-pointer hover:bg-gray-100 ${getRowClass()}`}
                         onClick={() => navigate(`/submission/${sub._id}`)}
                       >
-                        {showRegistrationColors && registrationValidationEnabled && (
+                        {registrationValidationEnabled && (
                           <TableCell className="w-10 pr-0">
                             {regStatus === 'registered' && (
                               <UserCheck className="h-4 w-4 text-green-600" title="Registered" />
                             )}
                             {regStatus === 'unregistered' && (
                               <UserX className="h-4 w-4 text-red-600" title="Unregistered" />
-                            )}
-                            {regStatus === 'prior' && (
-                              <Clock className="h-4 w-4 text-blue-600" title="Prior submission" />
                             )}
                           </TableCell>
                         )}

@@ -162,7 +162,7 @@ router.post('/bulk', authMiddleware, async (req, res) => {
 router.put('/:id', authMiddleware, async (req, res) => {
     try {
         const { id } = req.params;
-        const { description, enabled, platform } = req.body;
+        const { type, ip, startIP, endIP, description, enabled, platform } = req.body;
         
         const entry = await IPWhitelist.findById(id);
         
@@ -170,6 +170,29 @@ router.put('/:id', authMiddleware, async (req, res) => {
             return res.status(404).json({ error: 'IP whitelist entry not found' });
         }
         
+        // Update type if provided
+        if (type !== undefined) entry.type = type;
+        
+        // Update IP fields based on type
+        if (type === 'single' || entry.type === 'single') {
+            if (ip !== undefined) entry.ip = ip;
+            // Clear range fields if switching to single
+            if (type === 'single') {
+                entry.startIP = undefined;
+                entry.endIP = undefined;
+            }
+        }
+        
+        if (type === 'range' || entry.type === 'range') {
+            if (startIP !== undefined) entry.startIP = startIP;
+            if (endIP !== undefined) entry.endIP = endIP;
+            // Clear single IP field if switching to range
+            if (type === 'range') {
+                entry.ip = undefined;
+            }
+        }
+        
+        // Update other fields
         if (description !== undefined) entry.description = description;
         if (enabled !== undefined) entry.enabled = enabled;
         if (platform !== undefined) entry.platform = platform;

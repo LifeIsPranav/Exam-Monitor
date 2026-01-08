@@ -162,7 +162,7 @@ class ServerClient:
                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))
             else:
                 error_data = response.json()
-                self.last_error = error_data.get('error', 'Submission failed')
+                self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))
                 return (False, self.last_error, None)
                 
         except requests.exceptions.ConnectionError:
