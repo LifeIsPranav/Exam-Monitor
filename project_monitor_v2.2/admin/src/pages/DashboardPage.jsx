@@ -33,7 +33,7 @@ export default function DashboardPage() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [deleteId, setDeleteId] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [filter, setFilter] = useState('all') // 'all', 'flagged-processes', 'flagged-software', 'any-flagged'
+  const [filter, setFilter] = useState('all') // 'all', 'any-flagged', 'no-flagged', 'flagged-processes', 'flagged-software', 'mac', 'windows'
   const [displayLimit, setDisplayLimit] = useState(20)
   const { addToast } = useToast()
 
@@ -50,7 +50,17 @@ export default function DashboardPage() {
         return false
       }
     }
+    // Filter by platform
+    if (filter === 'mac' && sub.buildHash !== 'MAC_WEB_CLIENT_v2.2') {
+      return false
+    }
+    if (filter === 'windows' && sub.buildHash === 'MAC_WEB_CLIENT_v2.2') {
+      return false
+    }
     // Filter by flagged status
+    if (filter === 'no-flagged' && ((sub.flaggedProcessCount || 0) > 0 || (sub.flaggedSoftwareCount || 0) > 0)) {
+      return false
+    }
     if (filter === 'flagged-processes' && (sub.flaggedProcessCount || 0) === 0) {
       return false
     }
@@ -272,7 +282,8 @@ export default function DashboardPage() {
             {/* Filter Options */}
             <div className="flex items-center gap-2 flex-wrap">
               <Filter className="h-4 w-4 text-gray-500" />
-              <div className="flex gap-1 flex-wrap">
+              <div className="flex gap-2 flex-wrap items-center">
+                {/* Main Filter Buttons */}
                 <Button
                   variant={filter === 'all' ? 'default' : 'outline'}
                   size="sm"
@@ -287,20 +298,20 @@ export default function DashboardPage() {
                 >
                   Any Flagged
                 </Button>
-                <Button
-                  variant={filter === 'flagged-processes' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setFilter('flagged-processes')}
+                
+                {/* Dropdown for More Filters */}
+                <select
+                  value={filter === 'all' || filter === 'any-flagged' ? '' : filter}
+                  onChange={(e) => e.target.value && setFilter(e.target.value)}
+                  className="px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 >
-                  Flagged Processes
-                </Button>
-                <Button
-                  variant={filter === 'flagged-software' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setFilter('flagged-software')}
-                >
-                  Flagged Software
-                </Button>
+                  <option value="">More Filters...</option>
+                  <option value="no-flagged">No Flagged Items</option>
+                  <option value="flagged-processes">Flagged Processes</option>
+                  <option value="flagged-software">Flagged Software</option>
+                  <option value="mac">Mac Only</option>
+                  <option value="windows">Windows Only</option>
+                </select>
               </div>
             </div>
           </div>

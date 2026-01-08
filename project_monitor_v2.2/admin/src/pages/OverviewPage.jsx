@@ -9,7 +9,7 @@ import {
   AlertTriangle,
   ChevronDown
 } from 'lucide-react'
-import { adminAPI } from '../lib/api'
+import { adminAPI, settingsAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
@@ -22,11 +22,26 @@ export default function OverviewPage() {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [displayLimit, setDisplayLimit] = useState(20)
+  const [thresholdEnabled, setThresholdEnabled] = useState(false)
+  const [thresholdWindows, setThresholdWindows] = useState(1)
+  const [thresholdMac, setThresholdMac] = useState(1)
   const { addToast } = useToast()
 
   useEffect(() => {
     loadData()
+    loadThresholds()
   }, [])
+
+  const loadThresholds = async () => {
+    try {
+      const response = await settingsAPI.getSettings()
+      setThresholdEnabled(response.data.thresholdEnabled || false)
+      setThresholdWindows(response.data.thresholdWindows || 1)
+      setThresholdMac(response.data.thresholdMac || 1)
+    } catch (error) {
+      console.error('Failed to load threshold settings:', error)
+    }
+  }
 
   const loadData = async () => {
     setLoading(true)
@@ -46,10 +61,18 @@ export default function OverviewPage() {
     const clientMap = new Map()
     const countMap = new Map()
     const flaggedMap = new Map()
+    const platformMap = new Map() // Track if client has any Mac submissions
     
     // Count submissions and flagged items per email
     for (const sub of submissions) {
       countMap.set(sub.email, (countMap.get(sub.email) || 0) + 1)
+      
+      // Check if this is a Mac submission
+      if (sub.buildHash === 'MAC_WEB_CLIENT_v2.2') {
+        platformMap.set(sub.email, 'mac')
+      } else if (!platformMap.has(sub.email)) {
+        platformMap.set(sub.email, 'windows')
+      }
       
       // Count flagged processes and software
       const flaggedProcesses = sub.processes?.filter(p => p.flagged).length || 0
@@ -68,7 +91,8 @@ export default function OverviewPage() {
         clientMap.set(sub.email, {
           ...sub,
           submissionCount: countMap.get(sub.email) || 1,
-          totalFlagged: flaggedMap.get(sub.email) || 0
+          totalFlagged: flaggedMap.get(sub.email) || 0,
+          platform: platformMap.get(sub.email) || 'windows'
         })
       }
     }
@@ -183,9 +207,26 @@ export default function OverviewPage() {
                       </TableCell>
                       <TableCell>{client.email}</TableCell>
                       <TableCell className="text-center">
-                        <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700">
-                          {client.submissionCount}
-                        </span>
+                        {(() => {
+                          if (!thresholdEnabled) {
+                            return (
+                              <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700">
+                                {client.submissionCount}
+                              </span>
+                            )
+                          }
+                          const threshold = client.platform === 'mac' ? thresholdMac : thresholdWindows
+                          const meetsThreshold = client.submissionCount >= threshold
+                          return (
+                            <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-sm font-medium ${
+                              meetsThreshold 
+                                ? 'bg-green-50 text-green-700' 
+                                : 'bg-red-50 text-red-700'
+                            }`}>
+                              {client.submissionCount}
+                            </span>
+                          )
+                        })()}
                       </TableCell>
                       <TableCell className="text-center">
                         {client.totalFlagged > 0 ? (

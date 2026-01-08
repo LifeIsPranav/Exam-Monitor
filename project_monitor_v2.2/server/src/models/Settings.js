@@ -33,6 +33,21 @@ const settingsSchema = new mongoose.Schema({
         type: Boolean,
         default: false  // If true, skip build hash verification completely
     },
+    // Submission threshold settings
+    thresholdEnabled: {
+        type: Boolean,
+        default: false
+    },
+    thresholdWindows: {
+        type: Number,
+        default: 1,
+        min: 0
+    },
+    thresholdMac: {
+        type: Number,
+        default: 1,
+        min: 0
+    },
     lastUpdated: {
         type: Date,
         default: Date.now
@@ -49,7 +64,10 @@ settingsSchema.statics.getSettings = async function() {
             autoReportEnabled: true,
             autoReportInterval: 30,
             autoReportFrequency: 3,
-            allowAllBuilds: false
+            allowAllBuilds: false,
+            thresholdEnabled: false,
+            thresholdWindows: 1,
+            thresholdMac: 1
         });
     }
     

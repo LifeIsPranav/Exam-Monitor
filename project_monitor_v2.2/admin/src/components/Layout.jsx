@@ -6,18 +6,21 @@ import {
   Monitor,
   Settings,
   Users,
-  Shield
+  Shield,
+  UserCog,
+  TrendingUp,
+  Timer
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cn } from '../lib/utils'
-
-import { UserCog } from 'lucide-react'
 
 const navItems = [
   { path: '/overview', icon: Users, label: 'Overview' },
   { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/flaglist', icon: ListFilter, label: 'Flaglist' },
-  { path: '/builds', icon: Shield, label: 'Build Integrity' },
+  { path: '/threshold', icon: TrendingUp, label: 'Threshold' },
+  { path: '/auto-report', icon: Timer, label: 'Auto Report' },
+  { path: '/builds', icon: Shield, label: 'Build Integrity', superadminOnly: true },
   { path: '/admins', icon: UserCog, label: 'Admins' },
   { path: '/settings', icon: Settings, label: 'Settings' },
 ]
@@ -34,11 +37,7 @@ export default function Layout({ children }) {
   // Filter nav items based on user role
   const filteredNavItems = navItems.filter(item => {
     // Only show Build Integrity to superadmins
-    if (item.path === '/builds') {
-      return user?.role === 'superadmin'
-    }
-    // Only show Admins to superadmins
-    if (item.path === '/admins') {
+    if (item.superadminOnly) {
       return user?.role === 'superadmin'
     }
     return true

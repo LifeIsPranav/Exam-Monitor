@@ -20,6 +20,10 @@ router.get('/', authMiddleware, async (req, res) => {
             autoReportEnabled: settings.autoReportEnabled,
             autoReportInterval: settings.autoReportInterval,
             autoReportFrequency: settings.autoReportFrequency,
+            allowAllBuilds: settings.allowAllBuilds,
+            thresholdEnabled: settings.thresholdEnabled,
+            thresholdWindows: settings.thresholdWindows,
+            thresholdMac: settings.thresholdMac,
             lastUpdated: settings.lastUpdated
         });
     } catch (error) {
@@ -34,7 +38,7 @@ router.get('/', authMiddleware, async (req, res) => {
  */
 router.put('/', authMiddleware, async (req, res) => {
     try {
-        const { autoReportEnabled, autoReportInterval, autoReportFrequency } = req.body;
+        const { autoReportEnabled, autoReportInterval, autoReportFrequency, allowAllBuilds, thresholdEnabled, thresholdWindows, thresholdMac } = req.body;
         
         let settings = await Settings.findOne({ key: 'global' });
         
@@ -61,6 +65,28 @@ router.put('/', authMiddleware, async (req, res) => {
             settings.autoReportFrequency = autoReportFrequency;
         }
         
+        if (typeof allowAllBuilds === 'boolean') {
+            settings.allowAllBuilds = allowAllBuilds;
+        }
+        
+        if (typeof thresholdEnabled === 'boolean') {
+            settings.thresholdEnabled = thresholdEnabled;
+        }
+        
+        if (typeof thresholdWindows === 'number') {
+            if (thresholdWindows < 0) {
+                return res.status(400).json({ error: 'Windows threshold must be at least 0' });
+            }
+            settings.thresholdWindows = thresholdWindows;
+        }
+        
+        if (typeof thresholdMac === 'number') {
+            if (thresholdMac < 0) {
+                return res.status(400).json({ error: 'Mac threshold must be at least 0' });
+            }
+            settings.thresholdMac = thresholdMac;
+        }
+        
         settings.lastUpdated = new Date();
         await settings.save();
         
@@ -71,6 +97,10 @@ router.put('/', authMiddleware, async (req, res) => {
                 autoReportEnabled: settings.autoReportEnabled,
                 autoReportInterval: settings.autoReportInterval,
                 autoReportFrequency: settings.autoReportFrequency,
+                allowAllBuilds: settings.allowAllBuilds,
+                thresholdEnabled: settings.thresholdEnabled,
+                thresholdWindows: settings.thresholdWindows,
+                thresholdMac: settings.thresholdMac,
                 lastUpdated: settings.lastUpdated
             }
         });

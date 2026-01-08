@@ -17,7 +17,8 @@ import {
   User,
   Hash,
   Activity,
-  FileText
+  FileText,
+  Laptop
 } from 'lucide-react'
 import { adminAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
@@ -353,15 +354,24 @@ export default function SubmissionDetailPage() {
           {/* Submission Details Section */}
           <div>
             <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-6">Submission Details</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.2fr_1.2fr] gap-6 items-center">
               {/* Timestamp */}
-              <div className="flex items-start gap-4">
-                <div className="p-3 bg-indigo-50 rounded-lg">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-indigo-50 rounded-lg flex-shrink-0">
                   <Clock className="h-5 w-5 text-indigo-600" />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Submitted At</label>
-                  <p className="text-base font-semibold text-gray-900 mt-1">{formatDateTime(submission.timestamp)}</p>
+                  <p className="text-base font-semibold text-gray-900 mt-1 flex items-center gap-2 flex-wrap">
+                    <span>{formatDateTime(submission.timestamp)}</span>
+                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${
+                      submission.buildHash === 'MAC_WEB_CLIENT_v2.2' 
+                        ? 'bg-blue-100 text-blue-700' 
+                        : 'bg-green-100 text-green-700'
+                    }`}>
+                      {submission.buildHash === 'MAC_WEB_CLIENT_v2.2' ? 'Mac' : 'Windows'}
+                    </span>
+                  </p>
                 </div>
               </div>
 
@@ -371,12 +381,12 @@ export default function SubmissionDetailPage() {
                   setActiveTab('processes')
                   setProcessFilter('flagged')
                 }}
-                className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer border border-transparent hover:border-yellow-200 w-full text-left"
+                className="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer border border-transparent hover:border-yellow-200 w-full text-left h-full"
               >
-                <div className="p-3 bg-yellow-50 rounded-lg">
+                <div className="p-3 bg-yellow-50 rounded-lg flex-shrink-0">
                   <Monitor className="h-5 w-5 text-yellow-600" />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <label className="text-xs font-medium text-gray-500 uppercase tracking-wide cursor-pointer">Processes</label>
                   <div className="flex items-center gap-2 mt-1">
                     <p className="text-base font-semibold text-gray-900">{submission.totalProcessCount || submission.processes?.length || 0}</p>
@@ -393,9 +403,9 @@ export default function SubmissionDetailPage() {
                   setActiveTab('software')
                   setSoftwareFilter('flagged')
                 }}
-                className="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer border border-transparent hover:border-red-200 w-full text-left"
+                className="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer border border-transparent hover:border-red-200 w-full text-left h-full"
               >
-                <div className="p-3 bg-red-50 rounded-lg">
+                <div className="p-3 bg-red-50 rounded-lg flex-shrink-0">
                   <Package className="h-5 w-5 text-red-600" />
                 </div>
                 <div className="flex-1">
