@@ -61,18 +61,10 @@ export default function OverviewPage() {
     const clientMap = new Map()
     const countMap = new Map()
     const flaggedMap = new Map()
-    const platformMap = new Map() // Track if client has any Mac submissions
     
     // Count submissions and flagged items per email
     for (const sub of submissions) {
       countMap.set(sub.email, (countMap.get(sub.email) || 0) + 1)
-      
-      // Check if this is a Mac submission
-      if (sub.buildHash === 'MAC_WEB_CLIENT_v2.2') {
-        platformMap.set(sub.email, 'mac')
-      } else if (!platformMap.has(sub.email)) {
-        platformMap.set(sub.email, 'windows')
-      }
       
       // Count flagged processes and software
       const flaggedProcesses = sub.processes?.filter(p => p.flagged).length || 0
@@ -86,13 +78,15 @@ export default function OverviewPage() {
     )
     
     // Keep only the latest submission per email, but add submission count and flagged count
+    // Platform is determined from the most recent submission
     for (const sub of sorted) {
       if (!clientMap.has(sub.email)) {
+        const platform = sub.buildHash === 'MAC_WEB_CLIENT_v2.2' ? 'mac' : 'windows'
         clientMap.set(sub.email, {
           ...sub,
           submissionCount: countMap.get(sub.email) || 1,
           totalFlagged: flaggedMap.get(sub.email) || 0,
-          platform: platformMap.get(sub.email) || 'windows'
+          platform: platform
         })
       }
     }
