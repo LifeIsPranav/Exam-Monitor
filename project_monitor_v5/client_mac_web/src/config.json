@@ -1,0 +1,58 @@
+{
+  "serverUrl": "http://localhost:5000/api",
+  "testMode": true,
+  "scanDuration": {
+    "min": 4,
+    "max": 10
+  },
+  "macProcesses": [
+    { "name": "Google Chrome", "flagged": true },
+    { "name": "Safari", "flagged": false },
+    { "name": "Firefox", "flagged": true },
+    { "name": "Microsoft Edge", "flagged": true },
+    { "name": "Brave Browser", "flagged": true },
+    { "name": "Opera", "flagged": true },
+    { "name": "Discord", "flagged": true },
+    { "name": "Slack", "flagged": true },
+    { "name": "WhatsApp", "flagged": true },
+    { "name": "Telegram", "flagged": true },
+    { "name": "Skype", "flagged": true },
+    { "name": "Zoom", "flagged": true },
+    { "name": "Microsoft Teams", "flagged": true },
+    { "name": "TextEdit", "flagged": false },
+    { "name": "Calculator", "flagged": false },
+    { "name": "Finder", "flagged": false },
+    { "name": "System Preferences", "flagged": false },
+    { "name": "Activity Monitor", "flagged": false }
+  ],
+  "macSoftware": [
+    { "name": "Google Chrome", "version": "120.0.6099.109", "flagged": true },
+    { "name": "Mozilla Firefox", "version": "121.0", "flagged": true },
+    { "name": "Microsoft Edge", "version": "120.0.2210.77", "flagged": true },
+    { "name": "Brave Browser", "version": "1.61.104", "flagged": true },
+    { "name": "Opera", "version": "105.0.4970.48", "flagged": true },
+    { "name": "Discord", "version": "0.0.292", "flagged": true },
+    { "name": "Slack", "version": "4.35.126", "flagged": true },
+    { "name": "WhatsApp", "version": "2.2352.14", "flagged": true },
+    { "name": "Telegram", "version": "10.3.2", "flagged": true },
+    { "name": "Skype", "version": "8.112.0.210", "flagged": true },
+    { "name": "Zoom", "version": "5.16.10", "flagged": true },
+    { "name": "Microsoft Teams", "version": "23306.405.2434.9229", "flagged": true },
+    { "name": "Visual Studio Code", "version": "1.85.1", "flagged": false },
+    { "name": "PyCharm", "version": "2023.3.2", "flagged": false },
+    { "name": "IntelliJ IDEA", "version": "2023.3.2", "flagged": false },
+    { "name": "Xcode", "version": "15.1", "flagged": false },
+    { "name": "Safari", "version": "17.2", "flagged": false },
+    { "name": "iTunes", "version": "12.12.10.1", "flagged": false },
+    { "name": "Pages", "version": "13.2", "flagged": false },
+    { "name": "Numbers", "version": "13.2", "flagged": false },
+    { "name": "Keynote", "version": "13.2", "flagged": false }
+  ],
+  "simulateData": {
+    "enableRandomSelection": true,
+    "minProcesses": 8,
+    "maxProcesses": 15,
+    "minSoftware": 12,
+    "maxSoftware": 20
+  }
+}
