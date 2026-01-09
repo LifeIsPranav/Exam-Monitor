@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
+const { requireWritePermission, logAdminAction } = require('../middleware/auth');
 const IPWhitelist = require('../models/IPWhitelist');
 
 /**
@@ -28,9 +29,11 @@ router.get('/', authMiddleware, async (req, res) => {
         
         const entries = await IPWhitelist.find(query).sort({ createdAt: -1 });
         
+        // Include user permissions in response for frontend to determine write access
         res.json({
             entries,
-            total: entries.length
+            total: entries.length,
+            canWrite: req.user.isSuperadmin || req.user.role === 'platform_admin' || (req.user.permissions?.ipWhitelist === true)
         });
     } catch (error) {
         console.error('Fetch IP whitelist error:', error);
@@ -42,7 +45,7 @@ router.get('/', authMiddleware, async (req, res) => {
  * POST /api/ip-whitelist
  * Add a new IP whitelist entry
  */
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, requireWritePermission('ip_whitelist'), logAdminAction('ip_added', 'Added IP to whitelist'), async (req, res) => {
     try {
         const { type, ip, startIP, endIP, platform, description, enabled } = req.body;
         
@@ -100,7 +103,7 @@ router.post('/', authMiddleware, async (req, res) => {
  * POST /api/ip-whitelist/bulk
  * Add multiple IP whitelist entries at once
  */
-router.post('/bulk', authMiddleware, async (req, res) => {
+router.post('/bulk', authMiddleware, requireWritePermission('ip_whitelist'), logAdminAction('ip_bulk_added', 'Bulk imported IPs'), async (req, res) => {
     try {
         const { entries } = req.body;
         
@@ -159,7 +162,7 @@ router.post('/bulk', authMiddleware, async (req, res) => {
  * PUT /api/ip-whitelist/:id
  * Update an IP whitelist entry
  */
-router.put('/:id', authMiddleware, async (req, res) => {
+router.put('/:id', authMiddleware, requireWritePermission('ip_whitelist'), logAdminAction('ip_updated', 'Updated IP in whitelist'), async (req, res) => {
     try {
         const { id } = req.params;
         const { type, ip, startIP, endIP, description, enabled, platform } = req.body;
@@ -210,7 +213,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
  * DELETE /api/ip-whitelist/:id
  * Delete an IP whitelist entry
  */
-router.delete('/:id', authMiddleware, async (req, res) => {
+router.delete('/:id', authMiddleware, requireWritePermission('ip_whitelist'), logAdminAction('ip_removed', 'Removed IP from whitelist'), async (req, res) => {
     try {
         const { id } = req.params;
         
@@ -231,7 +234,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
  * DELETE /api/ip-whitelist
  * Clear all IP whitelist entries
  */
-router.delete('/', authMiddleware, async (req, res) => {
+router.delete('/', authMiddleware, requireWritePermission('ip_whitelist'), logAdminAction('ip_cleared', 'Cleared all IPs from whitelist'), async (req, res) => {
     try {
         const result = await IPWhitelist.deleteMany({});
         

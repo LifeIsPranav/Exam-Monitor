@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
 const Admin = require('../models/Admin');
+const authMiddleware = require('../middleware/auth');
 
 // Superadmin credentials (hardcoded - not stored in database)
 const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME;
@@ -59,11 +60,14 @@ router.post('/login', async (req, res) => {
         let role = null;
         let isValid = false;
         let adminId = null;
+        let permissions = {};
+        let isSuperadmin = false;
         
         // Check if superadmin (hardcoded)
         if (username === SUPERADMIN_USERNAME) {
             isValid = await bcrypt.compare(password, superAdminHashedPassword);
             role = 'superadmin';
+            isSuperadmin = true;
         }
         // Check if admin from database
         else {
@@ -71,8 +75,9 @@ router.post('/login', async (req, res) => {
             if (admin) {
                 isValid = await admin.comparePassword(password);
                 if (isValid) {
-                    role = 'admin';
+                    role = admin.role || 'admin';  // Use role from database
                     adminId = admin._id;
+                    permissions = admin.permissions || {};
                     // Update last login
                     admin.lastLogin = new Date();
                     await admin.save();
@@ -84,9 +89,26 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
         
+        // Log login action for non-superadmin users
+        if (!isSuperadmin && adminId) {
+            try {
+                const AdminLog = require('../models/AdminLog');
+                await AdminLog.logAction(
+                    adminId,
+                    username,
+                    'login',
+                    `Logged in successfully`,
+                    { role },
+                    req.ip || req.connection.remoteAddress
+                );
+            } catch (logError) {
+                console.error('Failed to log login:', logError);
+            }
+        }
+        
         // Generate JWT token
         const token = jwt.sign(
-            { username, role, adminId },
+            { username, role, _id: adminId, permissions, isSuperadmin },
             process.env.JWT_SECRET,
             { expiresIn: '24h' }
         );
@@ -94,7 +116,7 @@ router.post('/login', async (req, res) => {
         res.json({
             message: 'Login successful',
             token,
-            user: { username, role }
+            user: { username, role, permissions, isSuperadmin }
         });
     } catch (error) {
         console.error('Login error:', error);
@@ -120,6 +142,36 @@ router.get('/verify', (req, res) => {
         res.json({ valid: true, user: decoded });
     } catch (error) {
         res.status(401).json({ valid: false });
+    }
+});
+
+/**
+ * POST /api/auth/logout
+ * Logout admin (logs the action for non-superadmin users)
+ */
+router.post('/logout', authMiddleware, async (req, res) => {
+    try {
+        // Log logout action for non-superadmin users
+        if (!req.user.isSuperadmin && req.user._id) {
+            try {
+                const AdminLog = require('../models/AdminLog');
+                await AdminLog.logAction(
+                    req.user._id,
+                    req.user.username,
+                    'logout',
+                    `Logged out`,
+                    { role: req.user.role },
+                    req.ip || req.connection.remoteAddress
+                );
+            } catch (logError) {
+                console.error('Failed to log logout:', logError);
+            }
+        }
+        
+        res.json({ message: 'Logout successful' });
+    } catch (error) {
+        console.error('Logout error:', error);
+        res.status(500).json({ error: 'Server error' });
     }
 });
 

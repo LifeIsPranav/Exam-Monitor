@@ -17,6 +17,8 @@ const settingsRoutes = require('./routes/settings');
 const buildsRoutes = require('./routes/builds');
 const registrationsRoutes = require('./routes/registrations');
 const ipWhitelistRoutes = require('./routes/ip-whitelist');
+const adminLogsRoutes = require('./routes/admin-logs');
+const permissionRequestsRoutes = require('./routes/permission-requests');
 
 const app = express();
 
@@ -34,6 +36,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/admin', buildsRoutes);
 app.use('/api/registrations', registrationsRoutes);
 app.use('/api/ip-whitelist', ipWhitelistRoutes);
+app.use('/api/admin-logs', adminLogsRoutes);
+app.use('/api/permission-requests', permissionRequestsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

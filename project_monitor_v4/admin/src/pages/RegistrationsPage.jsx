@@ -11,9 +11,12 @@ import {
   Save,
   Users,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  Lock,
+  Eye
 } from 'lucide-react'
-import { registrationsAPI, settingsAPI } from '../lib/api'
+import { registrationsAPI, settingsAPI, permissionRequestsAPI } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -21,6 +24,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { useToast } from '../components/ui/Toast'
 
 export default function RegistrationsPage() {
+  const { user } = useAuth()
   const [registrations, setRegistrations] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -32,7 +36,10 @@ export default function RegistrationsPage() {
     registrationValidationEnabled: false,
     allowUnregisteredCandidates: true
   })
+  const [settingsCanWrite, setSettingsCanWrite] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
+  const [canWrite, setCanWrite] = useState(false)
+  const [requestingPermission, setRequestingPermission] = useState(false)
   const fileInputRef = useRef(null)
   const { addToast } = useToast()
 
@@ -48,6 +55,7 @@ export default function RegistrationsPage() {
         registrationValidationEnabled: response.data.registrationValidationEnabled || false,
         allowUnregisteredCandidates: response.data.allowUnregisteredCandidates ?? true
       })
+      setSettingsCanWrite(response.data.canWrite || false)
     } catch (error) {
       console.error('Failed to load settings:', error)
     }
@@ -58,10 +66,27 @@ export default function RegistrationsPage() {
     try {
       const response = await registrationsAPI.getRegistrations({ limit: 10000 })
       setRegistrations(response.data.students || [])
+      setCanWrite(response.data.canWrite || false)
     } catch (error) {
       addToast('Failed to load registrations', 'error')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleRequestPermission = async () => {
+    setRequestingPermission(true)
+    try {
+      await permissionRequestsAPI.createRequest({
+        permissionType: 'registrations',
+        requestType: 'full_access',
+        reason: 'Need access to manage student registrations'
+      })
+      addToast('Permission request submitted. A platform administrator will review your request.', 'success')
+    } catch (error) {
+      addToast(error.response?.data?.error || 'Failed to submit request', 'error')
+    } finally {
+      setRequestingPermission(false)
     }
   }
 
@@ -230,6 +255,26 @@ export default function RegistrationsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can search and view registrations, but need permission to make changes.</p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleRequestPermission}
+            disabled={requestingPermission}
+          >
+            <Lock className="h-3 w-3 mr-1" />
+            Request Access
+          </Button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -272,10 +317,10 @@ export default function RegistrationsPage() {
             </div>
             <button
               onClick={handleToggleValidation}
-              disabled={savingSettings}
+              disabled={savingSettings || !settingsCanWrite}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                 settings.registrationValidationEnabled ? 'bg-blue-600' : 'bg-gray-300'
-              } ${savingSettings ? 'opacity-50 cursor-not-allowed' : ''}`}
+              } ${(savingSettings || !settingsCanWrite) ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -301,10 +346,10 @@ export default function RegistrationsPage() {
               </div>
               <button
                 onClick={handleToggleAllowUnregistered}
-                disabled={savingSettings}
+                disabled={savingSettings || !settingsCanWrite}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                   settings.allowUnregisteredCandidates ? 'bg-blue-600' : 'bg-gray-300'
-                } ${savingSettings ? 'opacity-50 cursor-not-allowed' : ''}`}
+                } ${(savingSettings || !settingsCanWrite) ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -334,26 +379,44 @@ export default function RegistrationsPage() {
 
       {/* Actions Row */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Button onClick={() => setShowAddForm(true)}>
-          <Plus className="h-4 w-4" />
-          Add Student
-        </Button>
-        <input
-          type="file"
-          accept=".csv,.txt"
-          onChange={handleFileUpload}
-          ref={fileInputRef}
-          className="hidden"
-        />
-        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-          <Upload className="h-4 w-4" />
-          Import CSV
-        </Button>
+        {canWrite ? (
+          <>
+            <Button onClick={() => setShowAddForm(true)}>
+              <Plus className="h-4 w-4" />
+              Add Student
+            </Button>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              onChange={handleFileUpload}
+              ref={fileInputRef}
+              className="hidden"
+            />
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="h-4 w-4" />
+              Import CSV
+            </Button>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 px-4 py-2 bg-yellow-50 text-yellow-800 rounded-lg border border-yellow-200">
+            <Lock className="h-4 w-4" />
+            <span className="text-sm">Read-only access. </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleRequestPermission}
+              disabled={requestingPermission}
+              className="ml-2"
+            >
+              Request Write Access
+            </Button>
+          </div>
+        )}
         <Button variant="outline" onClick={handleExportCSV} disabled={registrations.length === 0}>
           <Download className="h-4 w-4" />
           Export CSV
         </Button>
-        {registrations.length > 0 && (
+        {canWrite && registrations.length > 0 && (
           <Button variant="destructive" onClick={handleClearAll}>
             <Trash2 className="h-4 w-4" />
             Clear All
@@ -497,14 +560,18 @@ export default function RegistrationsPage() {
                         <TableCell>{reg.rollNumber}</TableCell>
                         <TableCell>{reg.email}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button size="sm" variant="outline" onClick={() => startEditing(reg)}>
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleDeleteRegistration(reg._id)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
+                          {canWrite ? (
+                            <div className="flex justify-end gap-2">
+                              <Button size="sm" variant="outline" onClick={() => startEditing(reg)}>
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                              <Button size="sm" variant="destructive" onClick={() => handleDeleteRegistration(reg._id)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-sm">-</span>
+                          )}
                         </TableCell>
                       </>
                     )}

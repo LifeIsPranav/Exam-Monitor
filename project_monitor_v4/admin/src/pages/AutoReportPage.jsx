@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Clock, Save, RefreshCw } from 'lucide-react'
+import { Clock, Save, RefreshCw, Lock, Eye } from 'lucide-react'
 import { settingsAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -9,6 +9,7 @@ import { useToast } from '../components/ui/Toast'
 export default function AutoReportPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [canWrite, setCanWrite] = useState(false)
   const [autoReportEnabled, setAutoReportEnabled] = useState(true)
   const [autoReportInterval, setAutoReportInterval] = useState(30)
   const [autoReportFrequency, setAutoReportFrequency] = useState(3)
@@ -25,6 +26,7 @@ export default function AutoReportPage() {
       setAutoReportEnabled(response.data.autoReportEnabled ?? true)
       setAutoReportInterval(response.data.autoReportInterval ?? 30)
       setAutoReportFrequency(response.data.autoReportFrequency ?? 3)
+      setCanWrite(response.data.canWrite || false)
     } catch (error) {
       addToast('Failed to load auto-report settings', 'error')
     } finally {
@@ -58,6 +60,18 @@ export default function AutoReportPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can view auto-report settings, but only Platform Administrators can make changes.</p>
+          </div>
+          <Lock className="h-4 w-4 text-amber-600" />
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Auto-Report Timer</h1>
@@ -67,7 +81,7 @@ export default function AutoReportPage() {
       </div>
 
       {/* Auto-Report Settings Card */}
-      <Card>
+      <Card className={!canWrite ? 'opacity-90' : ''}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-indigo-600" />
@@ -86,10 +100,11 @@ export default function AutoReportPage() {
               </p>
             </div>
             <button
-              onClick={() => setAutoReportEnabled(!autoReportEnabled)}
+              onClick={() => canWrite && setAutoReportEnabled(!autoReportEnabled)}
+              disabled={!canWrite}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                 autoReportEnabled ? 'bg-blue-600' : 'bg-gray-300'
-              }`}
+              } ${!canWrite ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -116,7 +131,7 @@ export default function AutoReportPage() {
                     max="1440"
                     value={autoReportInterval}
                     onChange={(e) => setAutoReportInterval(e.target.value)}
-                    disabled={!autoReportEnabled}
+                    disabled={!autoReportEnabled || !canWrite}
                     className="w-32"
                   />
                   <span className="text-gray-500">minutes</span>
@@ -128,12 +143,13 @@ export default function AutoReportPage() {
                   {[15, 30, 45, 60].map((mins) => (
                     <button
                       key={mins}
-                      onClick={() => setAutoReportInterval(mins)}
+                      onClick={() => canWrite && setAutoReportInterval(mins)}
+                      disabled={!canWrite}
                       className={`px-3 py-1 text-sm rounded-full border transition-colors ${
                         autoReportInterval === mins
                           ? 'bg-blue-100 border-blue-300 text-blue-700'
                           : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
-                      }`}
+                      } ${!canWrite ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {mins} min
                     </button>
@@ -156,7 +172,7 @@ export default function AutoReportPage() {
                     max="100"
                     value={autoReportFrequency}
                     onChange={(e) => setAutoReportFrequency(e.target.value)}
-                    disabled={!autoReportEnabled}
+                    disabled={!autoReportEnabled || !canWrite}
                     className="w-32"
                   />
                   <span className="text-gray-500">times</span>
@@ -165,12 +181,13 @@ export default function AutoReportPage() {
                   {[1, 2, 3, 5, 10].map((count) => (
                     <button
                       key={count}
-                      onClick={() => setAutoReportFrequency(count)}
+                      onClick={() => canWrite && setAutoReportFrequency(count)}
+                      disabled={!canWrite}
                       className={`px-3 py-1 text-sm rounded-full border transition-colors ${
                         autoReportFrequency === count
                           ? 'bg-blue-100 border-blue-300 text-blue-700'
                           : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
-                      }`}
+                      } ${!canWrite ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {count}x
                     </button>
@@ -194,12 +211,14 @@ export default function AutoReportPage() {
           )}
 
           {/* Save Button */}
-          <div className="flex justify-end pt-4 border-t">
-            <Button onClick={handleSave} disabled={saving}>
-              <Save className="h-4 w-4 mr-2" />
-              {saving ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </div>
+          {canWrite && (
+            <div className="flex justify-end pt-4 border-t">
+              <Button onClick={handleSave} disabled={saving}>
+                <Save className="h-4 w-4 mr-2" />
+                {saving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

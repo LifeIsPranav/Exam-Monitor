@@ -14,6 +14,8 @@ import AdminsPage from './pages/AdminsPage'
 import BuildsPage from './pages/BuildsPage'
 import RegistrationsPage from './pages/RegistrationsPage'
 import IPWhitelistPage from './pages/IPWhitelistPage'
+import AdminLogsPage from './pages/AdminLogsPage'
+import PermissionRequestsPage from './pages/PermissionRequestsPage'
 
 // Protected Route wrapper
 function ProtectedRoute({ children }) {
@@ -160,6 +162,22 @@ export default function App() {
         element={
           <ProtectedRoute>
             <IPWhitelistPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/admin-logs" 
+        element={
+          <ProtectedRoute>
+            <AdminLogsPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/permission-requests" 
+        element={
+          <ProtectedRoute>
+            <PermissionRequestsPage />
           </ProtectedRoute>
         } 
       />

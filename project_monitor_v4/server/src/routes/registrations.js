@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
+const { requireWritePermission, logAdminAction } = require('../middleware/auth');
 const StudentRegistration = require('../models/StudentRegistration');
 
 /**
@@ -35,10 +36,12 @@ router.get('/', authMiddleware, async (req, res) => {
         
         const total = await StudentRegistration.countDocuments(query);
         
+        // Include user permissions in response for frontend to determine write access
         res.json({
             students,
             total,
-            count: students.length
+            count: students.length,
+            canWrite: req.user.isSuperadmin || req.user.role === 'platform_admin' || (req.user.permissions?.registrations === true)
         });
     } catch (error) {
         console.error('Fetch registrations error:', error);
@@ -50,7 +53,7 @@ router.get('/', authMiddleware, async (req, res) => {
  * POST /api/registrations
  * Add a single registered student (admin only)
  */
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, requireWritePermission('registrations'), logAdminAction('registration_added', 'Added student registration'), async (req, res) => {
     try {
         const { name, rollNumber, email } = req.body;
         
@@ -104,7 +107,7 @@ router.post('/', authMiddleware, async (req, res) => {
  * POST /api/registrations/bulk
  * Bulk add registered students (admin only)
  */
-router.post('/bulk', authMiddleware, async (req, res) => {
+router.post('/bulk', authMiddleware, requireWritePermission('registrations'), logAdminAction('registration_bulk_added', 'Bulk imported registrations'), async (req, res) => {
     try {
         const { students } = req.body;
         
@@ -169,7 +172,7 @@ router.post('/bulk', authMiddleware, async (req, res) => {
  * PUT /api/registrations/:id
  * Update a registered student (admin only)
  */
-router.put('/:id', authMiddleware, async (req, res) => {
+router.put('/:id', authMiddleware, requireWritePermission('registrations'), logAdminAction('registration_updated', 'Updated student registration'), async (req, res) => {
     try {
         const { id } = req.params;
         const { name, rollNumber, email } = req.body;
@@ -222,7 +225,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
  * DELETE /api/registrations/:id
  * Delete a registered student (admin only)
  */
-router.delete('/:id', authMiddleware, async (req, res) => {
+router.delete('/:id', authMiddleware, requireWritePermission('registrations'), logAdminAction('registration_removed', 'Deleted student registration'), async (req, res) => {
     try {
         const { id } = req.params;
         
@@ -245,7 +248,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
  * DELETE /api/registrations
  * Clear all registrations (admin only)
  */
-router.delete('/', authMiddleware, async (req, res) => {
+router.delete('/', authMiddleware, requireWritePermission('registrations'), logAdminAction('registration_cleared', 'Cleared all registrations'), async (req, res) => {
     try {
         const result = await StudentRegistration.deleteMany({});
         

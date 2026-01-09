@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Plus, Trash2, RefreshCw, Monitor, Package, Upload, Search, X, FileSpreadsheet } from 'lucide-react'
+import { Plus, Trash2, RefreshCw, Monitor, Package, Upload, Search, X, FileSpreadsheet, Lock, Eye } from 'lucide-react'
 import { flaglistAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -15,6 +15,7 @@ export default function FlaglistPage() {
   const [programInput, setProgramInput] = useState('')
   const [softwareInput, setSoftwareInput] = useState('')
   const [deleteItem, setDeleteItem] = useState(null)
+  const [canWrite, setCanWrite] = useState(false)
   const programFileRef = useRef(null)
   const softwareFileRef = useRef(null)
   const { addToast } = useToast()
@@ -29,6 +30,7 @@ export default function FlaglistPage() {
       const response = await flaglistAPI.getFlaglist()
       setPrograms(response.data.programs.items || [])
       setSoftware(response.data.software.items || [])
+      setCanWrite(response.data.canWrite || false)
     } catch (error) {
       addToast('Failed to load flaglist', 'error')
     } finally {
@@ -180,6 +182,18 @@ export default function FlaglistPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can search and view the flaglist, but only Platform Administrators can make changes.</p>
+          </div>
+          <Lock className="h-4 w-4 text-amber-600" />
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -196,7 +210,7 @@ export default function FlaglistPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Flagged Programs */}
-        <Card>
+        <Card className={!canWrite ? 'opacity-90' : ''}>
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50">
@@ -214,24 +228,26 @@ export default function FlaglistPage() {
                 accept=".csv,.txt"
                 className="hidden"
               />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => programFileRef.current?.click()}
-                title="Import from CSV"
-              >
-                <Upload className="h-4 w-4" />
-                Import
-              </Button>
+              {canWrite && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => programFileRef.current?.click()}
+                  title="Import from CSV"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Combined Search & Add Input */}
-            <form onSubmit={handleAddProgram} className="flex gap-2">
+            {/* Search Input (always visible) / Add Input (only when can write) */}
+            <form onSubmit={canWrite ? handleAddProgram : (e) => e.preventDefault()} className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search or add program (e.g., discord.exe)"
+                  placeholder={canWrite ? "Search or add program (e.g., discord.exe)" : "Search programs..."}
                   value={programInput}
                   onChange={(e) => setProgramInput(e.target.value)}
                   className="pl-9 pr-9"
@@ -246,18 +262,20 @@ export default function FlaglistPage() {
                   </button>
                 )}
               </div>
-              <Button 
-                type="submit" 
-                size="icon" 
-                disabled={!programInput.trim() || programExists}
-                title={programExists ? 'Already exists' : 'Add to flaglist'}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
+              {canWrite && (
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  disabled={!programInput.trim() || programExists}
+                  title={programExists ? 'Already exists' : 'Add to flaglist'}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              )}
             </form>
 
             {/* Show add hint when typing something new */}
-            {programInput.trim() && !programExists && (
+            {canWrite && programInput.trim() && !programExists && (
               <p className="text-xs text-green-600 flex items-center gap-1">
                 <Plus className="h-3 w-3" />
                 Press Enter or click + to add "{programInput.trim()}"
@@ -289,13 +307,15 @@ export default function FlaglistPage() {
                     className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
                   >
                     <span className="text-sm font-medium">{program}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteItem({ type: 'program', name: program })}
-                    >
-                      <Trash2 className="h-4 w-4 text-red-500" />
-                    </Button>
+                    {canWrite && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteItem({ type: 'program', name: program })}
+                      >
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    )}
                   </div>
                 ))
               )}
@@ -313,7 +333,7 @@ export default function FlaglistPage() {
         </Card>
 
         {/* Flagged Software */}
-        <Card>
+        <Card className={!canWrite ? 'opacity-90' : ''}>
           <CardHeader>
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-50">
@@ -331,24 +351,26 @@ export default function FlaglistPage() {
                 accept=".csv,.txt"
                 className="hidden"
               />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => softwareFileRef.current?.click()}
-                title="Import from CSV"
-              >
-                <Upload className="h-4 w-4" />
-                Import
-              </Button>
+              {canWrite && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => softwareFileRef.current?.click()}
+                  title="Import from CSV"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import
+                </Button>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Combined Search & Add Input */}
-            <form onSubmit={handleAddSoftware} className="flex gap-2">
+            {/* Search Input (always visible) / Add Input (only when can write) */}
+            <form onSubmit={canWrite ? handleAddSoftware : (e) => e.preventDefault()} className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search or add software (e.g., teamviewer)"
+                  placeholder={canWrite ? "Search or add software (e.g., teamviewer)" : "Search software..."}
                   value={softwareInput}
                   onChange={(e) => setSoftwareInput(e.target.value)}
                   className="pl-9 pr-9"
@@ -363,18 +385,20 @@ export default function FlaglistPage() {
                   </button>
                 )}
               </div>
-              <Button 
-                type="submit" 
-                size="icon" 
-                disabled={!softwareInput.trim() || softwareExists}
-                title={softwareExists ? 'Already exists' : 'Add to flaglist'}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
+              {canWrite && (
+                <Button 
+                  type="submit" 
+                  size="icon" 
+                  disabled={!softwareInput.trim() || softwareExists}
+                  title={softwareExists ? 'Already exists' : 'Add to flaglist'}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              )}
             </form>
 
             {/* Show add hint when typing something new */}
-            {softwareInput.trim() && !softwareExists && (
+            {canWrite && softwareInput.trim() && !softwareExists && (
               <p className="text-xs text-green-600 flex items-center gap-1">
                 <Plus className="h-3 w-3" />
                 Press Enter or click + to add "{softwareInput.trim()}"
@@ -406,13 +430,15 @@ export default function FlaglistPage() {
                     className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
                   >
                     <span className="text-sm font-medium">{item}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteItem({ type: 'software', name: item })}
-                    >
-                      <Trash2 className="h-4 w-4 text-red-500" />
-                    </Button>
+                    {canWrite && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteItem({ type: 'software', name: item })}
+                      >
+                        <Trash2 className="h-4 w-4 text-red-500" />
+                      </Button>
+                    )}
                   </div>
                 ))
               )}
@@ -430,22 +456,24 @@ export default function FlaglistPage() {
         </Card>
       </div>
 
-      {/* Import Help */}
-      <Card className="bg-blue-50 border-blue-200">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <FileSpreadsheet className="h-5 w-5 text-blue-600 mt-0.5" />
-            <div>
-              <p className="font-medium text-blue-900">Bulk Import</p>
-              <p className="text-sm text-blue-700 mt-1">
-                You can import multiple items at once using a CSV or TXT file. 
-                Put each item on a new line, or separate them with commas. 
-                Duplicates will be automatically skipped.
-              </p>
+      {/* Import Help - only show when can write */}
+      {canWrite && (
+        <Card className="bg-blue-50 border-blue-200">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <FileSpreadsheet className="h-5 w-5 text-blue-600 mt-0.5" />
+              <div>
+                <p className="font-medium text-blue-900">Bulk Import</p>
+                <p className="text-sm text-blue-700 mt-1">
+                  You can import multiple items at once using a CSV or TXT file. 
+                  Put each item on a new line, or separate them with commas. 
+                  Duplicates will be automatically skipped.
+                </p>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Delete Dialog */}
       <AlertDialog

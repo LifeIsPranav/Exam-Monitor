@@ -57,7 +57,7 @@ export const adminAPI = {
 
 // Flaglist API
 export const flaglistAPI = {
-  getFlaglist: () => api.get('/flaglist'),
+  getFlaglist: () => api.get('/flaglist/admin'),
   addProgram: (item) => api.post('/flaglist/programs', { item }),
   removeProgram: (item) => api.delete(`/flaglist/programs/${encodeURIComponent(item)}`),
   addSoftware: (item) => api.post('/flaglist/software', { item }),
@@ -118,6 +118,24 @@ export const ipWhitelistAPI = {
   deleteEntry: (id) => api.delete(`/ip-whitelist/${id}`),
   clearAll: () => api.delete('/ip-whitelist'),
   checkIP: (ip, platform) => api.get('/ip-whitelist/check', { params: { ip, platform } }),
+}
+
+// Admin Logs API
+export const adminLogsAPI = {
+  getLogs: (params) => api.get('/admin-logs', { params }),
+  getActions: () => api.get('/admin-logs/actions'),
+  getStats: () => api.get('/admin-logs/stats'),
+}
+
+// Permission Requests API
+export const permissionRequestsAPI = {
+  getRequests: (params) => api.get('/permission-requests', { params }),
+  getMyRequests: () => api.get('/permission-requests/my-requests'),
+  createRequest: (data) => api.post('/permission-requests', data),
+  reviewRequest: (id, data) => api.put(`/permission-requests/${id}`, data),
+  revokePermission: (adminId, data) => api.post(`/permission-requests/revoke/${adminId}`, data),
+  checkPermission: (permissionType) => api.get(`/permission-requests/check/${permissionType}`),
+  getPendingCount: () => api.get('/permission-requests/pending-count'),
 }
 
 // Add registrations to adminAPI for convenience

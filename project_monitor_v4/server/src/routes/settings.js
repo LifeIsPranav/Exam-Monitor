@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
+const { platformAdminOnly, logAdminAction } = require('../middleware/auth');
 const Settings = require('../models/Settings');
 
 /**
@@ -15,6 +16,9 @@ const Settings = require('../models/Settings');
 router.get('/', authMiddleware, async (req, res) => {
     try {
         const settings = await Settings.getSettings();
+        
+        // Determine if user has write access
+        const canWrite = req.user.isSuperadmin || req.user.role === 'platform_admin';
         
         res.json({
             autoReportEnabled: settings.autoReportEnabled,
@@ -34,7 +38,8 @@ router.get('/', authMiddleware, async (req, res) => {
             allowAllIPsMac: settings.allowAllIPsMac,
             useSeparateIPSettings: settings.useSeparateIPSettings,
             ipWhitelistingEnabledAt: settings.ipWhitelistingEnabledAt,
-            lastUpdated: settings.lastUpdated
+            lastUpdated: settings.lastUpdated,
+            canWrite
         });
     } catch (error) {
         console.error('Fetch settings error:', error);
@@ -44,9 +49,9 @@ router.get('/', authMiddleware, async (req, res) => {
 
 /**
  * PUT /api/settings
- * Update settings (admin only)
+ * Update settings (platform_admin and superadmin only)
  */
-router.put('/', authMiddleware, async (req, res) => {
+router.put('/', authMiddleware, platformAdminOnly, logAdminAction('settings_updated', 'Updated application settings'), async (req, res) => {
     try {
         const { 
             autoReportEnabled, 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, RefreshCw, UserPlus, User, Shield, Search, X, Eye, EyeOff } from 'lucide-react'
+import { Plus, Trash2, RefreshCw, UserPlus, User, Shield, Search, X, Eye, EyeOff, Lock, Crown } from 'lucide-react'
 import { adminsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
@@ -13,6 +13,7 @@ export default function AdminsPage() {
   const { user } = useAuth()
   const [admins, setAdmins] = useState([])
   const [loading, setLoading] = useState(true)
+  const [canWrite, setCanWrite] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
@@ -20,7 +21,12 @@ export default function AdminsPage() {
   const [selectedAdmin, setSelectedAdmin] = useState(null)
   const [newUsername, setNewUsername] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [newContact, setNewContact] = useState('')
+  const [newAuthority, setNewAuthority] = useState('')
   const [editPassword, setEditPassword] = useState('')
+  const [editRole, setEditRole] = useState('admin')
+  const [editContact, setEditContact] = useState('')
+  const [editAuthority, setEditAuthority] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showEditPassword, setShowEditPassword] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -36,6 +42,7 @@ export default function AdminsPage() {
     try {
       const response = await adminsAPI.getAdmins()
       setAdmins(response.data.admins || [])
+      setCanWrite(response.data.canWrite || false)
     } catch (error) {
       addToast('Failed to load admins', 'error')
     } finally {
@@ -46,7 +53,9 @@ export default function AdminsPage() {
   // Filter admins based on search
   const filteredAdmins = admins.filter(admin =>
     admin.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    admin.createdBy.toLowerCase().includes(searchQuery.toLowerCase())
+    admin.createdBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (admin.contact && admin.contact.toLowerCase().includes(searchQuery.toLowerCase())) ||
+    (admin.authority && admin.authority.toLowerCase().includes(searchQuery.toLowerCase()))
   )
 
   const handleCreateAdmin = async (e) => {
@@ -66,12 +75,16 @@ export default function AdminsPage() {
     try {
       await adminsAPI.createAdmin({
         username: newUsername.trim(),
-        password: newPassword
+        password: newPassword,
+        contact: newContact.trim(),
+        authority: newAuthority.trim()
       })
       addToast('Admin created successfully', 'success')
       setShowCreateModal(false)
       setNewUsername('')
       setNewPassword('')
+      setNewContact('')
+      setNewAuthority('')
       loadAdmins()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to create admin', 'error')
@@ -83,25 +96,33 @@ export default function AdminsPage() {
   const handleUpdateAdmin = async (e) => {
     e.preventDefault()
 
-    if (!editPassword.trim()) {
-      addToast('Password is required', 'error')
-      return
-    }
-
-    if (editPassword.length < 4) {
+    // Password is optional, but if provided must be at least 4 chars
+    if (editPassword.trim() && editPassword.length < 4) {
       addToast('Password must be at least 4 characters', 'error')
       return
     }
 
     setUpdating(true)
     try {
-      await adminsAPI.updateAdmin(selectedAdmin._id, {
-        password: editPassword
-      })
-      addToast('Admin password updated successfully', 'success')
+      const updateData = {
+        role: editRole,
+        contact: editContact.trim(),
+        authority: editAuthority.trim()
+      }
+      
+      // Only include password if it was changed
+      if (editPassword.trim()) {
+        updateData.password = editPassword
+      }
+
+      await adminsAPI.updateAdmin(selectedAdmin._id, updateData)
+      addToast('Admin updated successfully', 'success')
       setShowEditModal(false)
       setSelectedAdmin(null)
       setEditPassword('')
+      setEditRole('admin')
+      setEditContact('')
+      setEditAuthority('')
       loadAdmins()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to update admin', 'error')
@@ -138,6 +159,9 @@ export default function AdminsPage() {
   const openEditModal = (admin) => {
     setSelectedAdmin(admin)
     setEditPassword('')
+    setEditRole(admin.role || 'admin')
+    setEditContact(admin.contact || '')
+    setEditAuthority(admin.authority || '')
     setShowEditPassword(false)
     setShowEditModal(true)
   }
@@ -149,6 +173,18 @@ export default function AdminsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can search and view admin accounts, but only Platform Administrators can manage them.</p>
+          </div>
+          <Lock className="h-4 w-4 text-amber-600" />
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -160,15 +196,17 @@ export default function AdminsPage() {
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button onClick={() => {
-            setNewUsername('')
-            setNewPassword('')
-            setShowPassword(false)
-            setShowCreateModal(true)
-          }}>
-            <UserPlus className="h-4 w-4 mr-2" />
-            Add Admin
-          </Button>
+          {canWrite && (
+            <Button onClick={() => {
+              setNewUsername('')
+              setNewPassword('')
+              setShowPassword(false)
+              setShowCreateModal(true)
+            }}>
+              <UserPlus className="h-4 w-4 mr-2" />
+              Add Admin
+            </Button>
+          )}
         </div>
       </div>
 
@@ -265,9 +303,9 @@ export default function AdminsPage() {
                   <tr className="border-b">
                     <th className="text-left py-3 px-4 font-medium text-gray-500">Username</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">Status</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-500">Contact</th>
+                    <th className="text-left py-3 px-4 font-medium text-gray-500">Authority</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-500">Created By</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-500">Created At</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-500">Last Login</th>
                     <th className="text-right py-3 px-4 font-medium text-gray-500">Actions</th>
                   </tr>
                 </thead>
@@ -276,8 +314,17 @@ export default function AdminsPage() {
                     <tr key={admin._id} className="border-b hover:bg-gray-50">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-gray-400" />
+                          {admin.role === 'platform_admin' ? (
+                            <Crown className="h-4 w-4 text-purple-600" />
+                          ) : (
+                            <User className="h-4 w-4 text-gray-400" />
+                          )}
                           <span className="font-medium">{admin.username}</span>
+                          {admin.role === 'platform_admin' && (
+                            <Badge variant="secondary" className="bg-purple-100 text-purple-700 border-purple-200">
+                              Platform Admin
+                            </Badge>
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -285,33 +332,39 @@ export default function AdminsPage() {
                           {admin.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </td>
+                      <td className="py-3 px-4 text-gray-600">{admin.contact || '-'}</td>
+                      <td className="py-3 px-4 text-gray-600">{admin.authority || '-'}</td>
                       <td className="py-3 px-4 text-gray-600">{admin.createdBy}</td>
-                      <td className="py-3 px-4 text-gray-600 text-sm">{formatDate(admin.createdAt)}</td>
-                      <td className="py-3 px-4 text-gray-600 text-sm">{formatDate(admin.lastLogin)}</td>
                       <td className="py-3 px-4">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditModal(admin)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant={admin.isActive ? 'outline' : 'default'}
-                            size="sm"
-                            onClick={() => handleToggleActive(admin)}
-                          >
-                            {admin.isActive ? 'Deactivate' : 'Activate'}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => setDeleteAdmin(admin)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        {canWrite ? (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEditModal(admin)}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant={admin.isActive ? 'outline' : 'default'}
+                              size="sm"
+                              onClick={() => handleToggleActive(admin)}
+                            >
+                              {admin.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setDeleteAdmin(admin)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end">
+                            <span className="text-xs text-gray-400 italic">View only</span>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -365,6 +418,27 @@ export default function AdminsPage() {
                   </div>
                   <p className="text-xs text-gray-500 mt-1">Minimum 4 characters</p>
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contact Information
+                  </label>
+                  <Input
+                    value={newContact}
+                    onChange={(e) => setNewContact(e.target.value)}
+                    placeholder="Phone number or email"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Authority
+                  </label>
+                  <Input
+                    value={newAuthority}
+                    onChange={(e) => setNewAuthority(e.target.value)}
+                    placeholder="e.g., Principal, Coordinator, etc."
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Organizational role or position</p>
+                </div>
                 <div className="flex justify-end gap-2 pt-4">
                   <Button
                     type="button"
@@ -390,17 +464,89 @@ export default function AdminsPage() {
             <div className="p-6">
               <h2 className="text-xl font-bold mb-4">Edit Admin: {selectedAdmin.username}</h2>
               <form onSubmit={handleUpdateAdmin} className="space-y-4">
+                {/* Role Selection */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Admin Role
+                  </label>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="admin"
+                        checked={editRole === 'admin'}
+                        onChange={(e) => setEditRole(e.target.value)}
+                        className="h-4 w-4 text-blue-600"
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-gray-500" />
+                          <span className="font-medium">Normal Admin</span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Read-only access by default. Can request specific permissions.
+                        </p>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="role"
+                        value="platform_admin"
+                        checked={editRole === 'platform_admin'}
+                        onChange={(e) => setEditRole(e.target.value)}
+                        className="h-4 w-4 text-purple-600"
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Crown className="h-4 w-4 text-purple-600" />
+                          <span className="font-medium">Platform Administrator</span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Full access to all features except superadmin privileges.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Contact Information */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    New Password
+                    Contact Information
+                  </label>
+                  <Input
+                    value={editContact}
+                    onChange={(e) => setEditContact(e.target.value)}
+                    placeholder="Phone number or email"
+                  />
+                </div>
+
+                {/* Authority */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Authority
+                  </label>
+                  <Input
+                    value={editAuthority}
+                    onChange={(e) => setEditAuthority(e.target.value)}
+                    placeholder="e.g., Principal, Coordinator, etc."
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Organizational role or position</p>
+                </div>
+
+                {/* Password Change (Optional) */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    New Password (Optional)
                   </label>
                   <div className="relative">
                     <Input
                       type={showEditPassword ? 'text' : 'password'}
                       value={editPassword}
                       onChange={(e) => setEditPassword(e.target.value)}
-                      placeholder="Enter new password"
-                      autoFocus
+                      placeholder="Leave empty to keep current password"
                     />
                     <button
                       type="button"
@@ -414,7 +560,7 @@ export default function AdminsPage() {
                       )}
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Minimum 4 characters</p>
+                  <p className="text-xs text-gray-500 mt-1">Minimum 4 characters if changing</p>
                 </div>
                 <div className="flex justify-end gap-2 pt-4">
                   <Button
@@ -425,7 +571,7 @@ export default function AdminsPage() {
                     Cancel
                   </Button>
                   <Button type="submit" disabled={updating}>
-                    {updating ? 'Updating...' : 'Update Password'}
+                    {updating ? 'Updating...' : 'Save Changes'}
                   </Button>
                 </div>
               </form>

@@ -11,9 +11,12 @@ import {
   AlertCircle,
   CheckCircle,
   Network,
-  Pencil
+  Pencil,
+  Lock,
+  Eye
 } from 'lucide-react'
-import { ipWhitelistAPI, settingsAPI } from '../lib/api'
+import { ipWhitelistAPI, settingsAPI, permissionRequestsAPI } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -22,6 +25,7 @@ import { Badge } from '../components/ui/Badge'
 import { useToast } from '../components/ui/Toast'
 
 export default function IPWhitelistPage() {
+  const { user } = useAuth()
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -38,8 +42,11 @@ export default function IPWhitelistPage() {
     ipWhitelistingEnabled: false,
     allowAllIPs: true
   })
+  const [settingsCanWrite, setSettingsCanWrite] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [editingEntry, setEditingEntry] = useState(null) // For editing existing entries
+  const [canWrite, setCanWrite] = useState(false)
+  const [requestingPermission, setRequestingPermission] = useState(false)
   const fileInputRef = useRef(null)
   const { addToast } = useToast()
 
@@ -55,6 +62,7 @@ export default function IPWhitelistPage() {
         ipWhitelistingEnabled: response.data.ipWhitelistingEnabled || false,
         allowAllIPs: response.data.allowAllIPs ?? true
       })
+      setSettingsCanWrite(response.data.canWrite || false)
     } catch (error) {
       console.error('Failed to load settings:', error)
     }
@@ -65,10 +73,27 @@ export default function IPWhitelistPage() {
     try {
       const response = await ipWhitelistAPI.getEntries()
       setEntries(response.data.entries || [])
+      setCanWrite(response.data.canWrite || false)
     } catch (error) {
       addToast('Failed to load IP whitelist', 'error')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleRequestPermission = async () => {
+    setRequestingPermission(true)
+    try {
+      await permissionRequestsAPI.createRequest({
+        permissionType: 'ip_whitelist',
+        requestType: 'full_access',
+        reason: 'Need access to manage IP whitelist entries'
+      })
+      addToast('Permission request submitted. A platform administrator will review your request.', 'success')
+    } catch (error) {
+      addToast(error.response?.data?.error || 'Failed to submit request', 'error')
+    } finally {
+      setRequestingPermission(false)
     }
   }
 
@@ -293,6 +318,26 @@ export default function IPWhitelistPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can search and view IP whitelist entries, but need permission to make changes.</p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleRequestPermission}
+            disabled={requestingPermission}
+          >
+            <Lock className="h-3 w-3 mr-1" />
+            Request Access
+          </Button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -308,7 +353,7 @@ export default function IPWhitelistPage() {
       </div>
 
       {/* Settings Card */}
-      <Card>
+      <Card className={!canWrite && !settingsCanWrite ? 'opacity-90' : ''}>
         <CardHeader>
           <CardTitle className="text-lg">IP Validation Settings</CardTitle>
           <CardDescription>
@@ -336,7 +381,7 @@ export default function IPWhitelistPage() {
             <ToggleSwitch
               enabled={settings.ipWhitelistingEnabled}
               onChange={() => handleToggleSetting('ipWhitelistingEnabled', !settings.ipWhitelistingEnabled)}
-              disabled={savingSettings}
+              disabled={savingSettings || !settingsCanWrite}
             />
           </div>
 
@@ -358,7 +403,7 @@ export default function IPWhitelistPage() {
               <ToggleSwitch
                 enabled={settings.allowAllIPs}
                 onChange={() => handleToggleSetting('allowAllIPs', !settings.allowAllIPs)}
-                disabled={savingSettings}
+                disabled={savingSettings || !settingsCanWrite}
                 colorClass="bg-green-600"
               />
             </div>
@@ -383,26 +428,44 @@ export default function IPWhitelistPage() {
 
       {/* Actions Row */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Button onClick={() => setShowAddForm(true)}>
-          <Plus className="h-4 w-4" />
-          Add IP Entry
-        </Button>
-        <input
-          type="file"
-          accept=".csv,.txt"
-          onChange={handleImportCSV}
-          ref={fileInputRef}
-          className="hidden"
-        />
-        <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-          <Upload className="h-4 w-4" />
-          Import CSV
-        </Button>
+        {canWrite ? (
+          <>
+            <Button onClick={() => setShowAddForm(true)}>
+              <Plus className="h-4 w-4" />
+              Add IP Entry
+            </Button>
+            <input
+              type="file"
+              accept=".csv,.txt"
+              onChange={handleImportCSV}
+              ref={fileInputRef}
+              className="hidden"
+            />
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="h-4 w-4" />
+              Import CSV
+            </Button>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 px-4 py-2 bg-yellow-50 text-yellow-800 rounded-lg border border-yellow-200">
+            <Lock className="h-4 w-4" />
+            <span className="text-sm">Read-only access. </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleRequestPermission}
+              disabled={requestingPermission}
+              className="ml-2"
+            >
+              Request Write Access
+            </Button>
+          </div>
+        )}
         <Button variant="outline" onClick={handleExportCSV} disabled={entries.length === 0}>
           <Download className="h-4 w-4" />
           Export CSV
         </Button>
-        {entries.length > 0 && (
+        {canWrite && entries.length > 0 && (
           <Button variant="destructive" onClick={handleClearAll}>
             <Trash2 className="h-4 w-4" />
             Clear All
@@ -592,8 +655,9 @@ export default function IPWhitelistPage() {
                     </TableCell>
                     <TableCell>
                       <button
-                        onClick={() => handleToggleEntry(entry._id, entry.enabled)}
-                        className="focus:outline-none"
+                        onClick={() => canWrite && handleToggleEntry(entry._id, entry.enabled)}
+                        className={`focus:outline-none ${!canWrite ? 'cursor-not-allowed' : ''}`}
+                        disabled={!canWrite}
                       >
                         {entry.enabled ? (
                           <Badge className="bg-green-100 text-green-700 border-green-200">
@@ -607,24 +671,28 @@ export default function IPWhitelistPage() {
                       </button>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleEditEntry(entry)}
-                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteEntry(entry._id)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      {canWrite ? (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEditEntry(entry)}
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteEntry(entry._id)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-gray-400 text-sm">-</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -18,6 +18,32 @@ const adminSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    role: {
+        type: String,
+        enum: ['admin', 'platform_admin'],
+        default: 'admin'
+    },
+    // Contact information
+    contact: {
+        type: String,
+        default: ''
+    },
+    // Organizational authority (e.g., Principal, Coordinator, etc.)
+    authority: {
+        type: String,
+        default: ''
+    },
+    // Permissions granted by platform admin/superadmin
+    permissions: {
+        ipWhitelist: {
+            type: Boolean,
+            default: false
+        },
+        registrations: {
+            type: Boolean,
+            default: false
+        }
+    },
     createdBy: {
         type: String,
         required: true

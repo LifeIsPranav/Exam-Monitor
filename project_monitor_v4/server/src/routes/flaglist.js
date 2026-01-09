@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
+const { platformAdminOnly, logAdminAction } = require('../middleware/auth');
 const FlagList = require('../models/FlagList');
 
 /**
@@ -53,6 +54,54 @@ router.get('/', async (req, res) => {
 });
 
 /**
+ * GET /api/flaglist/admin
+ * Get flaglist with canWrite permission for admin panel
+ */
+router.get('/admin', authMiddleware, async (req, res) => {
+    try {
+        let programsList = await FlagList.findOne({ type: 'programs' });
+        let softwareList = await FlagList.findOne({ type: 'software' });
+        
+        // Initialize if not exists
+        if (!programsList) {
+            programsList = await FlagList.create({
+                type: 'programs',
+                items: ['anydesk.exe', 'teamviewer.exe', 'rustdesk.exe', 'ultraviewer.exe', 'zoom.exe', 'discord.exe'],
+                version: 1
+            });
+        }
+        
+        if (!softwareList) {
+            softwareList = await FlagList.create({
+                type: 'software',
+                items: ['anydesk', 'teamviewer', 'rustdesk', 'ultraviewer', 'zoom', 'discord'],
+                version: 1
+            });
+        }
+        
+        // Determine if user has write access
+        const canWrite = req.user.isSuperadmin || req.user.role === 'platform_admin';
+        
+        res.json({
+            programs: {
+                items: programsList.items,
+                version: programsList.version,
+                lastUpdated: programsList.lastUpdated
+            },
+            software: {
+                items: softwareList.items,
+                version: softwareList.version,
+                lastUpdated: softwareList.lastUpdated
+            },
+            canWrite
+        });
+    } catch (error) {
+        console.error('Fetch flaglist error:', error);
+        res.status(500).json({ error: 'Failed to fetch flaglist' });
+    }
+});
+
+/**
  * GET /api/flaglist/version
  * Get current version numbers for sync check
  */
@@ -76,9 +125,9 @@ router.get('/version', async (req, res) => {
 
 /**
  * POST /api/flaglist/programs
- * Add item to programs flaglist
+ * Add item to programs flaglist (platform_admin and superadmin only)
  */
-router.post('/programs', authMiddleware, async (req, res) => {
+router.post('/programs', authMiddleware, platformAdminOnly, logAdminAction('flaglist_added', 'Added program to flaglist'), async (req, res) => {
     try {
         const { item } = req.body;
         
@@ -117,9 +166,9 @@ router.post('/programs', authMiddleware, async (req, res) => {
 
 /**
  * DELETE /api/flaglist/programs/:item
- * Remove item from programs flaglist
+ * Remove item from programs flaglist (platform_admin and superadmin only)
  */
-router.delete('/programs/:item', authMiddleware, async (req, res) => {
+router.delete('/programs/:item', authMiddleware, platformAdminOnly, logAdminAction('flaglist_removed', 'Removed program from flaglist'), async (req, res) => {
     try {
         const item = decodeURIComponent(req.params.item).toLowerCase();
         
@@ -153,9 +202,9 @@ router.delete('/programs/:item', authMiddleware, async (req, res) => {
 
 /**
  * POST /api/flaglist/software
- * Add item to software flaglist
+ * Add item to software flaglist (platform_admin and superadmin only)
  */
-router.post('/software', authMiddleware, async (req, res) => {
+router.post('/software', authMiddleware, platformAdminOnly, logAdminAction('flaglist_added', 'Added software to flaglist'), async (req, res) => {
     try {
         const { item } = req.body;
         
@@ -194,9 +243,9 @@ router.post('/software', authMiddleware, async (req, res) => {
 
 /**
  * DELETE /api/flaglist/software/:item
- * Remove item from software flaglist
+ * Remove item from software flaglist (platform_admin and superadmin only)
  */
-router.delete('/software/:item', authMiddleware, async (req, res) => {
+router.delete('/software/:item', authMiddleware, platformAdminOnly, logAdminAction('flaglist_removed', 'Removed software from flaglist'), async (req, res) => {
     try {
         const item = decodeURIComponent(req.params.item).toLowerCase();
         
@@ -232,7 +281,7 @@ router.delete('/software/:item', authMiddleware, async (req, res) => {
  * POST /api/flaglist/programs/bulk
  * Add multiple items to programs flaglist
  */
-router.post('/programs/bulk', authMiddleware, async (req, res) => {
+router.post('/programs/bulk', authMiddleware, logAdminAction('flaglist_imported', 'Bulk imported programs to flaglist'), async (req, res) => {
     try {
         const { items } = req.body;
         
@@ -285,7 +334,7 @@ router.post('/programs/bulk', authMiddleware, async (req, res) => {
  * POST /api/flaglist/software/bulk
  * Add multiple items to software flaglist
  */
-router.post('/software/bulk', authMiddleware, async (req, res) => {
+router.post('/software/bulk', authMiddleware, logAdminAction('flaglist_imported', 'Bulk imported software to flaglist'), async (req, res) => {
     try {
         const { items } = req.body;
         

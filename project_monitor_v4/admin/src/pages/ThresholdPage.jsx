@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Save, RefreshCw, Copy } from 'lucide-react'
+import { Save, RefreshCw, Copy, Lock, Eye } from 'lucide-react'
 import { settingsAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -9,6 +9,7 @@ import { useToast } from '../components/ui/Toast'
 export default function ThresholdPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [canWrite, setCanWrite] = useState(false)
   const [thresholdEnabled, setThresholdEnabled] = useState(false)
   const [thresholdWindows, setThresholdWindows] = useState(1)
   const [thresholdMac, setThresholdMac] = useState(1)
@@ -27,6 +28,7 @@ export default function ThresholdPage() {
       setThresholdEnabled(settings.thresholdEnabled || false)
       setThresholdWindows(settings.thresholdWindows || 1)
       setThresholdMac(settings.thresholdMac || 1)
+      setCanWrite(settings.canWrite || false)
     } catch (error) {
       addToast('Failed to load threshold settings', 'error')
     } finally {
@@ -65,6 +67,18 @@ export default function ThresholdPage() {
 
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && !loading && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can view threshold settings, but only Platform Administrators can make changes.</p>
+          </div>
+          <Lock className="h-4 w-4 text-amber-600" />
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Submission Threshold</h1>
@@ -75,7 +89,7 @@ export default function ThresholdPage() {
       </div>
 
       {/* Threshold Settings Card */}
-      <Card>
+      <Card className={!canWrite ? 'opacity-90' : ''}>
         <CardHeader>
           <CardTitle>Platform Thresholds</CardTitle>
         </CardHeader>
@@ -91,10 +105,11 @@ export default function ThresholdPage() {
               </p>
             </div>
             <button
-              onClick={() => setThresholdEnabled(!thresholdEnabled)}
+              onClick={() => canWrite && setThresholdEnabled(!thresholdEnabled)}
+              disabled={!canWrite}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                 thresholdEnabled ? 'bg-blue-600' : 'bg-gray-300'
-              }`}
+              } ${!canWrite ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -121,7 +136,7 @@ export default function ThresholdPage() {
                   setThresholdMac(newVal)
                 }
               }}
-              disabled={!thresholdEnabled}
+              disabled={!thresholdEnabled || !canWrite}
               className="max-w-xs"
             />
             <p className="text-sm text-gray-500 mt-1">
@@ -143,10 +158,10 @@ export default function ThresholdPage() {
                   const val = e.target.value
                   setThresholdMac(val === '' ? 0 : Math.max(0, parseInt(val) || 0))
                 }}
-                disabled={!thresholdEnabled || syncWithWindows}
+                disabled={!thresholdEnabled || syncWithWindows || !canWrite}
                 className="max-w-xs"
               />
-              <label className="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+              <label className={`flex items-center gap-2 whitespace-nowrap ${canWrite ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
                 <input
                   type="checkbox"
                   checked={syncWithWindows}
@@ -157,7 +172,7 @@ export default function ThresholdPage() {
                       setThresholdMac(thresholdWindows)
                     }
                   }}
-                  disabled={!thresholdEnabled}
+                  disabled={!thresholdEnabled || !canWrite}
                   className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-sm text-gray-700">
@@ -185,12 +200,14 @@ export default function ThresholdPage() {
           </div>
 
           {/* Save Button */}
-          <div className="flex justify-end pt-4">
-            <Button onClick={handleSave} disabled={saving}>
-              <Save className="h-4 w-4 mr-2" />
-              {saving ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </div>
+          {canWrite && (
+            <div className="flex justify-end pt-4">
+              <Button onClick={handleSave} disabled={saving}>
+                <Save className="h-4 w-4 mr-2" />
+                {saving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

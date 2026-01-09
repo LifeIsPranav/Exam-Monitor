@@ -1,14 +1,32 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { AlertDialog } from '../components/ui/Dialog'
-import { adminAPI } from '../lib/api'
-import { X, Trash2, AlertTriangle } from 'lucide-react'
+import { adminAPI, settingsAPI } from '../lib/api'
+import { X, Trash2, AlertTriangle, Eye, Lock, RefreshCw } from 'lucide-react'
 
 export default function SettingsPage() {
   const [toast, setToast] = useState(null)
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [canWrite, setCanWrite] = useState(false)
+
+  useEffect(() => {
+    loadPermissions()
+  }, [])
+
+  const loadPermissions = async () => {
+    setLoading(true)
+    try {
+      const response = await settingsAPI.getSettings()
+      setCanWrite(response.data.canWrite || false)
+    } catch (error) {
+      console.error('Failed to load permissions:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const showToast = (type, message) => {
     setToast({ type, message })
@@ -30,15 +48,35 @@ export default function SettingsPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
+      {/* Read-Only Banner */}
+      {!canWrite && (
+        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Eye className="h-5 w-5 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium">View-Only Mode</p>
+            <p className="text-sm text-amber-700">You can view settings, but only Platform Administrators can perform dangerous operations.</p>
+          </div>
+          <Lock className="h-4 w-4 text-amber-600" />
+        </div>
+      )}
+
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
         <p className="text-gray-500 mt-1">Manage dangerous operations and data</p>
       </div>
 
       {/* Danger Zone */}
-      <Card className="border-red-200">
+      <Card className={`border-red-200 ${!canWrite ? 'opacity-75' : ''}`}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-600">
             <AlertTriangle className="w-5 h-5" />
@@ -53,14 +91,21 @@ export default function SettingsPage() {
                 Permanently delete all client submissions from the database. This action cannot be undone.
               </p>
             </div>
-            <Button 
-              variant="destructive" 
-              onClick={() => setClearDialogOpen(true)}
-              disabled={clearing}
-            >
-              <Trash2 className="h-4 w-4" />
-              {clearing ? 'Clearing...' : 'Clear All Data'}
-            </Button>
+            {canWrite ? (
+              <Button 
+                variant="destructive" 
+                onClick={() => setClearDialogOpen(true)}
+                disabled={clearing}
+              >
+                <Trash2 className="h-4 w-4" />
+                {clearing ? 'Clearing...' : 'Clear All Data'}
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-500 rounded border border-gray-200">
+                <Lock className="h-4 w-4" />
+                <span className="text-sm">Restricted</span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authAPI } from '../lib/api'
+import axios from 'axios'
 
 const AuthContext = createContext(null)
 
@@ -46,9 +47,23 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const logout = () => {
-    localStorage.removeItem('token')
-    setUser(null)
+  const logout = async () => {
+    try {
+      // Call logout endpoint to log the action
+      const token = localStorage.getItem('token')
+      if (token) {
+        await axios.post('/api/auth/logout', {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        }).catch(err => {
+          console.error('Logout logging failed:', err)
+        })
+      }
+    } catch (error) {
+      console.error('Logout error:', error)
+    } finally {
+      localStorage.removeItem('token')
+      setUser(null)
+    }
   }
 
   return (
