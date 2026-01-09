@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Clock, Save, RefreshCw, Lock, Eye } from 'lucide-react'
+import { Clock, Save, Lock, Eye } from 'lucide-react'
 import { settingsAPI } from '../lib/api'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
@@ -53,7 +54,7 @@ export default function AutoReportPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+        <LoadingSpinner className="h-8 w-8" color="text-gray-400" />
       </div>
     )
   }
@@ -63,10 +64,10 @@ export default function AutoReportPage() {
       {/* Read-Only Banner */}
       {!canWrite && !loading && (
         <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
-          <Eye className="h-5 w-5 flex-shrink-0" />
           <div className="flex-1">
-            <p className="font-medium">View-Only Mode</p>
-            <p className="text-sm text-amber-700">You can view auto-report settings, but only Platform Administrators can make changes.</p>
+            <p className="font-medium">View Only Mode</p>
+            <p className="text-sm text-amber-700 md:hidden">Only admin can make changes</p>
+            <p className="text-sm text-amber-700 hidden md:block">You can view auto-report settings, but only Platform Administrators can make changes.</p>
           </div>
           <Lock className="h-4 w-4 text-amber-600" />
         </div>
@@ -102,12 +103,12 @@ export default function AutoReportPage() {
             <button
               onClick={() => canWrite && setAutoReportEnabled(!autoReportEnabled)}
               disabled={!canWrite}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                 autoReportEnabled ? 'bg-blue-600' : 'bg-gray-300'
               } ${!canWrite ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 flex-shrink-0 transform rounded-full bg-white transition-transform ${
                   autoReportEnabled ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />

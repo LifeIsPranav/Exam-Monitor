@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, RefreshCw, UserPlus, User, Shield, Search, X, Eye, EyeOff, Lock, Crown } from 'lucide-react'
+import { Plus, Trash2, UserPlus, User, Shield, Search, X, Eye, EyeOff, Lock, Crown } from 'lucide-react'
 import { adminsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -172,28 +173,28 @@ export default function AdminsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Read-Only Banner */}
       {!canWrite && !loading && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
-          <Eye className="h-5 w-5 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="font-medium">View-Only Mode</p>
-            <p className="text-sm text-amber-700">You can search and view admin accounts, but only Platform Administrators can manage them.</p>
+        <div className="flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-sm md:text-base">View Only Mode</p>
+            <p className="text-xs md:text-sm text-amber-700 md:hidden">Only admin can make changes</p>
+            <p className="text-xs md:text-sm text-amber-700 hidden md:block">You can search and view admin accounts, but only Platform Administrators can manage them.</p>
           </div>
-          <Lock className="h-4 w-4 text-amber-600" />
+          <Lock className="h-4 w-4 text-amber-600 hidden md:block" />
         </div>
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Management</h1>
-          <p className="text-gray-500 mt-1">Manage admin accounts for the monitoring system</p>
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">Admin Management</h1>
+          <p className="text-xs md:text-sm text-gray-500 mt-1">Manage admin accounts</p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={loadAdmins} variant="outline" disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button onClick={loadAdmins} variant="outline" disabled={loading} className="hidden md:flex gap-2">
+            {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
             Refresh
           </Button>
           {canWrite && (
@@ -202,54 +203,54 @@ export default function AdminsPage() {
               setNewPassword('')
               setShowPassword(false)
               setShowCreateModal(true)
-            }}>
-              <UserPlus className="h-4 w-4 mr-2" />
-              Add Admin
+            }} className="flex-1 sm:flex-none">
+              <UserPlus className="h-4 w-4" />
+              <span className="hidden sm:inline ml-2">Add Admin</span>
             </Button>
           )}
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <User className="h-6 w-6 text-blue-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="p-2 md:p-3 bg-blue-100 rounded-lg w-fit">
+                <User className="h-5 w-5 md:h-6 md:w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">Total Admins</p>
-                <p className="text-2xl font-bold">{admins.length}</p>
+                <p className="text-xs md:text-sm text-gray-500">Total Admins</p>
+                <p className="text-xl md:text-2xl font-bold">{admins.length}</p>
               </div>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-green-100 rounded-lg">
-                <Shield className="h-6 w-6 text-green-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="p-2 md:p-3 bg-green-100 rounded-lg w-fit">
+                <Shield className="h-5 w-5 md:h-6 md:w-6 text-green-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">Active Admins</p>
-                <p className="text-2xl font-bold">{admins.filter(a => a.isActive).length}</p>
+                <p className="text-xs md:text-sm text-gray-500">Active Admins</p>
+                <p className="text-xl md:text-2xl font-bold">{admins.filter(a => a.isActive).length}</p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-yellow-100 rounded-lg">
-                <Shield className="h-6 w-6 text-yellow-600" />
+        <Card className="hidden md:block col-span-2 md:col-span-1">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="p-2 md:p-3 bg-yellow-100 rounded-lg w-fit">
+                <Shield className="h-5 w-5 md:h-6 md:w-6 text-yellow-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">You are logged in as</p>
-                <p className="text-lg font-bold flex items-center gap-2">
+                <p className="text-xs md:text-sm text-gray-500">You are logged in as</p>
+                <p className="text-base md:text-lg font-bold flex items-center gap-2">
                   {user?.username}
                   {user?.role === 'superadmin' && (
-                    <Badge variant="warning">Super</Badge>
+                    <Badge variant="warning" size="sm">Super</Badge>
                   )}
                 </p>
               </div>
@@ -261,14 +262,16 @@ export default function AdminsPage() {
       {/* Admins List */}
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <CardTitle>All Admins</CardTitle>
-              <CardDescription>
-                {admins.length} admin{admins.length !== 1 ? 's' : ''} registered
-              </CardDescription>
+          <div className="flex flex-col gap-3 md:gap-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+              <div>
+                <CardTitle className="text-base md:text-lg">All Admins</CardTitle>
+                <CardDescription className="text-xs md:text-sm">
+                  {admins.length} admin{admins.length !== 1 ? 's' : ''} registered
+                </CardDescription>
+              </div>
             </div>
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
                 placeholder="Search admins..."
@@ -279,7 +282,7 @@ export default function AdminsPage() {
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1"
                 >
                   <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
                 </button>
@@ -290,14 +293,88 @@ export default function AdminsPage() {
         <CardContent>
           {loading ? (
             <div className="flex justify-center py-8">
-              <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+              <LoadingSpinner className="h-8 w-8" color="text-blue-500" />
             </div>
           ) : filteredAdmins.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-500 text-sm">
               {searchQuery ? 'No admins found matching your search' : 'No admins found'}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {filteredAdmins.map((admin) => (
+                  <div key={admin._id} className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        {admin.role === 'platform_admin' ? (
+                          <Crown className="h-4 w-4 text-purple-600" />
+                        ) : (
+                          <User className="h-4 w-4 text-gray-400" />
+                        )}
+                        <div>
+                          <span className="font-medium text-sm">{admin.username}</span>
+                          {admin.role === 'platform_admin' && (
+                            <Badge variant="secondary" size="sm" className="ml-2 bg-purple-100 text-purple-700 border-purple-200">
+                              Platform
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <Badge variant={admin.isActive ? 'success' : 'destructive'} size="sm">
+                        {admin.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <span className="text-gray-500">Contact:</span>
+                        <span className="ml-1 text-gray-700">{admin.contact || '-'}</span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Authority:</span>
+                        <span className="ml-1 text-gray-700">{admin.authority || '-'}</span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-gray-500">Created by:</span>
+                        <span className="ml-1 text-gray-700">{admin.createdBy}</span>
+                      </div>
+                    </div>
+                    
+                    {canWrite && (
+                      <div className="flex gap-2 pt-2 border-t border-gray-100">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditModal(admin)}
+                          className="flex-1 text-xs"
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant={admin.isActive ? 'outline' : 'default'}
+                          size="sm"
+                          onClick={() => handleToggleActive(admin)}
+                          className="flex-1 text-xs"
+                        >
+                          {admin.isActive ? 'Deactivate' : 'Activate'}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setDeleteAdmin(admin)}
+                          className="text-xs"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
@@ -370,7 +447,8 @@ export default function AdminsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

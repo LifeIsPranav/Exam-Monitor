@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { 
-  RefreshCw,
   Eye,
   Search,
   X,
@@ -12,7 +11,7 @@ import {
   UserX,
   ShieldCheck,
   ShieldAlert,
-  Palette
+  Filter
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -20,12 +19,14 @@ import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
 import { useToast } from '../components/ui/Toast'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 
 export default function OverviewPage() {
   const navigate = useNavigate()
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [filter, setFilter] = useState('all') // 'all', 'any-flagged', 'no-flagged', 'flagged-processes', 'flagged-software', 'mac', 'windows', 'registered', 'unregistered', 'whitelisted', 'blacklisted'
   const [displayLimit, setDisplayLimit] = useState(20)
   const [thresholdEnabled, setThresholdEnabled] = useState(false)
   const [thresholdWindows, setThresholdWindows] = useState(1)
@@ -33,7 +34,6 @@ export default function OverviewPage() {
   // Registration validation state
   const [registrationValidationEnabled, setRegistrationValidationEnabled] = useState(false)
   const [registeredStudents, setRegisteredStudents] = useState([]) // Store full student records for 3-field matching
-  const [showRegistrationColors, setShowRegistrationColors] = useState(false)
   
   // IP whitelisting state
   const [ipWhitelistingEnabled, setIPWhitelistingEnabled] = useState(false)
@@ -185,15 +185,53 @@ export default function OverviewPage() {
     return Array.from(clientMap.values())
   }
 
-  // Filter clients by search query
+  // Filter clients by search query and filter options
   const filteredClients = getUniqueClients().filter(client => {
-    if (!searchQuery) return true
-    const query = searchQuery.toLowerCase()
-    return (
-      (client.name && client.name.toLowerCase().includes(query)) ||
-      (client.rollNumber && client.rollNumber.toLowerCase().includes(query)) ||
-      (client.email && client.email.toLowerCase().includes(query))
-    )
+    // Search by name, roll number, or email
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase()
+      const matchesName = client.name && client.name.toLowerCase().includes(query)
+      const matchesRoll = client.rollNumber && client.rollNumber.toLowerCase().includes(query)
+      const matchesEmail = client.email && client.email.toLowerCase().includes(query)
+      
+      if (!matchesName && !matchesRoll && !matchesEmail) {
+        return false
+      }
+    }
+    
+    // Filter by platform
+    if (filter === 'mac' && client.platform !== 'mac') {
+      return false
+    }
+    if (filter === 'windows' && client.platform !== 'windows') {
+      return false
+    }
+    
+    // Filter by flagged status
+    if (filter === 'no-flagged' && client.totalFlagged > 0) {
+      return false
+    }
+    if (filter === 'any-flagged' && client.totalFlagged === 0) {
+      return false
+    }
+    
+    // Filter by registration status
+    if (filter === 'registered' && client.registrationStatus !== 'registered') {
+      return false
+    }
+    if (filter === 'unregistered' && client.registrationStatus !== 'unregistered') {
+      return false
+    }
+    
+    // Filter by IP whitelist status
+    if (filter === 'whitelisted' && client.ipWhitelistStatus !== 'whitelisted') {
+      return false
+    }
+    if (filter === 'blacklisted' && client.ipWhitelistStatus !== 'blacklisted') {
+      return false
+    }
+    
+    return true
   })
 
   // Limit displayed clients
@@ -205,33 +243,33 @@ export default function OverviewPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="hidden md:flex md:items-center md:justify-between md:gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Overview</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">Overview</h1>
+          <p className="text-xs md:text-sm text-gray-500 mt-1">
             Quick view of all exam participants
           </p>
         </div>
-        <Button variant="outline" onClick={loadData} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" onClick={loadData} disabled={loading} className="gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-current" />}
           Refresh
         </Button>
       </div>
 
       {/* Stats Cards */}
-      <div className={`grid gap-4 ${registrationValidationEnabled ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
+      <div className={`hidden md:grid gap-3 md:gap-4 ${registrationValidationEnabled ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
         {/* Total Participants */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100">
-                <Users className="h-6 w-6 text-blue-600" />
+        <Card className={registrationValidationEnabled ? '' : 'col-span-2 lg:col-span-1'}>
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4">
+              <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl bg-blue-100">
+                <Users className="h-5 w-5 md:h-6 md:w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Total Participants</p>
-                <p className="text-3xl font-bold text-gray-900">{filteredClients.length}</p>
+                <p className="text-xs md:text-sm font-medium text-gray-500">Total Participants</p>
+                <p className="text-2xl md:text-3xl font-bold text-gray-900">{filteredClients.length}</p>
               </div>
             </div>
           </CardContent>
@@ -241,14 +279,14 @@ export default function OverviewPage() {
           <>
             {/* Registered */}
             <Card className="border-green-200 bg-green-50/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-100">
-                    <UserCheck className="h-6 w-6 text-green-600" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4">
+                  <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl bg-green-100">
+                    <UserCheck className="h-5 w-5 md:h-6 md:w-6 text-green-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-500">Registered</p>
-                    <p className="text-3xl font-bold text-green-600">
+                    <p className="text-xs md:text-sm font-medium text-gray-500">Registered</p>
+                    <p className="text-2xl md:text-3xl font-bold text-green-600">
                       {filteredClients.filter(c => c.registrationStatus === 'registered').length}
                     </p>
                   </div>
@@ -258,14 +296,14 @@ export default function OverviewPage() {
             
             {/* Unregistered */}
             <Card className="border-red-200 bg-red-50/30">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-100">
-                    <UserX className="h-6 w-6 text-red-600" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4">
+                  <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-xl bg-red-100">
+                    <UserX className="h-5 w-5 md:h-6 md:w-6 text-red-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-500">Unregistered</p>
-                    <p className="text-3xl font-bold text-red-600">
+                    <p className="text-xs md:text-sm font-medium text-gray-500">Unregistered</p>
+                    <p className="text-2xl md:text-3xl font-bold text-red-600">
                       {filteredClients.filter(c => c.registrationStatus === 'unregistered').length}
                     </p>
                   </div>
@@ -278,70 +316,98 @@ export default function OverviewPage() {
 
       {/* Participants Table */}
       <Card>
-        <CardHeader className="space-y-4">
-          <CardTitle className="text-lg">Participants</CardTitle>
+        <CardHeader className="space-y-3 md:space-y-4">
+          <CardTitle className="text-base md:text-lg hidden md:block">Participants</CardTitle>
           
-          {/* Search */}
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search by name, roll number, or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-9"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search name, roll, email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 pr-9 h-10 w-full"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            
+            {/* Filter Options */}
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <Filter className="h-4 w-4 text-gray-500 hidden md:block" />
+              <div className="flex gap-2 w-full md:w-auto">
+                <Button
+                  variant={filter === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setFilter('all')}
+                  className="flex-none w-20 md:flex-none md:w-auto whitespace-nowrap text-xs md:text-sm h-10"
+                >
+                  All
+                </Button>
+                <Button
+                  variant={filter === 'any-flagged' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setFilter('any-flagged')}
+                  className="flex-none w-24 md:flex-none md:w-auto whitespace-nowrap text-xs md:text-sm h-10"
+                >
+                  Flagged
+                </Button>
+                
+                {/* Dropdown for More Filters */}
+                <div className="relative flex-1 md:flex-none">
+                  <select
+                    value={filter === 'all' || filter === 'any-flagged' ? '' : filter}
+                    onChange={(e) => e.target.value && setFilter(e.target.value)}
+                    className="h-10 w-full md:min-w-[140px] appearance-none rounded-lg border border-gray-200 bg-white/95 pl-3 md:pl-4 pr-8 md:pr-10 text-xs md:text-sm font-semibold text-gray-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(15,23,42,0.08)] transition-colors hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  >
+                    <option value="">More...</option>
+                    <option value="no-flagged">No Flagged</option>
+                    <option value="mac">Mac Only</option>
+                    <option value="windows">Windows Only</option>
+                    {registrationValidationEnabled && (
+                      <>
+                        <option value="registered">Registered</option>
+                        <option value="unregistered">Unregistered</option>
+                      </>
+                    )}
+                    {ipWhitelistingEnabled && (
+                      <>
+                        <option value="whitelisted">Whitelisted IPs</option>
+                        <option value="blacklisted">Blacklisted IPs</option>
+                      </>
+                    )}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2 md:right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                </div>
+              </div>
+            </div>
           </div>
+          
+          {/* Results count */}
+          {(searchQuery || filter !== 'all') && (
+            <p className="text-xs md:text-sm text-gray-500">
+              Showing {filteredClients.length} of {getUniqueClients().length} participants
+            </p>
+          )}
         </CardHeader>
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
+              <LoadingSpinner className="h-8 w-8" color="text-blue-500" />
             </div>
           ) : filteredClients.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-500 text-sm">
               {searchQuery ? 'No participants match your search' : 'No submissions yet'}
             </div>
           ) : (
             <>
-              {/* Legend for registration status with toggle */}
-              {registrationValidationEnabled && (
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg flex flex-wrap items-center justify-between">
-                  <div className="flex flex-wrap gap-4 text-sm">
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="h-4 w-4 text-green-600" />
-                      <span className="text-gray-600">Registered</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <UserX className="h-4 w-4 text-red-600" />
-                      <span className="text-gray-600">Unregistered</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Palette className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm text-gray-600">Row Colors</span>
-                    <button
-                      onClick={() => setShowRegistrationColors(!showRegistrationColors)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        showRegistrationColors ? 'bg-blue-600' : 'bg-gray-300'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                          showRegistrationColors ? 'translate-x-5' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-              )}
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -361,21 +427,8 @@ export default function OverviewPage() {
                 </TableHeader>
                 <TableBody>
                   {displayedClients.map((client) => {
-                    // Determine row styling based on registration status only
-                    const getRowClass = () => {
-                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
-                      if (client.registrationStatus === 'unregistered') return 'bg-red-50'
-                      return ''
-                    }
-                    
-                    const getTextClass = () => {
-                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
-                      if (client.registrationStatus === 'unregistered') return 'text-red-700'
-                      return ''
-                    }
-                    
                     return (
-                      <TableRow key={client._id} className={getRowClass()}>
+                      <TableRow key={client._id}>
                         {registrationValidationEnabled && (
                           <TableCell>
                             {client.registrationStatus === 'registered' && (
@@ -396,13 +449,13 @@ export default function OverviewPage() {
                             )}
                           </TableCell>
                         )}
-                        <TableCell className={`font-medium ${getTextClass()}`}>
+                        <TableCell className="font-medium">
                           {client.name || <span className="text-gray-400 italic">N/A</span>}
                         </TableCell>
-                        <TableCell className={getTextClass()}>
+                        <TableCell>
                           {client.rollNumber || <span className="text-gray-400 italic">N/A</span>}
                         </TableCell>
-                        <TableCell className={getTextClass()}>{client.email}</TableCell>
+                        <TableCell>{client.email}</TableCell>
                         <TableCell className="text-center">
                         {(() => {
                           if (!thresholdEnabled) {
@@ -443,7 +496,6 @@ export default function OverviewPage() {
                           size="sm"
                           onClick={() => navigate(`/student-submissions?email=${encodeURIComponent(client.email)}`)}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
                           View Submissions
                         </Button>
                       </TableCell>

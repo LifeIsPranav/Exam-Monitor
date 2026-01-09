@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
-import { Plus, Trash2, RefreshCw, Monitor, Package, Upload, Search, X, FileSpreadsheet, Lock, Eye } from 'lucide-react'
+import { Plus, Trash2, Monitor, Package, Upload, Search, X, FileSpreadsheet, Lock, Eye } from 'lucide-react'
 import { flaglistAPI } from '../lib/api'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -28,9 +29,13 @@ export default function FlaglistPage() {
     setLoading(true)
     try {
       const response = await flaglistAPI.getFlaglist()
-      setPrograms(response.data.programs.items || [])
-      setSoftware(response.data.software.items || [])
       setCanWrite(response.data.canWrite || false)
+      
+      // Only load data if user has write access
+      if (response.data.canWrite) {
+        setPrograms(response.data.programs.items || [])
+        setSoftware(response.data.software.items || [])
+      }
     } catch (error) {
       addToast('Failed to load flaglist', 'error')
     } finally {
@@ -181,16 +186,21 @@ export default function FlaglistPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Read-Only Banner */}
+    <div className="space-y-6 relative">
+      {/* Blur Overlay for non-platform admins */}
       {!canWrite && !loading && (
-        <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
-          <Eye className="h-5 w-5 flex-shrink-0" />
-          <div className="flex-1">
-            <p className="font-medium">View-Only Mode</p>
-            <p className="text-sm text-amber-700">You can search and view the flaglist, but only Platform Administrators can make changes.</p>
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-lg">
+          <div className="max-w-md mx-4 p-8 bg-white rounded-lg shadow-xl border-2 border-amber-200">
+            <div className="flex flex-col items-center text-center gap-4">
+              <div className="p-4 bg-amber-50 rounded-full">
+                <Lock className="h-8 w-8 text-amber-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">Restricted Access</h3>
+              <p className="text-gray-600">
+                Only Platform Administrators can view and manage the flaglist. This ensures proper control over flagged programs and software configurations.
+              </p>
+            </div>
           </div>
-          <Lock className="h-4 w-4 text-amber-600" />
         </div>
       )}
 
@@ -202,8 +212,8 @@ export default function FlaglistPage() {
             Manage flagged programs and software. Changes sync to all clients.
           </p>
         </div>
-        <Button variant="outline" onClick={loadFlaglist} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" onClick={loadFlaglist} disabled={loading} className="hidden md:flex gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
           Refresh
         </Button>
       </div>
@@ -290,7 +300,7 @@ export default function FlaglistPage() {
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {loading ? (
                 <div className="flex items-center justify-center py-4">
-                  <RefreshCw className="h-5 w-5 animate-spin text-gray-400" />
+                  <LoadingSpinner className="h-5 w-5" color="text-gray-400" />
                 </div>
               ) : programs.length === 0 ? (
                 <p className="text-sm text-gray-500 text-center py-4">
@@ -413,7 +423,7 @@ export default function FlaglistPage() {
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {loading ? (
                 <div className="flex items-center justify-center py-4">
-                  <RefreshCw className="h-5 w-5 animate-spin text-gray-400" />
+                  <LoadingSpinner className="h-5 w-5" color="text-gray-400" />
                 </div>
               ) : software.length === 0 ? (
                 <p className="text-sm text-gray-500 text-center py-4">

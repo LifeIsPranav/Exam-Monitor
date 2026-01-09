@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Key, Search, RefreshCw, User, Calendar, Check, X, Clock, Shield, Globe, Users } from 'lucide-react'
+import { Key, Search, User, Calendar, Check, X, Clock, Shield, Globe, Users, Eye } from 'lucide-react'
 import { permissionRequestsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -140,7 +141,7 @@ export default function PermissionRequestsPage() {
           </p>
         </div>
         <Button onClick={loadRequests} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+          {loading && <LoadingSpinner className="h-4 w-4 mr-2" color="text-white" />}
           Refresh
         </Button>
       </div>
@@ -245,7 +246,7 @@ export default function PermissionRequestsPage() {
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+              <LoadingSpinner size="md" />
             </div>
           ) : filteredRequests.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">

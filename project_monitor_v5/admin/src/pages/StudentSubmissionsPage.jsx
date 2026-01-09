@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { 
   ArrowLeft,
-  RefreshCw,
   Eye,
   Clock,
   User,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
@@ -192,7 +192,7 @@ export default function StudentSubmissionsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+        <LoadingSpinner className="h-8 w-8" color="text-gray-400" />
       </div>
     )
   }
@@ -210,12 +210,12 @@ export default function StudentSubmissionsPage() {
             All submissions from this student
           </p>
         </div>
-        <Button variant="outline" onClick={handleExportAll} disabled={loading || submissions.length === 0}>
+        <Button variant="outline" onClick={handleExportAll} disabled={loading || submissions.length === 0} className="hidden md:flex">
           <Download className="h-4 w-4" />
           Export All
         </Button>
-        <Button variant="outline" onClick={loadSubmissions} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" onClick={loadSubmissions} disabled={loading} className="hidden md:flex">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
           Refresh
         </Button>
       </div>
@@ -346,7 +346,6 @@ export default function StudentSubmissionsPage() {
                           size="sm"
                           onClick={() => navigate(`/submission/${submission._id}`)}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
                           View Details
                         </Button>
                       </TableCell>

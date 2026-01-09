@@ -4,7 +4,6 @@ import {
   ArrowLeft, 
   Download, 
   Save, 
-  RefreshCw,
   Clock,
   Mail,
   Monitor,
@@ -22,10 +21,13 @@ import {
   FileText,
   Laptop,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
@@ -59,6 +61,10 @@ export default function SubmissionDetailPage() {
   // Filter state: 'all' | 'flagged' | 'not-flagged'
   const [processFilter, setProcessFilter] = useState('all')
   const [softwareFilter, setSoftwareFilter] = useState('all')
+  
+  // Mobile collapsible sections - collapsed by default
+  const [showStudentInfo, setShowStudentInfo] = useState(false)
+  const [showSubmissionDetails, setShowSubmissionDetails] = useState(false)
 
   useEffect(() => {
     loadSubmission()
@@ -327,7 +333,7 @@ export default function SubmissionDetailPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+        <LoadingSpinner className="h-8 w-8" color="text-gray-400" />
       </div>
     )
   }
@@ -363,11 +369,12 @@ export default function SubmissionDetailPage() {
         <Button 
           variant="outline" 
           onClick={() => navigate(`/student-submissions?email=${encodeURIComponent(submission.email)}`)}
+          className="hidden md:flex"
         >
           <FileText className="h-4 w-4" />
           Related Submissions
         </Button>
-        <Button variant="outline" onClick={handleExportSubmission}>
+        <Button variant="outline" onClick={handleExportSubmission} className="hidden md:flex">
           <Download className="h-4 w-4" />
           Export All
         </Button>
@@ -375,11 +382,19 @@ export default function SubmissionDetailPage() {
 
       {/* Submission Info Card */}
       <Card>
-        <CardContent className="p-8">
+        <CardContent className="p-8 pb-2 md:pb-8">
           {/* Student Information Section */}
-          <div className="mb-8">
-            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-6">Student Information</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="mb-4 md:mb-8">
+            <button
+              onClick={() => setShowStudentInfo(!showStudentInfo)}
+              className="flex items-center justify-between w-full mb-6 md:pointer-events-none"
+            >
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">Student Information</h3>
+              <div className="md:hidden">
+                {showStudentInfo ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
+              </div>
+            </button>
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${showStudentInfo ? 'block' : 'hidden md:grid'}`}>
               {/* Name */}
               <div className="flex items-start gap-4">
                 {renderUserIcon()}
@@ -444,12 +459,20 @@ export default function SubmissionDetailPage() {
           </div>
 
           {/* Divider */}
-          <div className="border-t border-gray-200 my-8"></div>
+          <div className="border-t border-gray-200 my-4 md:my-8"></div>
 
           {/* Submission Details Section */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-6">Submission Details</h3>
-            <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.2fr_1.2fr] gap-6 items-center">
+          <div className="mb-4 md:mb-0">
+            <button
+              onClick={() => setShowSubmissionDetails(!showSubmissionDetails)}
+              className="flex items-center justify-between w-full mb-6 md:pointer-events-none"
+            >
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">Submission Details</h3>
+              <div className="md:hidden">
+                {showSubmissionDetails ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
+              </div>
+            </button>
+            <div className={`grid grid-cols-1 lg:grid-cols-[2fr_1.2fr_1.2fr] gap-6 items-center ${showSubmissionDetails ? 'block' : 'hidden md:grid'}`}>
               {/* Timestamp */}
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-indigo-50 rounded-lg flex-shrink-0">
@@ -570,7 +593,7 @@ export default function SubmissionDetailPage() {
                 </select>
               </div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleExportProcesses}>
+            <Button variant="outline" size="sm" onClick={handleExportProcesses} className="hidden md:flex">
               <Download className="h-4 w-4" />
               Export Processes
             </Button>
@@ -665,7 +688,7 @@ export default function SubmissionDetailPage() {
                 </select>
               </div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleExportSoftware}>
+            <Button variant="outline" size="sm" onClick={handleExportSoftware} className="hidden md:flex">
               <Download className="h-4 w-4" />
               Export Software
             </Button>
@@ -740,7 +763,7 @@ export default function SubmissionDetailPage() {
       {/* Saving Indicator */}
       {saving && (
         <div className="fixed bottom-4 right-4 bg-primary text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2">
-          <RefreshCw className="h-4 w-4 animate-spin" />
+          <LoadingSpinner className="h-4 w-4" color="text-white" />
           Saving...
         </div>
       )}

@@ -5,7 +5,6 @@ import {
   FileText, 
   AlertTriangle, 
   Monitor,
-  RefreshCw,
   Download,
   Trash2,
   Clock,
@@ -16,12 +15,13 @@ import {
   ChevronDown,
   UserCheck,
   UserX,
-  Palette,
   ShieldAlert,
-  ShieldCheck
+  ShieldCheck,
+  RotateCw
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { formatDate, downloadCSV } from '../lib/utils'
+import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
@@ -29,9 +29,11 @@ import { Badge } from '../components/ui/Badge'
 import { AlertDialog } from '../components/ui/Dialog'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [stats, setStats] = useState(null)
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -47,7 +49,6 @@ export default function DashboardPage() {
   const [allowUnregisteredCandidates, setAllowUnregisteredCandidates] = useState(true)
   const [registrationValidationEnabledAt, setRegistrationValidationEnabledAt] = useState(null)
   const [registeredStudents, setRegisteredStudents] = useState([])
-  const [showRegistrationColors, setShowRegistrationColors] = useState(false)
   
   // IP whitelisting state
   const [ipWhitelistingEnabled, setIPWhitelistingEnabled] = useState(false)
@@ -275,51 +276,54 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">
+      <div className="flex items-center justify-between gap-3">
+        <div className="hidden md:block">
+          <h1 className="text-xl md:text-2xl font-bold text-gray-900">Dashboard</h1>
+          <p className="text-xs md:text-sm text-gray-500 mt-1">
             Monitor exam client submissions
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={loadData} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
+        <Button 
+          variant="outline" 
+          onClick={loadData} 
+          disabled={loading} 
+          className="hidden md:flex md:ml-auto gap-2"
+        >
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-current" />}
+          Refresh
+        </Button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <Card 
           className="cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => { setFilter('all'); setSearchEmail(''); }}
         >
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50">
-                <FileText className="h-6 w-6 text-blue-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-lg bg-blue-50">
+                <FileText className="h-5 w-5 md:h-6 md:w-6 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">Total Submissions</p>
-                <p className="text-2xl font-bold">{stats?.totalSubmissions || 0}</p>
+                <p className="text-xs md:text-sm text-gray-500">Total Submissions</p>
+                <p className="text-xl md:text-2xl font-bold">{stats?.totalSubmissions || 0}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-green-50">
-                <Users className="h-6 w-6 text-green-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-lg bg-green-50">
+                <Users className="h-5 w-5 md:h-6 md:w-6 text-green-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">Unique Clients</p>
-                <p className="text-2xl font-bold">{stats?.uniqueClients || 0}</p>
+                <p className="text-xs md:text-sm text-gray-500">Unique Clients</p>
+                <p className="text-xl md:text-2xl font-bold">{stats?.uniqueClients || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -329,14 +333,14 @@ export default function DashboardPage() {
           className="cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => setFilter('flagged-processes')}
         >
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-orange-50">
-                <Monitor className="h-6 w-6 text-orange-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-lg bg-orange-50">
+                <Monitor className="h-5 w-5 md:h-6 md:w-6 text-orange-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">With Flagged Processes</p>
-                <p className="text-2xl font-bold">{stats?.withFlaggedProcesses || 0}</p>
+                <p className="text-xs md:text-sm text-gray-500 line-clamp-1">Flagged Processes</p>
+                <p className="text-xl md:text-2xl font-bold">{stats?.withFlaggedProcesses || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -346,22 +350,22 @@ export default function DashboardPage() {
           className="cursor-pointer hover:shadow-md transition-shadow"
           onClick={() => setFilter('flagged-software')}
         >
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-50">
-                <AlertTriangle className="h-6 w-6 text-red-600" />
+          <CardContent className="p-3 md:p-6">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+              <div className="flex h-10 w-10 md:h-12 md:w-12 items-center justify-center rounded-lg bg-red-50">
+                <AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-red-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-500">With Flagged Software</p>
-                <p className="text-2xl font-bold">{stats?.withFlaggedSoftware || 0}</p>
+                <p className="text-xs md:text-sm text-gray-500 line-clamp-1">Flagged Software</p>
+                <p className="text-xl md:text-2xl font-bold">{stats?.withFlaggedSoftware || 0}</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Actions */}
-      <Card>
+      {/* Actions - Hidden on mobile, shown in menu */}
+      <Card className="hidden md:block">
         <CardHeader>
           <CardTitle className="text-lg">Export & Manage Data</CardTitle>
         </CardHeader>
@@ -381,24 +385,24 @@ export default function DashboardPage() {
 
       {/* Submissions Table */}
       <Card>
-        <CardHeader className="space-y-4">
-          <CardTitle className="text-lg">Recent Submissions</CardTitle>
+        <CardHeader className="space-y-3 md:space-y-4">
+          <CardTitle className="text-base md:text-lg hidden md:block">Recent Submissions</CardTitle>
           
           {/* Search and Filter Controls */}
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
             {/* Search by Name, Roll Number, or Email */}
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Search by name, roll number, or email..."
+                placeholder="Search name, roll, email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-9"
+                className="pl-9 pr-9 h-10 w-full"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -406,14 +410,14 @@ export default function DashboardPage() {
             </div>
             
             {/* Filter Options */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <Filter className="h-4 w-4 text-gray-500" />
-              <div className="flex gap-2 flex-wrap items-center">
-                {/* Main Filter Buttons */}
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <Filter className="h-4 w-4 text-gray-500 hidden md:block" />
+              <div className="flex gap-2 w-full md:w-auto">
                 <Button
                   variant={filter === 'all' ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setFilter('all')}
+                  className="flex-none w-20 md:flex-none md:w-auto whitespace-nowrap text-xs md:text-sm h-10"
                 >
                   All
                 </Button>
@@ -421,62 +425,46 @@ export default function DashboardPage() {
                   variant={filter === 'any-flagged' ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setFilter('any-flagged')}
+                  className="flex-none w-24 md:flex-none md:w-auto whitespace-nowrap text-xs md:text-sm h-10"
                 >
-                  Any Flagged
+                  Flagged
                 </Button>
                 
                 {/* Dropdown for More Filters */}
-                <select
-                  value={filter === 'all' || filter === 'any-flagged' ? '' : filter}
-                  onChange={(e) => e.target.value && setFilter(e.target.value)}
-                  className="px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                >
-                  <option value="">More Filters...</option>
-                  <option value="no-flagged">No Flagged Items</option>
-                  <option value="flagged-processes">Flagged Processes</option>
-                  <option value="flagged-software">Flagged Software</option>
-                  <option value="mac">Mac Only</option>
-                  <option value="windows">Windows Only</option>
-                  {registrationValidationEnabled && (
-                    <>
-                      <option value="registered">Registered Only</option>
-                      <option value="unregistered">Unregistered Only</option>
-                    </>
-                  )}
-                  {ipWhitelistingEnabled && (
-                    <>
-                      <option value="whitelisted">Whitelisted IPs</option>
-                      <option value="blacklisted">Blacklisted IPs</option>
-                    </>
-                  )}
-                </select>
-                
-                {/* Registration Color Toggle */}
-                {registrationValidationEnabled && (
-                  <div className="flex items-center gap-2 ml-2 pl-2 border-l border-gray-300">
-                    <Palette className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm text-gray-600">Reg. Colors</span>
-                    <button
-                      onClick={() => setShowRegistrationColors(!showRegistrationColors)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        showRegistrationColors ? 'bg-blue-600' : 'bg-gray-300'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                          showRegistrationColors ? 'translate-x-5' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                )}
+                <div className="relative flex-1 md:flex-none">
+                  <select
+                    value={filter === 'all' || filter === 'any-flagged' ? '' : filter}
+                    onChange={(e) => e.target.value && setFilter(e.target.value)}
+                    className="h-10 w-full md:min-w-[140px] appearance-none rounded-lg border border-gray-200 bg-white/95 pl-3 md:pl-4 pr-8 md:pr-10 text-xs md:text-sm font-semibold text-gray-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(15,23,42,0.08)] transition-colors hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  >
+                    <option value="">More...</option>
+                    <option value="no-flagged">No Flagged</option>
+                    <option value="flagged-processes">Flagged Processes</option>
+                    <option value="flagged-software">Flagged Software</option>
+                    <option value="mac">Mac Only</option>
+                    <option value="windows">Windows Only</option>
+                    {registrationValidationEnabled && (
+                      <>
+                        <option value="registered">Registered</option>
+                        <option value="unregistered">Unregistered</option>
+                      </>
+                    )}
+                    {ipWhitelistingEnabled && (
+                      <>
+                        <option value="whitelisted">Whitelisted IPs</option>
+                        <option value="blacklisted">Blacklisted IPs</option>
+                      </>
+                    )}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2 md:right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                </div>
               </div>
             </div>
           </div>
           
           {/* Results count */}
           {(searchQuery || filter !== 'all') && (
-            <p className="text-sm text-gray-500">
+            <p className="text-xs md:text-sm text-gray-500">
               Showing {filteredSubmissions.length} of {submissions.length} submissions
             </p>
           )}
@@ -484,7 +472,7 @@ export default function DashboardPage() {
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
+              <LoadingSpinner className="h-8 w-8" color="text-blue-500" />
             </div>
           ) : submissions.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
@@ -496,19 +484,75 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              {/* Legend when colors are enabled */}
-              {showRegistrationColors && registrationValidationEnabled && (
-                <div className="mb-4 p-3 bg-gray-50 rounded-lg flex flex-wrap gap-4 text-sm">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="h-4 w-4 text-green-600" />
-                    <span className="text-gray-600">Registered</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <UserX className="h-4 w-4 text-red-600" />
-                    <span className="text-gray-600">Unregistered (red row when colors enabled)</span>
-                  </div>
-                </div>
-              )}
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {displayedSubmissions.map((sub) => {
+                  const regStatus = getRegistrationStatus(sub)
+                  const ipStatus = getIPWhitelistStatus(sub)
+                  
+                  return (
+                    <div
+                      key={sub._id}
+                      onClick={() => navigate(`/submission/${sub._id}`)}
+                      className="bg-white rounded-lg border border-gray-200 p-3 active:bg-gray-50 cursor-pointer"
+                    >
+                      {/* Header - Name and Delete */}
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {registrationValidationEnabled && (
+                            regStatus === 'registered' ? (
+                              <UserCheck className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            ) : (
+                              <UserX className="h-4 w-4 text-red-600 flex-shrink-0" />
+                            )
+                          )}
+                          {ipWhitelistingEnabled && (
+                            ipStatus === 'whitelisted' ? (
+                              <ShieldCheck className="h-4 w-4 text-green-600 flex-shrink-0" />
+                            ) : (
+                              <ShieldAlert className="h-4 w-4 text-orange-600 flex-shrink-0" />
+                            )
+                          )}
+                          <span className="font-medium text-gray-900 truncate">{sub.name}</span>
+                        </div>
+                        {(user?.role === 'platform_admin' || user?.role === 'superadmin') && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setDeleteId(sub._id)
+                            }}
+                            className="p-1.5 h-7 w-7 flex-shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          </Button>
+                        )}
+                      </div>
+                      
+                      {/* Time and Flagged Counts */}
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-1 text-gray-500">
+                          <Clock className="h-3 w-3" />
+                          {formatDate(sub.timestamp)}
+                        </div>
+                        <div className="font-medium">
+                          <span className={(sub.flaggedProcessCount || 0) > 0 ? 'text-orange-600' : 'text-green-600'}>
+                            {sub.flaggedProcessCount || 0}
+                          </span>
+                          <span className="text-gray-400">/</span>
+                          <span className={(sub.flaggedSoftwareCount || 0) > 0 ? 'text-red-600' : 'text-green-600'}>
+                            {sub.flaggedSoftwareCount || 0}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -530,23 +574,10 @@ export default function DashboardPage() {
                     const regStatus = getRegistrationStatus(sub)
                     const ipStatus = getIPWhitelistStatus(sub)
                     
-                    // Determine row styling based on registration status only
-                    const getRowClass = () => {
-                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
-                      if (regStatus === 'unregistered') return 'bg-red-50'
-                      return ''
-                    }
-                    
-                    const getTextClass = () => {
-                      if (!showRegistrationColors || !registrationValidationEnabled) return ''
-                      if (regStatus === 'unregistered') return 'text-red-700'
-                      return ''
-                    }
-                    
                     return (
                       <TableRow 
                         key={sub._id} 
-                        className={`cursor-pointer hover:bg-gray-100 ${getRowClass()}`}
+                        className="cursor-pointer hover:bg-gray-100"
                         onClick={() => navigate(`/submission/${sub._id}`)}
                       >
                         {registrationValidationEnabled && (
@@ -569,9 +600,9 @@ export default function DashboardPage() {
                             )}
                           </TableCell>
                         )}
-                        <TableCell className={`font-medium ${getTextClass()}`}>{sub.name}</TableCell>
+                        <TableCell className="font-medium">{sub.name}</TableCell>
                         <TableCell>
-                          <div className={`flex items-center gap-2 text-sm ${getTextClass() || 'text-gray-500'}`}>
+                          <div className="flex items-center gap-2 text-sm text-gray-500">
                             <Clock className="h-4 w-4" />
                             {formatDate(sub.timestamp)}
                           </div>
@@ -602,18 +633,20 @@ export default function DashboardPage() {
                             navigate(`/submission/${sub._id}`)
                           }}
                         >
-                          <Eye className="h-4 w-4 text-blue-500" />
+                          View
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setDeleteId(sub._id)
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
+                        {(user?.role === 'platform_admin' || user?.role === 'superadmin') && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setDeleteId(sub._id)
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -621,6 +654,7 @@ export default function DashboardPage() {
                   })}
               </TableBody>
             </Table>
+              </div>
               
               {/* Load More Button */}
               {hasMore && (

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Activity, Search, RefreshCw, User, Calendar, Filter, FileText, Clock } from 'lucide-react'
+import { Activity, Search, User, Calendar, Filter, FileText, Clock, Eye, ChevronDown } from 'lucide-react'
 import { adminLogsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -112,54 +113,54 @@ export default function AdminLogsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Admin Activity Logs</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight">Activity Logs</h2>
+          <p className="text-xs md:text-sm text-muted-foreground">
             View and monitor admin actions (Last 1000 logs)
           </p>
         </div>
-        <Button onClick={loadData} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+        <Button onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
           Refresh
         </Button>
       </div>
 
       {/* Stats Cards */}
       {stats && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-3">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Logs</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 md:p-4">
+              <CardTitle className="text-xs md:text-sm font-medium">Total Logs</CardTitle>
               <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.totalLogs}</div>
-              <p className="text-xs text-muted-foreground">of 1000 max entries</p>
+            <CardContent className="p-3 md:p-4 pt-0">
+              <div className="text-xl md:text-2xl font-bold">{stats.totalLogs}</div>
+              <p className="text-[10px] md:text-xs text-muted-foreground">of 1000 max</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Admins</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 md:p-4">
+              <CardTitle className="text-xs md:text-sm font-medium">Active Admins</CardTitle>
               <User className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.uniqueAdmins}</div>
-              <p className="text-xs text-muted-foreground">admins with logged actions</p>
+            <CardContent className="p-3 md:p-4 pt-0">
+              <div className="text-xl md:text-2xl font-bold">{stats.uniqueAdmins}</div>
+              <p className="text-[10px] md:text-xs text-muted-foreground">admins logged</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Latest Activity</CardTitle>
+          <Card className="col-span-2 md:col-span-1">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-3 md:p-4">
+              <CardTitle className="text-xs md:text-sm font-medium">Latest Activity</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="text-sm font-bold">
+            <CardContent className="p-3 md:p-4 pt-0">
+              <div className="text-xs md:text-sm font-bold truncate">
                 {stats.latestLog ? formatDate(stats.latestLog.createdAt) : 'No logs yet'}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[10px] md:text-xs text-muted-foreground truncate">
                 {stats.latestLog ? `by ${stats.latestLog.adminId?.username || 'Unknown'}` : ''}
               </p>
             </CardContent>
@@ -169,28 +170,28 @@ export default function AdminLogsPage() {
 
       {/* Filters */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
+        <CardHeader className="p-3 md:p-4">
+          <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+            <Filter className="h-4 w-4 md:h-5 md:w-5" />
             Filters
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-4 md:flex-row">
+        <CardContent className="p-3 md:p-4 pt-0">
+          <div className="flex flex-col gap-3 md:flex-row md:gap-4">
             <div className="flex-1">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by admin, action, or resource..."
+                  placeholder="Search admin, action..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10"
                 />
               </div>
             </div>
-            <div className="w-full md:w-48">
+            <div className="w-full md:w-48 relative">
               <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full h-11 md:h-10 rounded-md border border-input bg-background pl-3 pr-8 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring appearance-none"
                 value={selectedAction}
                 onChange={(e) => setSelectedAction(e.target.value)}
               >
@@ -201,6 +202,7 @@ export default function AdminLogsPage() {
                   </option>
                 ))}
               </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
             </div>
           </div>
         </CardContent>
@@ -208,27 +210,55 @@ export default function AdminLogsPage() {
 
       {/* Logs Table */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+        <CardHeader className="p-3 md:p-4">
+          <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+            <FileText className="h-4 w-4 md:h-5 md:w-5" />
             Activity Logs
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-xs md:text-sm">
             Showing {filteredLogs.length} of {logs.length} logs
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 md:p-4 pt-0">
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+              <LoadingSpinner className="h-6 w-6" color="text-gray-500" />
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <Activity className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No activity logs found</p>
+              <Activity className="h-10 w-10 md:h-12 md:w-12 mx-auto mb-4 opacity-50" />
+              <p className="text-sm">No activity logs found</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {filteredLogs.map((log) => (
+                  <div key={log._id} className="bg-white rounded-lg border border-gray-200 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant={getActionBadgeVariant(log.action)} size="sm">
+                        {getActionLabel(log.action)}
+                      </Badge>
+                      <span className="text-[10px] text-gray-500">{formatDate(log.timestamp)}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <User className="h-3 w-3 text-muted-foreground" />
+                      <span className="font-medium">{log.adminUsername || 'Unknown'}</span>
+                    </div>
+                    {log.details && (
+                      <details className="cursor-pointer">
+                        <summary className="text-xs text-primary">View details</summary>
+                        <pre className="mt-2 text-[10px] bg-muted p-2 rounded overflow-x-auto whitespace-pre-wrap">
+                          {log.details}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
@@ -278,7 +308,8 @@ export default function AdminLogsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

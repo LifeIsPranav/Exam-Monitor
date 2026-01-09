@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import { 
-  RefreshCw,
   Plus,
   Trash2,
   Search,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react'
 import { registrationsAPI, settingsAPI, permissionRequestsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -122,17 +122,6 @@ export default function RegistrationsPage() {
       loadData()
     } catch (error) {
       addToast('Failed to delete registration', 'error')
-    }
-  }
-
-  const handleClearAll = async () => {
-    if (!confirm('Are you sure you want to clear ALL registrations? This cannot be undone.')) return
-    try {
-      await registrationsAPI.clearAllRegistrations()
-      addToast('All registrations cleared', 'success')
-      loadData()
-    } catch (error) {
-      addToast('Failed to clear registrations', 'error')
     }
   }
 
@@ -258,10 +247,10 @@ export default function RegistrationsPage() {
       {/* Read-Only Banner */}
       {!canWrite && !loading && (
         <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
-          <Eye className="h-5 w-5 flex-shrink-0" />
           <div className="flex-1">
-            <p className="font-medium">View-Only Mode</p>
-            <p className="text-sm text-amber-700">You can search and view registrations, but need permission to make changes.</p>
+            <p className="font-medium">View Only Mode</p>
+            <p className="text-sm text-amber-700 md:hidden">Only admin can make changes</p>
+            <p className="text-sm text-amber-700 hidden md:block">You can search and view registrations, but need permission to make changes.</p>
           </div>
           <Button
             size="sm"
@@ -283,8 +272,8 @@ export default function RegistrationsPage() {
             Manage the list of registered students for exam validation
           </p>
         </div>
-        <Button variant="outline" onClick={loadData} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
           Refresh
         </Button>
       </div>
@@ -318,12 +307,12 @@ export default function RegistrationsPage() {
             <button
               onClick={handleToggleValidation}
               disabled={savingSettings || !settingsCanWrite}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                 settings.registrationValidationEnabled ? 'bg-blue-600' : 'bg-gray-300'
               } ${(savingSettings || !settingsCanWrite) ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 flex-shrink-0 transform rounded-full bg-white transition-transform ${
                   settings.registrationValidationEnabled ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -347,12 +336,12 @@ export default function RegistrationsPage() {
               <button
                 onClick={handleToggleAllowUnregistered}
                 disabled={savingSettings || !settingsCanWrite}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
                   settings.allowUnregisteredCandidates ? 'bg-blue-600' : 'bg-gray-300'
                 } ${(savingSettings || !settingsCanWrite) ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-4 w-4 flex-shrink-0 transform rounded-full bg-white transition-transform ${
                     settings.allowUnregisteredCandidates ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -378,12 +367,12 @@ export default function RegistrationsPage() {
       </Card>
 
       {/* Actions Row */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-3">
         {canWrite ? (
           <>
-            <Button onClick={() => setShowAddForm(true)}>
+            <Button onClick={() => setShowAddForm(true)} className="col-span-2 md:col-span-1">
               <Plus className="h-4 w-4" />
-              Add Student
+              <span className="ml-2">Add Student</span>
             </Button>
             <input
               type="file"
@@ -392,13 +381,13 @@ export default function RegistrationsPage() {
               ref={fileInputRef}
               className="hidden"
             />
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="hidden md:flex">
               <Upload className="h-4 w-4" />
-              Import CSV
+              <span className="ml-2">Import CSV</span>
             </Button>
           </>
         ) : (
-          <div className="flex items-center gap-2 px-4 py-2 bg-yellow-50 text-yellow-800 rounded-lg border border-yellow-200">
+          <div className="col-span-2 flex items-center gap-2 px-4 py-2 bg-yellow-50 text-yellow-800 rounded-lg border border-yellow-200">
             <Lock className="h-4 w-4" />
             <span className="text-sm">Read-only access. </span>
             <Button
@@ -412,16 +401,10 @@ export default function RegistrationsPage() {
             </Button>
           </div>
         )}
-        <Button variant="outline" onClick={handleExportCSV} disabled={registrations.length === 0}>
+        <Button variant="outline" onClick={handleExportCSV} disabled={registrations.length === 0} className="hidden md:flex">
           <Download className="h-4 w-4" />
-          Export CSV
+          <span className="ml-2">Export CSV</span>
         </Button>
-        {canWrite && registrations.length > 0 && (
-          <Button variant="destructive" onClick={handleClearAll}>
-            <Trash2 className="h-4 w-4" />
-            Clear All
-          </Button>
-        )}
       </div>
 
       {/* Add Form */}
@@ -501,7 +484,7 @@ export default function RegistrationsPage() {
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
+              <LoadingSpinner className="h-6 w-6" color="text-gray-400" />
             </div>
           ) : filteredRegistrations.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
@@ -584,7 +567,7 @@ export default function RegistrationsPage() {
       </Card>
 
       {/* Help Text */}
-      <Card>
+      <Card className="hidden md:block">
         <CardContent className="p-4">
           <h3 className="font-medium mb-2">CSV Format</h3>
           <p className="text-sm text-gray-500">

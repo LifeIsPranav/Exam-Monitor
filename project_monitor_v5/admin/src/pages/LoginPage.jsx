@@ -31,14 +31,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4 safe-area-inset-top safe-area-inset-bottom">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary">
-            <Monitor className="h-7 w-7 text-white" />
+          <div className="mx-auto mb-4 flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-full bg-primary">
+            <Monitor className="h-6 w-6 md:h-7 md:w-7 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold">Exam Monitor Admin</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-xl md:text-2xl font-bold">Exam Monitor Admin</CardTitle>
+          <CardDescription className="text-xs md:text-sm">
             Sign in to access the admin dashboard
           </CardDescription>
         </CardHeader>
@@ -58,6 +58,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
+                autoComplete="username"
               />
             </div>
             <div className="space-y-2">
@@ -69,13 +70,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="current-password"
               />
             </div>
           </CardContent>
           <CardFooter>
             <Button
               type="submit"
-              className="w-full"
+              className="w-full h-11"
               disabled={loading}
             >
               {loading ? (

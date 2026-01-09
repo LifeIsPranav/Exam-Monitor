@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Shield, Plus, Check, X, Trash2, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Shield, Plus, Check, X, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { adminAPI } from '../lib/api'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
@@ -116,7 +117,7 @@ export default function BuildsPage() {
             className={allowAllBuilds ? "bg-orange-600 hover:bg-orange-700" : ""}
           >
             {enablingAll ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
+              <LoadingSpinner className="h-4 w-4" color="text-white" />
             ) : allowAllBuilds ? (
               <AlertTriangle className="h-4 w-4" />
             ) : (
@@ -191,7 +192,7 @@ export default function BuildsPage() {
             </div>
           ) : loading ? (
             <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
+              <LoadingSpinner className="h-6 w-6" color="text-gray-400" />
             </div>
           ) : builds.length === 0 ? (
             <div className="text-center py-8 text-gray-500">

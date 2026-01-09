@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import { 
-  RefreshCw,
   Plus,
   Trash2,
   Search,
@@ -9,7 +8,7 @@ import {
   Download,
   Shield,
   AlertCircle,
-  CheckCircle,
+  Check,
   Network,
   Pencil,
   Lock,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react'
 import { ipWhitelistAPI, settingsAPI, permissionRequestsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
@@ -288,6 +288,54 @@ export default function IPWhitelistPage() {
     URL.revokeObjectURL(url)
   }
 
+  // Check if an IP is allowed based on current settings
+  const isIPAllowed = (ip) => {
+    // Validate IP format
+    const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/
+    if (!ipRegex.test(ip)) return null // Not a valid IP
+    
+    // If IP whitelisting is disabled, all IPs are allowed
+    if (!settings.ipWhitelistingEnabled) return true
+    
+    // If allowAllIPs is enabled, all IPs are allowed
+    if (settings.allowAllIPs) return true
+    
+    // Check if IP is in whitelist
+    const ipParts = ip.split('.').map(Number)
+    
+    for (const entry of entries) {
+      if (!entry.enabled) continue
+      
+      if (entry.type === 'single' && entry.ip === ip) {
+        return true
+      }
+      
+      if (entry.type === 'range') {
+        const startParts = entry.startIP.split('.').map(Number)
+        const endParts = entry.endIP.split('.').map(Number)
+        
+        // Compare each octet
+        let inRange = true
+        for (let i = 0; i < 4; i++) {
+          if (ipParts[i] < startParts[i] || ipParts[i] > endParts[i]) {
+            inRange = false
+            break
+          }
+          if (ipParts[i] > startParts[i] && ipParts[i] < endParts[i]) {
+            break // IP is definitely in range
+          }
+        }
+        
+        if (inRange) return true
+      }
+    }
+    
+    return false
+  }
+  
+  // Get validation status for search query
+  const searchIPValidation = isIPAllowed(searchQuery)
+
   const filteredEntries = entries.filter(entry => {
     if (!searchQuery) return true
     const search = searchQuery.toLowerCase()
@@ -304,12 +352,12 @@ export default function IPWhitelistPage() {
     <button
       onClick={onChange}
       disabled={disabled}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+      className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
         enabled ? colorClass : 'bg-gray-300'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+        className={`inline-block h-4 w-4 flex-shrink-0 transform rounded-full bg-white transition-transform ${
           enabled ? 'translate-x-6' : 'translate-x-1'
         }`}
       />
@@ -321,10 +369,10 @@ export default function IPWhitelistPage() {
       {/* Read-Only Banner */}
       {!canWrite && !loading && (
         <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
-          <Eye className="h-5 w-5 flex-shrink-0" />
           <div className="flex-1">
-            <p className="font-medium">View-Only Mode</p>
-            <p className="text-sm text-amber-700">You can search and view IP whitelist entries, but need permission to make changes.</p>
+            <p className="font-medium">View Only Mode</p>
+            <p className="text-sm text-amber-700 md:hidden">Only admin can make changes</p>
+            <p className="text-sm text-amber-700 hidden md:block">You can search and view IP whitelist entries, but need permission to make changes.</p>
           </div>
           <Button
             size="sm"
@@ -346,8 +394,8 @@ export default function IPWhitelistPage() {
             Manage IP addresses and ranges allowed to submit data
           </p>
         </div>
-        <Button variant="outline" onClick={loadData} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+        <Button variant="outline" onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
           Refresh
         </Button>
       </div>
@@ -365,7 +413,7 @@ export default function IPWhitelistPage() {
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center gap-3">
               {settings.ipWhitelistingEnabled ? (
-                <CheckCircle className="h-5 w-5 text-green-600" />
+                <Check className="h-5 w-5 text-green-600" />
               ) : (
                 <AlertCircle className="h-5 w-5 text-gray-400" />
               )}
@@ -441,7 +489,7 @@ export default function IPWhitelistPage() {
               ref={fileInputRef}
               className="hidden"
             />
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="hidden md:flex">
               <Upload className="h-4 w-4" />
               Import CSV
             </Button>
@@ -461,16 +509,10 @@ export default function IPWhitelistPage() {
             </Button>
           </div>
         )}
-        <Button variant="outline" onClick={handleExportCSV} disabled={entries.length === 0}>
+        <Button variant="outline" onClick={handleExportCSV} disabled={entries.length === 0} className="hidden md:flex">
           <Download className="h-4 w-4" />
           Export CSV
         </Button>
-        {canWrite && entries.length > 0 && (
-          <Button variant="destructive" onClick={handleClearAll}>
-            <Trash2 className="h-4 w-4" />
-            Clear All
-          </Button>
-        )}
       </div>
 
       {/* Add/Edit Form */}
@@ -585,25 +627,29 @@ export default function IPWhitelistPage() {
       {/* IP Whitelist Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <CardTitle className="text-lg">Whitelisted IPs</CardTitle>
               <CardDescription>{entries.length} entries total</CardDescription>
             </div>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <div className="relative w-full md:w-64">
+              {searchIPValidation === true ? (
+                <Check className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-600" />
+              ) : (
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              )}
               <Input
-                placeholder="Search IPs..."
+                placeholder="Search or check IP..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 w-64"
+                className="pl-9 pr-10 w-full"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  <X className="h-4 w-4 text-gray-400" />
+                  <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
                 </button>
               )}
             </div>
@@ -612,7 +658,7 @@ export default function IPWhitelistPage() {
         <CardContent>
           {loading ? (
             <div className="flex items-center justify-center h-32">
-              <RefreshCw className="h-6 w-6 animate-spin text-gray-400" />
+              <LoadingSpinner className="h-6 w-6" color="text-gray-400" />
             </div>
           ) : filteredEntries.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
@@ -661,7 +707,7 @@ export default function IPWhitelistPage() {
                       >
                         {entry.enabled ? (
                           <Badge className="bg-green-100 text-green-700 border-green-200">
-                            <CheckCircle className="h-3 w-3 mr-1" /> Enabled
+                            <Check className="h-3 w-3 mr-1" /> Enabled
                           </Badge>
                         ) : (
                           <Badge className="bg-gray-100 text-gray-600 border-gray-200">
