@@ -1,6 +1,6 @@
 /**
  * Auth Routes
- * Admin login endpoint
+ * Admin login endpoint with secure cookie handling
  */
 
 const express = require('express');
@@ -9,6 +9,21 @@ const bcrypt = require('bcryptjs');
 const router = express.Router();
 const Admin = require('../models/Admin');
 const authMiddleware = require('../middleware/auth');
+
+// Cookie configuration helper
+const getCookieOptions = (req) => {
+    const isProduction = process.env.NODE_ENV === 'production';
+    const isSecure = isProduction || req.secure || req.headers['x-forwarded-proto'] === 'https';
+    
+    return {
+        httpOnly: true,           // Prevents JavaScript access (XSS protection)
+        secure: isSecure,         // Only send over HTTPS in production
+        sameSite: isProduction ? 'strict' : 'lax', // CSRF protection
+        path: '/',                // Cookie available for all paths
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
+        signed: true,             // Sign cookie with secret
+    };
+};
 
 // Superadmin credentials (hardcoded - not stored in database)
 const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME;
@@ -113,9 +128,12 @@ router.post('/login', async (req, res) => {
             { expiresIn: '24h' }
         );
         
+        // Set secure HTTP-only cookie
+        res.cookie('authToken', token, getCookieOptions(req));
+        
         res.json({
             message: 'Login successful',
-            token,
+            token, // Still send token in response for backward compatibility
             user: { username, role, permissions, isSuperadmin }
         });
     } catch (error) {
@@ -126,21 +144,32 @@ router.post('/login', async (req, res) => {
 
 /**
  * GET /api/auth/verify
- * Verify token validity
+ * Verify token validity (checks both header and cookie)
  */
 router.get('/verify', (req, res) => {
+    // Try to get token from Authorization header first
+    let token = null;
     const authHeader = req.headers.authorization;
     
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ valid: false });
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
     }
     
-    const token = authHeader.split(' ')[1];
+    // If no header token, try to get from signed cookie
+    if (!token && req.signedCookies && req.signedCookies.authToken) {
+        token = req.signedCookies.authToken;
+    }
+    
+    if (!token) {
+        return res.status(401).json({ valid: false });
+    }
     
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         res.json({ valid: true, user: decoded });
     } catch (error) {
+        // Clear invalid cookie if it exists
+        res.clearCookie('authToken', { path: '/' });
         res.status(401).json({ valid: false });
     }
 });
@@ -167,6 +196,14 @@ router.post('/logout', authMiddleware, async (req, res) => {
                 console.error('Failed to log logout:', logError);
             }
         }
+        
+        // Clear the auth cookie
+        res.clearCookie('authToken', { 
+            path: '/',
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax'
+        });
         
         res.json({ message: 'Logout successful' });
     } catch (error) {

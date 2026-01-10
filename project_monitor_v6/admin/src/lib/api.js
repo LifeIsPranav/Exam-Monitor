@@ -1,18 +1,20 @@
 import axios from 'axios'
+import { secureStorage } from './security'
 
 const API_BASE = '/api'
 
-// Create axios instance
+// Create axios instance with credentials support for secure cookies
 const api = axios.create({
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Enable sending cookies with requests
 })
 
-// Add auth token to requests
+// Add auth token to requests (for backward compatibility and non-cookie clients)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
+  const token = secureStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -24,8 +26,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token')
-      window.location.href = '/login'
+      // Don't redirect on verify endpoint (handled by AuthContext) or if already on login
+      const isVerifyRequest = error.config?.url?.includes('/auth/verify')
+      const isLoginPage = window.location.pathname === '/login'
+      
+      if (!isVerifyRequest && !isLoginPage) {
+        secureStorage.removeItem('token')
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

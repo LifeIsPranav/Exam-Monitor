@@ -18,4 +18,27 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    // Security: Minify and obfuscate code in production
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remove console.logs in production
+        drop_debugger: true, // Remove debugger statements
+      },
+      mangle: {
+        toplevel: true, // Obfuscate top-level variable names
+      },
+    },
+    // Security: Generate source maps only for debugging (exclude in production)
+    sourcemap: process.env.NODE_ENV !== 'production',
+    rollupOptions: {
+      output: {
+        // Security: Randomize chunk names to prevent predictable file access
+        chunkFileNames: 'assets/[name]-[hash].js',
+        entryFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
+      },
+    },
+  },
 })

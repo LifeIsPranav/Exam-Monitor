@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authAPI } from '../lib/api'
+import { secureStorage, sanitizeInput } from '../lib/security'
 import axios from 'axios'
 
 const AuthContext = createContext(null)
@@ -13,21 +14,26 @@ export function AuthProvider({ children }) {
   }, [])
 
   const checkAuth = async () => {
-    const token = localStorage.getItem('token')
+    const token = secureStorage.getItem('token')
+    
+    // Only verify if we have a token (cookie will be sent automatically if exists)
     if (!token) {
       setLoading(false)
       return
     }
-
+    
     try {
+      // Verify will check both cookie and Authorization header
       const response = await authAPI.verify()
       if (response.data.valid) {
         setUser(response.data.user)
       } else {
-        localStorage.removeItem('token')
+        // Clear any stored token if verification fails
+        secureStorage.removeItem('token')
       }
     } catch (error) {
-      localStorage.removeItem('token')
+      // Clear any stored token on error
+      secureStorage.removeItem('token')
     } finally {
       setLoading(false)
     }
@@ -35,8 +41,15 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     try {
-      const response = await authAPI.login(username, password)
-      localStorage.setItem('token', response.data.token)
+      // Sanitize inputs
+      const cleanUsername = sanitizeInput(username)
+      const cleanPassword = password // Don't sanitize password as it might contain special chars
+      
+      const response = await authAPI.login(cleanUsername, cleanPassword)
+      // Store token in secure storage
+      if (response.data.token) {
+        secureStorage.setItem('token', response.data.token)
+      }
       setUser(response.data.user)
       return { success: true }
     } catch (error) {
@@ -49,19 +62,20 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
-      // Call logout endpoint to log the action
-      const token = localStorage.getItem('token')
-      if (token) {
-        await axios.post('/api/auth/logout', {}, {
-          headers: { Authorization: `Bearer ${token}` }
-        }).catch(err => {
-          console.error('Logout logging failed:', err)
-        })
-      }
+      // Call logout endpoint - this will clear the server-side cookie
+      await axios.post('/api/auth/logout', {}, {
+        withCredentials: true,
+        headers: { 
+          Authorization: `Bearer ${secureStorage.getItem('token')}` 
+        }
+      }).catch(err => {
+        console.error('Logout request failed:', err)
+      })
     } catch (error) {
       console.error('Logout error:', error)
     } finally {
-      localStorage.removeItem('token')
+      // Always clear local state regardless of server response
+      secureStorage.removeItem('token')
       setUser(null)
     }
   }

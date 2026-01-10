@@ -1,6 +1,7 @@
 /**
  * Auth Middleware
  * JWT token verification for protected routes
+ * Supports both Authorization header and secure cookies
  */
 
 const jwt = require('jsonwebtoken');
@@ -8,13 +9,22 @@ const Admin = require('../models/Admin');
 const AdminLog = require('../models/AdminLog');
 
 const authMiddleware = async (req, res, next) => {
+    // Try to get token from Authorization header first
+    let token = null;
     const authHeader = req.headers.authorization;
     
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ error: 'No token provided' });
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
     }
     
-    const token = authHeader.split(' ')[1];
+    // If no header token, try to get from signed cookie
+    if (!token && req.signedCookies && req.signedCookies.authToken) {
+        token = req.signedCookies.authToken;
+    }
+    
+    if (!token) {
+        return res.status(401).json({ error: 'No token provided' });
+    }
     
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -38,6 +48,10 @@ const authMiddleware = async (req, res, next) => {
         
         next();
     } catch (error) {
+        // Clear invalid cookie if present
+        if (req.signedCookies && req.signedCookies.authToken) {
+            res.clearCookie('authToken', { path: '/' });
+        }
         return res.status(401).json({ error: 'Invalid token' });
     }
 };
