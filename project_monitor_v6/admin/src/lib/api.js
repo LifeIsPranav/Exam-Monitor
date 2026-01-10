@@ -75,6 +75,8 @@ export const flaglistAPI = {
 export const settingsAPI = {
   getSettings: () => api.get('/settings'),
   updateSettings: (data) => api.put('/settings', data),
+  downloadSnapshot: () => api.get('/settings/snapshot', { responseType: 'blob' }),
+  downloadAllData: () => api.get('/settings/export-all', { responseType: 'blob' }),
 }
 
 // Registrations API

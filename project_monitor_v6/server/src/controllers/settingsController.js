@@ -5,6 +5,7 @@
 
 const Settings = require('../models/Settings');
 const AdminLog = require('../models/AdminLog');
+const exportUtils = require('../utils/exportUtils');
 
 /**
  * Get current settings
@@ -266,5 +267,215 @@ exports.updateSettings = async (req, res) => {
     } catch (error) {
         console.error('Update settings error:', error);
         res.status(500).json({ error: 'Failed to update settings' });
+    }
+};
+
+/**
+ * Download database snapshot (mongodump)
+ * Uses mongodump to create a complete database backup
+ */
+exports.downloadSnapshot = async (req, res) => {
+    try {
+        const mongoose = require('mongoose');
+        const dbName = mongoose.connection.db.databaseName;
+        
+        // Generate timestamp for filename
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+        const filename = `db-snapshot-${timestamp}.gz`;
+        
+        // Set response headers for file download
+        res.setHeader('Content-Type', 'application/gzip');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        
+        try {
+            const buffer = await exportUtils.generateMongodump();
+            
+            // Log the snapshot download
+            await AdminLog.create({
+                adminId: req.user._id,
+                adminUsername: req.user.username,
+                action: 'snapshot_downloaded',
+                targetType: 'database',
+                metadata: {
+                    database: dbName,
+                    format: 'mongodump archive (gzip)',
+                    filename: filename,
+                    size: buffer.length
+                },
+                ipAddress: req.ip || req.connection.remoteAddress
+            });
+            
+            res.send(buffer);
+        } catch (dumpError) {
+            console.error('mongodump error:', dumpError);
+            res.status(500).json({ 
+                error: 'Failed to generate database snapshot',
+                details: dumpError.message,
+                hint: 'Ensure mongodump is installed and accessible in PATH'
+            });
+        }
+    } catch (error) {
+        console.error('Download snapshot error:', error);
+        res.status(500).json({ error: 'Failed to generate database snapshot' });
+    }
+};
+
+/**
+ * Download all data as ZIP archive
+ * Contains all exports in multiple files
+ */
+exports.downloadAllData = async (req, res) => {
+    try {
+        const archiver = require('archiver');
+        const mongoose = require('mongoose');
+        
+        // Generate timestamp for filename
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+        const filename = `exam-monitor-export-${timestamp}.zip`;
+        
+        // Set response headers
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        
+        // Create archive
+        const archive = archiver('zip', {
+            zlib: { level: 9 } // Maximum compression
+        });
+        
+        // Pipe archive to response
+        archive.pipe(res);
+        
+        // Handle archive errors
+        archive.on('error', (err) => {
+            console.error('Archive error:', err);
+            throw err;
+        });
+        
+        console.log('Starting data export...');
+        
+        // 1. Students data (CSV)
+        const students = await exportUtils.exportStudentsData();
+        archive.append(exportUtils.toCSV(students), { name: '01-students-registered.csv' });
+        console.log('Added students data');
+        
+        // 2. IP whitelist data (CSV)
+        const ipData = await exportUtils.exportIPData();
+        archive.append(exportUtils.toCSV(ipData), { name: '02-ip-whitelist.csv' });
+        console.log('Added IP data');
+        
+        // 3. All settings (JSON)
+        const settings = await exportUtils.exportSettings();
+        archive.append(JSON.stringify(settings, null, 2), { name: '03-settings.json' });
+        console.log('Added settings');
+        
+        // 4. Admins data (CSV)
+        const admins = await exportUtils.exportAdminsData();
+        archive.append(exportUtils.toCSV(admins), { name: '04-admins.csv' });
+        console.log('Added admins data');
+        
+        // 5. Permission requests (CSV)
+        const permissions = await exportUtils.exportPermissionsData();
+        archive.append(exportUtils.toCSV(permissions), { name: '05-permission-requests.csv' });
+        console.log('Added permissions data');
+        
+        // 6. Flaglist (JSON)
+        const flaglist = await exportUtils.exportFlaglist();
+        archive.append(JSON.stringify(flaglist, null, 2), { name: '06-flaglist.json' });
+        console.log('Added flaglist');
+        
+        // 7. Overview page data (CSV)
+        const overview = await exportUtils.exportOverviewData();
+        archive.append(exportUtils.toCSV(overview), { name: '07-overview.csv' });
+        console.log('Added overview data');
+        
+        // 8. Dashboard page data (CSV)
+        const dashboard = await exportUtils.exportDashboardData();
+        archive.append(exportUtils.toCSV(dashboard), { name: '08-dashboard.csv' });
+        console.log('Added dashboard data');
+        
+        // 9. All software submissions (CSV)
+        const software = await exportUtils.exportAllSoftware();
+        archive.append(exportUtils.toCSV(software), { name: '09-all-software.csv' });
+        console.log('Added software data');
+        
+        // 10. All process submissions (CSV)
+        const processes = await exportUtils.exportAllProcesses();
+        archive.append(exportUtils.toCSV(processes), { name: '10-all-processes.csv' });
+        console.log('Added processes data');
+        
+        // 11. Activity logs (CSV)
+        const logs = await exportUtils.exportActivityLogs();
+        archive.append(exportUtils.toCSV(logs), { name: '11-activity-logs.csv' });
+        console.log('Added activity logs');
+        
+        // 12. Mongodump file
+        try {
+            const mongodumpBuffer = await exportUtils.generateMongodump();
+            archive.append(mongodumpBuffer, { name: '12-database-backup.gz' });
+            console.log('Added mongodump');
+        } catch (dumpError) {
+            console.error('mongodump failed, skipping:', dumpError.message);
+            // Add error file instead
+            archive.append(`mongodump failed: ${dumpError.message}\nEnsure mongodump is installed and in PATH.`, { 
+                name: '12-database-backup-ERROR.txt' 
+            });
+        }
+        
+        // Add metadata file
+        const metadata = {
+            exportedAt: new Date().toISOString(),
+            exportedBy: req.user.username,
+            database: mongoose.connection.db.databaseName,
+            files: [
+                '01-students-registered.csv - All registered students',
+                '02-ip-whitelist.csv - IP whitelist entries',
+                '03-settings.json - All application settings',
+                '04-admins.csv - All admin accounts',
+                '05-permission-requests.csv - Permission requests history',
+                '06-flaglist.json - Flagged programs and software',
+                '07-overview.csv - Overview page data',
+                '08-dashboard.csv - Dashboard page data',
+                '09-all-software.csv - All software submissions',
+                '10-all-processes.csv - All process submissions',
+                '11-activity-logs.csv - Admin activity logs',
+                '12-database-backup.gz - Full MongoDB dump'
+            ],
+            counts: {
+                students: students.length,
+                ipEntries: ipData.length,
+                admins: admins.length,
+                permissionRequests: permissions.length,
+                overviewEntries: overview.length,
+                dashboardEntries: dashboard.length,
+                softwareEntries: software.length,
+                processEntries: processes.length,
+                activityLogs: logs.length
+            }
+        };
+        archive.append(JSON.stringify(metadata, null, 2), { name: '00-export-metadata.json' });
+        
+        // Finalize archive
+        await archive.finalize();
+        
+        // Log the export
+        await AdminLog.create({
+            adminId: req.user._id,
+            adminUsername: req.user.username,
+            action: 'all_data_exported',
+            targetType: 'database',
+            metadata: {
+                filename: filename,
+                counts: metadata.counts
+            },
+            ipAddress: req.ip || req.connection.remoteAddress
+        });
+        
+        console.log('Export completed successfully');
+        
+    } catch (error) {
+        console.error('Download all data error:', error);
+        if (!res.headersSent) {
+            res.status(500).json({ error: 'Failed to generate export archive' });
+        }
     }
 };

@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../co
 import { Badge } from '../components/ui/Badge'
 import { Dialog, AlertDialog } from '../components/ui/Dialog'
 import { useToast } from '../components/ui/Toast'
+import { Select } from '../components/ui/Select'
 
 export default function PermissionRequestsPage() {
   const { user } = useAuth()
@@ -208,28 +209,30 @@ export default function PermissionRequestsPage() {
               </div>
             </div>
             <div className="w-full md:w-48">
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <Select
+                options={[
+                  { value: '', label: 'All Statuses' },
+                  { value: 'pending', label: 'Pending' },
+                  { value: 'approved', label: 'Approved' },
+                  { value: 'denied', label: 'Denied' },
+                  { value: 'revoked', label: 'Revoked' }
+                ]}
                 value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-              >
-                <option value="">All Statuses</option>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="denied">Denied</option>
-                <option value="revoked">Revoked</option>
-              </select>
+                onChange={setSelectedStatus}
+                placeholder="Filter by status"
+              />
             </div>
             <div className="w-full md:w-48">
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <Select
+                options={[
+                  { value: '', label: 'All Types' },
+                  { value: 'ip_whitelist', label: 'IP Whitelist' },
+                  { value: 'registrations', label: 'Registrations' }
+                ]}
                 value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-              >
-                <option value="">All Types</option>
-                <option value="ip_whitelist">IP Whitelist</option>
-                <option value="registrations">Registrations</option>
-              </select>
+                onChange={setSelectedType}
+                placeholder="Filter by type"
+              />
             </div>
           </div>
         </CardContent>

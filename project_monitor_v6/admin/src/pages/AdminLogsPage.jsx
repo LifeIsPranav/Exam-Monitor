@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Activity, Search, User, Calendar, Filter, FileText, Clock, Eye, ChevronDown } from 'lucide-react'
+import { Activity, Search, User, Calendar, Filter, FileText, Clock, Eye } from 'lucide-react'
 import { adminLogsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
-import { Badge } from '../components/ui/Badge'
 import { useToast } from '../components/ui/Toast'
+import { Select } from '../components/ui/Select'
 
 export default function AdminLogsPage() {
   const { user } = useAuth()
@@ -17,6 +17,7 @@ export default function AdminLogsPage() {
   const [actions, setActions] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedAction, setSelectedAction] = useState('')
+  const [expandedLogId, setExpandedLogId] = useState(null)
   const { addToast } = useToast()
 
   useEffect(() => {
@@ -79,37 +80,12 @@ export default function AdminLogsPage() {
     })
   }
 
-  const getActionBadgeVariant = (action) => {
-    if (action.includes('create')) return 'success'
-    if (action.includes('delete') || action.includes('clear')) return 'error'
-    if (action.includes('update')) return 'warning'
-    if (action.includes('activated')) return 'success'
-    if (action.includes('deactivated')) return 'error'
-    if (action.includes('role_changed')) return 'warning'
-    return 'default'
-  }
-
   const getActionLabel = (action) => {
-    const labels = {
-      'login': 'Logged In',
-      'logout': 'Logged Out',
-      'admin_created': 'Created Admin',
-      'admin_updated': 'Updated Admin',
-      'admin_deleted': 'Deleted Admin',
-      'admin_activated': 'Activated Admin',
-      'admin_deactivated': 'Deactivated Admin',
-      'admin_role_changed': 'Elevated/Demoted Admin',
-      'admin_password_changed': 'Changed Password',
-      'flaglist_added': 'Added to Flaglist',
-      'flaglist_removed': 'Removed from Flaglist',
-      'flaglist_imported': 'Imported Flaglist',
-      'settings_updated': 'Updated Settings',
-      'ip_added': 'Added IP',
-      'ip_removed': 'Removed IP',
-      'registration_added': 'Added Registration',
-      'registration_removed': 'Removed Registration',
-    }
-    return labels[action] || action.replace(/_/g, ' ')
+    // Convert action to Start Case
+    return action
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
   }
 
   return (
@@ -189,20 +165,19 @@ export default function AdminLogsPage() {
                 />
               </div>
             </div>
-            <div className="w-full md:w-48 relative">
-              <select
-                className="w-full h-11 md:h-10 rounded-md border border-input bg-background pl-3 pr-8 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring appearance-none"
+            <div className="w-full md:w-64">
+              <Select
+                options={[
+                  { value: '', label: 'All Actions' },
+                  ...actions.map(action => ({
+                    value: action,
+                    label: action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                  }))
+                ]}
                 value={selectedAction}
-                onChange={(e) => setSelectedAction(e.target.value)}
-              >
-                <option value="">All Actions</option>
-                {actions.map(action => (
-                  <option key={action} value={action}>
-                    {action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                onChange={setSelectedAction}
+                placeholder="Filter by action"
+              />
             </div>
           </div>
         </CardContent>
@@ -236,9 +211,9 @@ export default function AdminLogsPage() {
                 {filteredLogs.map((log) => (
                   <div key={log._id} className="bg-white rounded-lg border border-gray-200 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant={getActionBadgeVariant(log.action)} size="sm">
+                      <span className="text-sm font-medium text-gray-900">
                         {getActionLabel(log.action)}
-                      </Badge>
+                      </span>
                       <span className="text-[10px] text-gray-500">{formatDate(log.timestamp)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-xs">
@@ -270,41 +245,50 @@ export default function AdminLogsPage() {
                 </thead>
                 <tbody>
                   {filteredLogs.map((log) => (
-                    <tr key={log._id} className="border-b hover:bg-muted/50">
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-xs">{formatDate(log.timestamp)}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">
-                            {log.adminUsername || 'Unknown'}
+                    <>
+                      <tr key={log._id} className="border-b hover:bg-muted/50">
+                        <td className="py-3 px-2">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-xs">{formatDate(log.timestamp)}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">
+                              {log.adminUsername || 'Unknown'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2">
+                          <span className="text-sm font-medium text-gray-900">
+                            {getActionLabel(log.action)}
                           </span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-2">
-                        <Badge variant={getActionBadgeVariant(log.action)}>
-                          {getActionLabel(log.action)}
-                        </Badge>
-                      </td>
-                      <td className="py-3 px-2">
-                        {log.details ? (
-                          <details className="cursor-pointer">
-                            <summary className="text-xs text-primary hover:underline">
-                              View details
-                            </summary>
-                            <pre className="mt-2 text-xs bg-muted p-2 rounded overflow-x-auto max-w-md whitespace-pre-wrap">
+                        </td>
+                        <td className="py-3 px-2">
+                          {log.details ? (
+                            <button
+                              onClick={() => setExpandedLogId(expandedLogId === log._id ? null : log._id)}
+                              className="text-xs text-primary hover:underline"
+                            >
+                              {expandedLogId === log._id ? 'Hide details' : 'View details'}
+                            </button>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                        </td>
+                      </tr>
+                      {expandedLogId === log._id && log.details && (
+                        <tr key={`${log._id}-details`} className="border-b">
+                          <td colSpan={4} className="py-3 px-2 bg-muted/20">
+                            <pre className="text-xs bg-white p-3 rounded border overflow-x-auto whitespace-pre-wrap">
                               {log.details}
                             </pre>
-                          </details>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </td>
-                    </tr>
+                          </td>
+                        </tr>
+                      )}
+                    </>
                   ))}
                 </tbody>
               </table>

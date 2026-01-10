@@ -23,12 +23,15 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../co
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
 import { Badge } from '../components/ui/Badge'
 import { useToast } from '../components/ui/Toast'
+import { Select } from '../components/ui/Select'
 
 export default function IPWhitelistPage() {
   const { user } = useAuth()
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('createdAt')
+  const [filter, setFilter] = useState('all') // 'all', 'single', 'range', 'enabled', 'disabled'
   const [showAddForm, setShowAddForm] = useState(false)
   const [addType, setAddType] = useState('single') // 'single' or 'range'
   const [formData, setFormData] = useState({ 
@@ -337,6 +340,12 @@ export default function IPWhitelistPage() {
   const searchIPValidation = isIPAllowed(searchQuery)
 
   const filteredEntries = entries.filter(entry => {
+    // Apply filters first
+    if (filter === 'single' && entry.type !== 'single') return false
+    if (filter === 'range' && entry.type !== 'range') return false
+    if (filter === 'enabled' && !entry.enabled) return false
+    if (filter === 'disabled' && entry.enabled) return false
+    
     if (!searchQuery) return true
     const search = searchQuery.toLowerCase()
     
@@ -380,6 +389,30 @@ export default function IPWhitelistPage() {
     }
     
     return false
+  }).sort((a, b) => {
+    if (sortBy === 'createdAt') {
+      return new Date(b.createdAt) - new Date(a.createdAt) // Newest first
+    }
+    if (sortBy === 'ip') {
+      // Sort by IP for single entries, or startIP for ranges
+      const aIP = a.ip || a.startIP || ''
+      const bIP = b.ip || b.startIP || ''
+      const aParts = aIP.split('.').map(Number)
+      const bParts = bIP.split('.').map(Number)
+      for (let i = 0; i < 4; i++) {
+        if (aParts[i] !== bParts[i]) {
+          return aParts[i] - bParts[i]
+        }
+      }
+      return 0
+    }
+    if (sortBy === 'type') {
+      return a.type.localeCompare(b.type)
+    }
+    if (sortBy === 'description') {
+      return (a.description || '').localeCompare(b.description || '')
+    }
+    return 0
   })
 
   // Toggle switch component for consistent styling
@@ -667,26 +700,55 @@ export default function IPWhitelistPage() {
               <CardTitle className="text-lg">Whitelisted IPs</CardTitle>
               <CardDescription>{entries.length} entries total</CardDescription>
             </div>
-            <div className="relative w-full md:w-64">
-              {searchIPValidation === true ? (
-                <Check className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-600" />
-              ) : (
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              )}
-              <Input
-                placeholder="Search or check IP..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-10 w-full"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2"
-                >
-                  <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                </button>
-              )}
+            <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
+              <div className="relative flex-1 md:w-64">
+                {searchIPValidation === true ? (
+                  <Check className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-600" />
+                ) : (
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                )}
+                <Input
+                  placeholder="Search or check IP..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 pr-10 w-full"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2"
+                  >
+                    <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                  </button>
+                )}
+              </div>
+              <div className="w-full md:w-48">
+                <Select
+                  options={[
+                    { value: 'all', label: 'All Entries' },
+                    { value: 'single', label: 'Single IPs' },
+                    { value: 'range', label: 'IP Ranges' },
+                    { value: 'enabled', label: 'Enabled Only' },
+                    { value: 'disabled', label: 'Disabled Only' }
+                  ]}
+                  value={filter}
+                  onChange={setFilter}
+                  placeholder="Filter..."
+                />
+              </div>
+              <div className="w-full md:w-48">
+                <Select
+                  options={[
+                    { value: 'createdAt', label: 'Sort by Date Added' },
+                    { value: 'ip', label: 'Sort by IP' },
+                    { value: 'type', label: 'Sort by Type' },
+                    { value: 'description', label: 'Sort by Description' }
+                  ]}
+                  value={sortBy}
+                  onChange={setSortBy}
+                  placeholder="Sort by..."
+                />
+              </div>
             </div>
           </div>
         </CardHeader>

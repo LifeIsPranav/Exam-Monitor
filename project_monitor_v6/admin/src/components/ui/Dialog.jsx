@@ -86,18 +86,60 @@ export function DialogFooter({ className, ...props }) {
   )
 }
 
-export function AlertDialog({ open, onClose, onConfirm, title, description, confirmText = 'Confirm', variant = 'destructive' }) {
+export function AlertDialog({ 
+  open, 
+  onClose, 
+  onConfirm, 
+  title, 
+  description, 
+  confirmText = 'Confirm', 
+  variant = 'destructive',
+  requireConfirmation = false,
+  confirmationPhrase = ''
+}) {
+  const [inputValue, setInputValue] = useState('')
+  const isConfirmDisabled = requireConfirmation && inputValue !== confirmationPhrase
+
+  // Reset input when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setInputValue('')
+    }
+  }, [open])
+
   return (
     <Dialog open={open} onClose={onClose}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription className="mt-2">{description}</DialogDescription>
       </DialogHeader>
+      
+      {requireConfirmation && (
+        <div className="mt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Type <code className="px-1.5 py-0.5 bg-gray-100 text-gray-800 rounded text-xs font-mono">{confirmationPhrase}</code> to confirm:
+          </label>
+          <input
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder={confirmationPhrase}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
+            autoFocus
+          />
+        </div>
+      )}
+      
       <DialogFooter>
         <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
           Cancel
         </Button>
-        <Button variant={variant} onClick={onConfirm} className="w-full sm:w-auto">
+        <Button 
+          variant={variant} 
+          onClick={onConfirm} 
+          className="w-full sm:w-auto"
+          disabled={isConfirmDisabled}
+        >
           {confirmText}
         </Button>
       </DialogFooter>

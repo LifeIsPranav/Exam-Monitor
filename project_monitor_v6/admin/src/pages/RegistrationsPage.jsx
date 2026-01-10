@@ -22,12 +22,14 @@ import { Input } from '../components/ui/Input'
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
 import { useToast } from '../components/ui/Toast'
+import { Select } from '../components/ui/Select'
 
 export default function RegistrationsPage() {
   const { user } = useAuth()
   const [registrations, setRegistrations] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('name')
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [formData, setFormData] = useState({ name: '', rollNumber: '', email: '' })
@@ -231,16 +233,25 @@ export default function RegistrationsPage() {
     })
   }
 
-  // Filter registrations by search query
-  const filteredRegistrations = registrations.filter(reg => {
-    if (!searchQuery) return true
-    const query = searchQuery.toLowerCase()
-    return (
-      reg.name?.toLowerCase().includes(query) ||
-      reg.rollNumber?.toLowerCase().includes(query) ||
-      reg.email?.toLowerCase().includes(query)
-    )
-  })
+  // Filter and sort registrations
+  const filteredRegistrations = registrations
+    .filter(reg => {
+      if (!searchQuery) return true
+      const query = searchQuery.toLowerCase()
+      return (
+        reg.name?.toLowerCase().includes(query) ||
+        reg.rollNumber?.toLowerCase().includes(query) ||
+        reg.email?.toLowerCase().includes(query)
+      )
+    })
+    .sort((a, b) => {
+      if (sortBy === 'createdAt') {
+        return new Date(b.createdAt) - new Date(a.createdAt) // Newest first
+      }
+      const aValue = a[sortBy]?.toLowerCase() || ''
+      const bValue = b[sortBy]?.toLowerCase() || ''
+      return aValue.localeCompare(bValue)
+    })
 
   return (
     <div className="space-y-6">
@@ -462,23 +473,38 @@ export default function RegistrationsPage() {
         <CardHeader className="space-y-4">
           <CardTitle className="text-lg">Registered Students</CardTitle>
           
-          {/* Search */}
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search by name, roll number, or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-9"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          {/* Search and Sort */}
+          <div className="flex flex-col md:flex-row gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search by name, roll number, or email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 pr-9"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="w-full md:w-48">
+              <Select
+                options={[
+                  { value: 'name', label: 'Sort by Name' },
+                  { value: 'rollNumber', label: 'Sort by Roll Number' },
+                  { value: 'email', label: 'Sort by Email' },
+                  { value: 'createdAt', label: 'Sort by Date Added' }
+                ]}
+                value={sortBy}
+                onChange={setSortBy}
+                placeholder="Sort by..."
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent>

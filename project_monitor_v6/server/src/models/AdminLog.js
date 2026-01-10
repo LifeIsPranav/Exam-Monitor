@@ -80,6 +80,8 @@ const adminLogSchema = new mongoose.Schema({
             'view_settings',
             'view_admins',
             'view_submissions',
+            'snapshot_downloaded',
+            'all_data_exported',
             'other'
         ]
     },

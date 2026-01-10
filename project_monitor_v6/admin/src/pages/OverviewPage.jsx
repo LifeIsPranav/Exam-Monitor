@@ -20,6 +20,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
 import { useToast } from '../components/ui/Toast'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
+import { Select } from '../components/ui/Select'
 
 export default function OverviewPage() {
   const navigate = useNavigate()
@@ -361,30 +362,26 @@ export default function OverviewPage() {
                 </Button>
                 
                 {/* Dropdown for More Filters */}
-                <div className="relative flex-1 md:flex-none">
-                  <select
+                <div className="flex-1 md:flex-none md:min-w-[180px]">
+                  <Select
+                    options={[
+                      { value: '', label: 'More Filters...' },
+                      { value: 'no-flagged', label: 'No Flagged' },
+                      { value: 'mac', label: 'Mac Only' },
+                      { value: 'windows', label: 'Windows Only' },
+                      ...(registrationValidationEnabled ? [
+                        { value: 'registered', label: 'Registered' },
+                        { value: 'unregistered', label: 'Unregistered' }
+                      ] : []),
+                      ...(ipWhitelistingEnabled ? [
+                        { value: 'whitelisted', label: 'Whitelisted IPs' },
+                        { value: 'blacklisted', label: 'Blacklisted IPs' }
+                      ] : [])
+                    ]}
                     value={filter === 'all' || filter === 'any-flagged' ? '' : filter}
-                    onChange={(e) => e.target.value && setFilter(e.target.value)}
-                    className="h-10 w-full md:min-w-[140px] appearance-none rounded-lg border border-gray-200 bg-white/95 pl-3 md:pl-4 pr-8 md:pr-10 text-xs md:text-sm font-semibold text-gray-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_2px_rgba(15,23,42,0.08)] transition-colors hover:border-blue-300 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                  >
-                    <option value="">More...</option>
-                    <option value="no-flagged">No Flagged</option>
-                    <option value="mac">Mac Only</option>
-                    <option value="windows">Windows Only</option>
-                    {registrationValidationEnabled && (
-                      <>
-                        <option value="registered">Registered</option>
-                        <option value="unregistered">Unregistered</option>
-                      </>
-                    )}
-                    {ipWhitelistingEnabled && (
-                      <>
-                        <option value="whitelisted">Whitelisted IPs</option>
-                        <option value="blacklisted">Blacklisted IPs</option>
-                      </>
-                    )}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 md:right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                    onChange={(value) => value && setFilter(value)}
+                    placeholder="More Filters..."
+                  />
                 </div>
               </div>
             </div>
