@@ -1,0 +1,221 @@
+/**
+ * Auth Controller
+ * Business logic for authentication
+ */
+
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const Admin = require('../models/Admin');
+const AdminLog = require('../models/AdminLog');
+
+// Superadmin credentials (hardcoded - not stored in database)
+const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME;
+const SUPERADMIN_PASSWORD = process.env.SUPERADMIN_PASSWORD;
+
+// Store hashed superadmin password
+let superAdminHashedPassword = null;
+
+// Initialize superadmin hashed password and create default admin if not exists
+const initializeAuth = async () => {
+    superAdminHashedPassword = await bcrypt.hash(SUPERADMIN_PASSWORD, 10);
+    
+    // Create default admin if no admins exist
+    try {
+        const mongoose = require('mongoose');
+        
+        const checkAndCreateDefaultAdmin = async () => {
+            const adminCount = await Admin.countDocuments();
+            if (adminCount === 0) {
+                const defaultAdmin = new Admin({
+                    username: 'lifeispranav',
+                    password: '@0000',
+                    createdBy: 'system'
+                });
+                await defaultAdmin.save();
+                console.log('Default admin created: lifeispranav');
+            }
+        };
+        
+        // Retry mechanism for when DB isn't ready yet
+        if (mongoose.connection.readyState === 1) {
+            await checkAndCreateDefaultAdmin();
+        } else {
+            mongoose.connection.once('connected', checkAndCreateDefaultAdmin);
+        }
+    } catch (error) {
+        console.error('Error creating default admin:', error);
+    }
+};
+
+// Initialize on module load
+initializeAuth();
+
+/**
+ * Cookie configuration helper
+ */
+const getCookieOptions = (req) => {
+    const isProduction = process.env.NODE_ENV === 'production';
+    const isSecure = isProduction || req.secure || req.headers['x-forwarded-proto'] === 'https';
+    
+    return {
+        httpOnly: true,           // Prevents JavaScript access (XSS protection)
+        secure: isSecure,         // Only send over HTTPS in production
+        sameSite: isProduction ? 'strict' : 'lax', // CSRF protection
+        path: '/',                // Cookie available for all paths
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
+        signed: true,             // Sign cookie with secret
+    };
+};
+
+/**
+ * Admin/SuperAdmin login
+ */
+const login = async (req, res) => {
+    try {
+        const { username, password } = req.body;
+        
+        if (!username || !password) {
+            return res.status(400).json({ error: 'Username and password are required' });
+        }
+        
+        let role = null;
+        let isValid = false;
+        let adminId = null;
+        let permissions = {};
+        let isSuperadmin = false;
+        
+        // Check if superadmin (hardcoded)
+        if (username === SUPERADMIN_USERNAME) {
+            isValid = await bcrypt.compare(password, superAdminHashedPassword);
+            role = 'superadmin';
+            isSuperadmin = true;
+        }
+        // Check if admin from database
+        else {
+            const admin = await Admin.findOne({ username: username.toLowerCase(), isActive: true });
+            if (admin) {
+                isValid = await admin.comparePassword(password);
+                if (isValid) {
+                    role = admin.role || 'admin';
+                    adminId = admin._id;
+                    permissions = admin.permissions || {};
+                    // Update last login
+                    admin.lastLogin = new Date();
+                    await admin.save();
+                }
+            }
+        }
+        
+        if (!isValid || !role) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        
+        // Log login action for non-superadmin users
+        if (!isSuperadmin && adminId) {
+            try {
+                await AdminLog.logAction(
+                    adminId,
+                    username,
+                    'login',
+                    `Logged in successfully`,
+                    { role },
+                    req.ip || req.connection.remoteAddress
+                );
+            } catch (logError) {
+                console.error('Failed to log login:', logError);
+            }
+        }
+        
+        // Generate JWT token
+        const token = jwt.sign(
+            { username, role, _id: adminId, permissions, isSuperadmin },
+            process.env.JWT_SECRET,
+            { expiresIn: '24h' }
+        );
+        
+        // Set secure HTTP-only cookie
+        res.cookie('authToken', token, getCookieOptions(req));
+        
+        res.json({
+            message: 'Login successful',
+            token, // Still send token in response for backward compatibility
+            user: { username, role, permissions, isSuperadmin }
+        });
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({ error: 'Server error' });
+    }
+};
+
+/**
+ * Verify token validity (checks both header and cookie)
+ */
+const verifyToken = (req, res) => {
+    // Try to get token from Authorization header first
+    let token = null;
+    const authHeader = req.headers.authorization;
+    
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
+    }
+    
+    // If no header token, try to get from signed cookie
+    if (!token && req.signedCookies && req.signedCookies.authToken) {
+        token = req.signedCookies.authToken;
+    }
+    
+    if (!token) {
+        return res.status(401).json({ valid: false });
+    }
+    
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        res.json({ valid: true, user: decoded });
+    } catch (error) {
+        // Clear invalid cookie if it exists
+        res.clearCookie('authToken', { path: '/' });
+        res.status(401).json({ valid: false });
+    }
+};
+
+/**
+ * Logout admin (logs the action for non-superadmin users)
+ */
+const logout = async (req, res) => {
+    try {
+        // Log logout action for non-superadmin users
+        if (!req.user.isSuperadmin && req.user._id) {
+            try {
+                await AdminLog.logAction(
+                    req.user._id,
+                    req.user.username,
+                    'logout',
+                    `Logged out`,
+                    { role: req.user.role },
+                    req.ip || req.connection.remoteAddress
+                );
+            } catch (logError) {
+                console.error('Failed to log logout:', logError);
+            }
+        }
+        
+        // Clear the auth cookie
+        res.clearCookie('authToken', { 
+            path: '/',
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax'
+        });
+        
+        res.json({ message: 'Logout successful' });
+    } catch (error) {
+        console.error('Logout error:', error);
+        res.status(500).json({ error: 'Server error' });
+    }
+};
+
+module.exports = {
+    login,
+    verifyToken,
+    logout
+};

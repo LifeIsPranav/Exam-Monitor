@@ -56,11 +56,8 @@ export const adminAPI = {
   clearAllSubmissions: () => api.delete('/admin/submissions'),
   exportProcesses: () => api.get('/admin/export/processes'),
   exportSoftware: () => api.get('/admin/export/software'),
-  // SuperAdmin only
-  deleteProcess: (submissionId, processIndex) => 
-    api.delete(`/admin/submissions/${submissionId}/process/${processIndex}`),
-  deleteSoftware: (submissionId, softwareIndex) => 
-    api.delete(`/admin/submissions/${submissionId}/software/${softwareIndex}`),
+  deleteProcess: (submissionId, processIndex) => api.delete(`/admin/submissions/${submissionId}/process/${processIndex}`),
+  deleteSoftware: (submissionId, softwareIndex) => api.delete(`/admin/submissions/${submissionId}/software/${softwareIndex}`),
 }
 
 // Flaglist API

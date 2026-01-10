@@ -339,12 +339,47 @@ export default function IPWhitelistPage() {
   const filteredEntries = entries.filter(entry => {
     if (!searchQuery) return true
     const search = searchQuery.toLowerCase()
-    return (
+    
+    // Check if search query matches IP/range/description as text
+    const textMatch = (
       entry.ip?.toLowerCase().includes(search) ||
       entry.startIP?.toLowerCase().includes(search) ||
       entry.endIP?.toLowerCase().includes(search) ||
       entry.description?.toLowerCase().includes(search)
     )
+    
+    if (textMatch) return true
+    
+    // Check if search query is a valid IP and falls within this entry's range
+    const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/
+    if (ipRegex.test(searchQuery)) {
+      // For single IP entries
+      if (entry.type === 'single' && entry.ip === searchQuery) {
+        return true
+      }
+      
+      // For range entries - check if searched IP falls within the range
+      if (entry.type === 'range') {
+        const ipParts = searchQuery.split('.').map(Number)
+        const startParts = entry.startIP.split('.').map(Number)
+        const endParts = entry.endIP.split('.').map(Number)
+        
+        let inRange = true
+        for (let i = 0; i < 4; i++) {
+          if (ipParts[i] < startParts[i] || ipParts[i] > endParts[i]) {
+            inRange = false
+            break
+          }
+          if (ipParts[i] > startParts[i] && ipParts[i] < endParts[i]) {
+            break // IP is definitely in range
+          }
+        }
+        
+        if (inRange) return true
+      }
+    }
+    
+    return false
   })
 
   // Toggle switch component for consistent styling

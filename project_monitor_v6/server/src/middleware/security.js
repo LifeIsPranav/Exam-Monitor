@@ -94,13 +94,23 @@ const securityLogger = (req, res, next) => {
     const method = req.method;
     const url = req.originalUrl;
     
-    // Log suspicious patterns
+    // Log suspicious patterns (only actual attack vectors)
     const suspiciousPatterns = [
-        /\.\.\//, // Directory traversal
-        /<script/i, // XSS attempts
-        /union.*select/i, // SQL injection attempts
-        /admin/i, // Admin endpoint access
-        /eval\(/i, // Code injection
+        /\.\.[\/\\]/, // Directory traversal attempts
+        /<script[^>]*>/i, // XSS script injection
+        /javascript:/i, // Javascript protocol in URLs
+        /on\w+\s*=/i, // Event handler injection (onclick=, onerror=, etc)
+        /union\s+(all\s+)?select/i, // SQL injection attempts
+        /;\s*drop\s+table/i, // SQL drop table
+        /;\s*delete\s+from/i, // SQL delete
+        /eval\s*\(/i, // Code injection via eval
+        /exec\s*\(/i, // Code execution
+        /system\s*\(/i, // System command execution
+        /\/etc\/passwd/i, // Linux password file access
+        /\/windows\/system32/i, // Windows system file access
+        /\.\.(\/|\\)/, // Path traversal
+        /%00/, // Null byte injection
+        /base64_decode/i, // Potential payload decoding
     ];
     
     const isSuspicious = suspiciousPatterns.some(pattern => 
