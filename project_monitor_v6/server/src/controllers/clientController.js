@@ -10,6 +10,7 @@ const StudentRegistration = require('../models/StudentRegistration');
 const BuildVersion = require('../models/BuildVersion');
 const IPWhitelist = require('../models/IPWhitelist');
 const IPBlacklist = require('../models/IPBlacklist');
+const BSSIDPool = require('../models/BSSIDPool');
 const AdminLog = require('../models/AdminLog');
 
 /**
@@ -17,7 +18,20 @@ const AdminLog = require('../models/AdminLog');
  */
 const submitData = async (req, res) => {
     try {
-        const { name, rollNumber, email, ipAddress, buildHash, processes, software, platform } = req.body;
+        const { 
+            name, 
+            rollNumber, 
+            email, 
+            ipAddress, 
+            networkDetails,  // New: object containing network info
+            buildHash, 
+            processes, 
+            software, 
+            platform 
+        } = req.body;
+        
+        // Extract BSSID from networkDetails if provided
+        const bssid = networkDetails?.bssid || req.body.bssid;
         
         // Validation
         if (!name || !name.trim()) {
@@ -89,6 +103,46 @@ const submitData = async (req, res) => {
             }
         }
         
+        // BSSID validation check
+        let isBSSIDWhitelisted = false;
+        let bssidPoolId = null;
+        let bssidPoolName = null;
+        let bssidEntryName = null;
+        
+        if (settings.bssidWhitelistingEnabled && !settings.allowAllBSSIDs) {
+            if (bssid) {
+                const bssidDetails = await BSSIDPool.getBSSIDDetails(bssid);
+                
+                if (bssidDetails) {
+                    isBSSIDWhitelisted = true;
+                    bssidPoolId = bssidDetails.poolId;
+                    bssidPoolName = bssidDetails.poolName;
+                    bssidEntryName = bssidDetails.entryName;
+                } else {
+                    return res.status(403).json({
+                        error: 'BSSID not whitelisted',
+                        message: `WiFi Access Point (BSSID: ${bssid}) is not authorized. Please connect to an approved network.`,
+                        bssid: bssid
+                    });
+                }
+            } else {
+                return res.status(403).json({
+                    error: 'BSSID required',
+                    message: 'WiFi Access Point information is required. Please ensure you are connected to WiFi.',
+                    bssid: null
+                });
+            }
+        } else if (bssid) {
+            // If not strict mode but BSSID provided, check if it's in any pool (for tracking)
+            const bssidDetails = await BSSIDPool.getBSSIDDetails(bssid);
+            if (bssidDetails) {
+                isBSSIDWhitelisted = true;
+                bssidPoolId = bssidDetails.poolId;
+                bssidPoolName = bssidDetails.poolName;
+                bssidEntryName = bssidDetails.entryName;
+            }
+        }
+        
         // Registration validation
         let isRegistered = false;
         if (settings.registrationValidationEnabled) {
@@ -108,13 +162,34 @@ const submitData = async (req, res) => {
         const flaggedProcessCount = allProcesses.filter(p => p.flagged).length;
         const flaggedSoftwareCount = allSoftware.filter(s => s.flagged).length;
         
+        // Build network details object (normalize BSSID if present)
+        const normalizedNetworkDetails = networkDetails ? {
+            ssid: networkDetails.ssid || null,
+            bssid: bssid ? bssid.toUpperCase().replace(/-/g, ':') : null,
+            signalStrength: networkDetails.signal_dbm ?? networkDetails.signalStrength ?? null,
+            interface: networkDetails.interface || null,
+            band: networkDetails.band || null,
+            localIP: networkDetails.localIp || networkDetails.local_ip || networkDetails.localIP || null,
+            gatewayIP: networkDetails.gatewayIp || networkDetails.gateway_ip || networkDetails.gatewayIP || networkDetails.default_gateway_ip || null,
+            macAddress: networkDetails.macAddress || networkDetails.mac_address || null,
+            deviceFingerprint: networkDetails.device_fingerprint || networkDetails.deviceFingerprint || null,
+            connectionType: networkDetails.connectionType || networkDetails.connection_type || 'WiFi',
+            channel: networkDetails.channel || null,
+            frequency: networkDetails.frequency || null
+        } : null;
+        
         // Create submission
         const submission = new ClientSubmission({
             name: name.trim(),
             rollNumber: rollNumber.trim(),
             email: email.trim(),
             ipAddress: ipAddress || 'Unknown',
+            networkDetails: normalizedNetworkDetails,
+            bssidPoolId: bssidPoolId,
+            bssidPoolName: bssidPoolName,
+            bssidEntryName: bssidEntryName,
             buildHash: buildHash,
+            platform: platform || null,
             timestamp: new Date(),
             processes: allProcesses,
             software: allSoftware,
@@ -124,7 +199,8 @@ const submitData = async (req, res) => {
             flaggedSoftwareCount: flaggedSoftwareCount,
             isRegistered: settings.registrationValidationEnabled ? isRegistered : null,
             isIPWhitelisted: settings.ipWhitelistingEnabled ? isIPWhitelisted : null,
-            isIPBlacklisted: isIPBlacklisted
+            isIPBlacklisted: isIPBlacklisted,
+            isBSSIDWhitelisted: settings.bssidWhitelistingEnabled ? isBSSIDWhitelisted : null
         });
         
         await submission.save();

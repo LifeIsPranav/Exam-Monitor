@@ -147,6 +147,31 @@ export const adminLogsAPI = {
   clearAll: () => api.delete('/admin-logs'),
 }
 
+// BSSID Pool API
+export const bssidPoolAPI = {
+  // Pool operations
+  getPools: () => api.get('/bssid/pools'),
+  getPool: (poolId) => api.get(`/bssid/pools/${poolId}`),
+  createPool: (data) => api.post('/bssid/pools', data),
+  updatePool: (poolId, data) => api.put(`/bssid/pools/${poolId}`, data),
+  deletePool: (poolId) => api.delete(`/bssid/pools/${poolId}`),
+  clearAllPools: () => api.delete('/bssid/pools'),
+  exportPools: () => api.get('/bssid/export'),
+  
+  // Entry operations within pools
+  getEntries: (poolId, params) => api.get(`/bssid/pools/${poolId}/entries`, { params }),
+  addEntry: (poolId, data) => api.post(`/bssid/pools/${poolId}/entries`, data),
+  importEntries: (poolId, entries) => api.post(`/bssid/pools/${poolId}/entries/import`, { entries }),
+  clearPoolEntries: (poolId) => api.delete(`/bssid/pools/${poolId}/entries`),
+  
+  // Individual entry operations
+  updateEntry: (entryId, data) => api.put(`/bssid/entries/${entryId}`, data),
+  deleteEntry: (entryId) => api.delete(`/bssid/entries/${entryId}`),
+  
+  // BSSID check
+  checkBSSID: (bssid) => api.get('/bssid/check', { params: { bssid } }),
+}
+
 // Permission Requests API
 export const permissionRequestsAPI = {
   getRequests: (params) => api.get('/permission-requests', { params }),

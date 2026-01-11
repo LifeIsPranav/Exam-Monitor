@@ -17,7 +17,8 @@ import {
   UserX,
   ShieldAlert,
   ShieldCheck,
-  RotateCw
+  RotateCw,
+  Router
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { formatDate, downloadCSV } from '../lib/utils'
@@ -55,6 +56,10 @@ export default function DashboardPage() {
   const [ipWhitelistingEnabled, setIPWhitelistingEnabled] = useState(false)
   const [allowAllIPs, setAllowAllIPs] = useState(true)
   const [whitelistedIPs, setWhitelistedIPs] = useState([])
+  
+  // BSSID whitelisting state
+  const [bssidWhitelistingEnabled, setBssidWhitelistingEnabled] = useState(false)
+  const [allowAllBSSIDs, setAllowAllBSSIDs] = useState(true)
 
   // Helper to check if a submission is registered (all 3 fields must match)
   const isSubmissionRegistered = (sub) => {
@@ -196,6 +201,10 @@ export default function DashboardPage() {
       // Load IP whitelisting settings
       setIPWhitelistingEnabled(response.data.ipWhitelistingEnabled || false)
       setAllowAllIPs(response.data.allowAllIPs ?? true)
+      
+      // Load BSSID whitelisting settings
+      setBssidWhitelistingEnabled(response.data.bssidWhitelistingEnabled || false)
+      setAllowAllBSSIDs(response.data.allowAllBSSIDs ?? true)
       
       // Load registered students if validation is enabled
       if (response.data.registrationValidationEnabled) {
@@ -540,6 +549,9 @@ export default function DashboardPage() {
                     {ipWhitelistingEnabled && (
                       <TableHead className="w-10">IP</TableHead>
                     )}
+                    {bssidWhitelistingEnabled && (
+                      <TableHead className="w-10">Pool</TableHead>
+                    )}
                     <TableHead>Name</TableHead>
                     <TableHead>Timestamp</TableHead>
                     <TableHead>Processes</TableHead>
@@ -575,6 +587,21 @@ export default function DashboardPage() {
                             )}
                             {ipStatus === 'blacklisted' && (
                               <ShieldAlert className="h-4 w-4 text-orange-600" title="Blacklisted IP" />
+                            )}
+                          </TableCell>
+                        )}
+                        {bssidWhitelistingEnabled && (
+                          <TableCell className="w-10 pr-0">
+                            {sub.bssidPoolName ? (
+                              <Router 
+                                className="h-4 w-4 text-green-600" 
+                                title={`Pool: ${sub.bssidPoolName}`} 
+                              />
+                            ) : (
+                              <Router 
+                                className="h-4 w-4 text-red-600" 
+                                title="No pool match" 
+                              />
                             )}
                           </TableCell>
                         )}

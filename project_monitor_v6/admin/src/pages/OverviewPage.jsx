@@ -11,7 +11,8 @@ import {
   UserX,
   ShieldCheck,
   ShieldAlert,
-  Filter
+  Filter,
+  Router
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { Button } from '../components/ui/Button'
@@ -39,6 +40,9 @@ export default function OverviewPage() {
   // IP whitelisting state
   const [ipWhitelistingEnabled, setIPWhitelistingEnabled] = useState(false)
   const [whitelistedIPs, setWhitelistedIPs] = useState([])
+  
+  // BSSID whitelisting state
+  const [bssidWhitelistingEnabled, setBssidWhitelistingEnabled] = useState(false)
   const { addToast } = useToast()
 
   useEffect(() => {
@@ -62,6 +66,9 @@ export default function OverviewPage() {
       
       // Load IP whitelist settings
       setIPWhitelistingEnabled(response.data.ipWhitelistingEnabled || false)
+      
+      // Load BSSID whitelist settings
+      setBssidWhitelistingEnabled(response.data.bssidWhitelistingEnabled || false)
       
       // Load whitelisted IPs if IP whitelisting is enabled
       if (response.data.ipWhitelistingEnabled) {
@@ -172,13 +179,27 @@ export default function OverviewPage() {
           ipWhitelistStatus = isWhitelisted ? 'whitelisted' : 'blacklisted'
         }
         
+        // Determine BSSID pool status
+        let bssidPoolStatus = 'none' // 'none' = whitelisting off, 'matched', 'no-match'
+        let poolName = null
+        if (bssidWhitelistingEnabled) {
+          if (sub.bssidPoolName) {
+            bssidPoolStatus = 'matched'
+            poolName = sub.bssidPoolName
+          } else {
+            bssidPoolStatus = 'no-match'
+          }
+        }
+        
         clientMap.set(sub.email, {
           ...sub,
           submissionCount: countMap.get(sub.email) || 1,
           totalFlagged: flaggedMap.get(sub.email) || 0,
           platform: platform,
           registrationStatus: registrationStatus,
-          ipWhitelistStatus: ipWhitelistStatus
+          ipWhitelistStatus: ipWhitelistStatus,
+          bssidPoolStatus: bssidPoolStatus,
+          poolName: poolName
         })
       }
     }
@@ -409,10 +430,13 @@ export default function OverviewPage() {
                 <TableHeader>
                   <TableRow>
                     {registrationValidationEnabled && (
-                      <TableHead className="w-12">Status</TableHead>
+                      <TableHead className="w-12">Reg</TableHead>
                     )}
                     {ipWhitelistingEnabled && (
                       <TableHead className="w-12">IP</TableHead>
+                    )}
+                    {bssidWhitelistingEnabled && (
+                      <TableHead className="w-12">Pool</TableHead>
                     )}
                     <TableHead>Name</TableHead>
                     <TableHead>Roll Number</TableHead>
@@ -443,6 +467,16 @@ export default function OverviewPage() {
                             )}
                             {client.ipWhitelistStatus === 'blacklisted' && (
                               <ShieldAlert className="h-4 w-4 text-orange-600" title="Blacklisted IP" />
+                            )}
+                          </TableCell>
+                        )}
+                        {bssidWhitelistingEnabled && (
+                          <TableCell>
+                            {client.bssidPoolStatus === 'matched' && (
+                              <Router className="h-4 w-4 text-green-600" title={`Pool: ${client.poolName || 'Matched'}`} />
+                            )}
+                            {client.bssidPoolStatus === 'no-match' && (
+                              <Router className="h-4 w-4 text-red-600" title="No pool match" />
                             )}
                           </TableCell>
                         )}

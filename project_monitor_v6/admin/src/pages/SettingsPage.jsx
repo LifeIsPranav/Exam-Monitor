@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { AlertDialog } from '../components/ui/Dialog'
-import { adminAPI, settingsAPI, adminLogsAPI, registrationsAPI, ipWhitelistAPI, ipBlacklistAPI } from '../lib/api'
-import { X, Trash2, AlertTriangle, Eye, Lock, Activity, Users, Download, Database, Package } from 'lucide-react'
+import { adminAPI, settingsAPI, adminLogsAPI, registrationsAPI, ipWhitelistAPI, ipBlacklistAPI, bssidPoolAPI } from '../lib/api'
+import { X, Trash2, AlertTriangle, Eye, Lock, Activity, Users, Download, Database, Package, Wifi } from 'lucide-react'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 
 export default function SettingsPage() {
@@ -18,11 +18,14 @@ export default function SettingsPage() {
   const [clearIPWhitelistConfirmDialogOpen, setClearIPWhitelistConfirmDialogOpen] = useState(false)
   const [clearIPBlacklistDialogOpen, setClearIPBlacklistDialogOpen] = useState(false)
   const [clearIPBlacklistConfirmDialogOpen, setClearIPBlacklistConfirmDialogOpen] = useState(false)
+  const [clearBSSIDPoolsDialogOpen, setClearBSSIDPoolsDialogOpen] = useState(false)
+  const [clearBSSIDPoolsConfirmDialogOpen, setClearBSSIDPoolsConfirmDialogOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [clearingLogs, setClearingLogs] = useState(false)
   const [clearingRegistrations, setClearingRegistrations] = useState(false)
   const [clearingIPWhitelist, setClearingIPWhitelist] = useState(false)
   const [clearingIPBlacklist, setClearingIPBlacklist] = useState(false)
+  const [clearingBSSIDPools, setClearingBSSIDPools] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [downloadingAll, setDownloadingAll] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -117,6 +120,20 @@ export default function SettingsPage() {
     } finally {
       setClearingIPBlacklist(false)
       setClearIPBlacklistConfirmDialogOpen(false)
+    }
+  }
+
+  const handleClearBSSIDPools = async () => {
+    try {
+      setClearingBSSIDPools(true)
+      await bssidPoolAPI.clearAllPools()
+      showToast('success', 'All BSSID pools cleared successfully')
+    } catch (error) {
+      console.error('Failed to clear BSSID pools:', error)
+      showToast('error', error.response?.data?.error || 'Failed to clear BSSID pools')
+    } finally {
+      setClearingBSSIDPools(false)
+      setClearBSSIDPoolsConfirmDialogOpen(false)
     }
   }
 
@@ -368,6 +385,35 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+
+          {/* Clear All BSSID Pools */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 md:p-4 bg-red-50 rounded-lg border border-red-200">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-medium text-red-900 flex items-center gap-2 text-sm md:text-base">
+                <Wifi className="h-4 w-4" />
+                Clear All BSSID Pools
+              </h3>
+              <p className="text-xs md:text-sm text-red-700">
+                Permanently delete all BSSID pools and their entries. Cannot be undone.
+              </p>
+            </div>
+            {canWrite ? (
+              <Button 
+                variant="destructive" 
+                onClick={() => setClearBSSIDPoolsDialogOpen(true)}
+                disabled={clearingBSSIDPools}
+                className="w-full md:w-auto text-sm"
+              >
+                <Trash2 className="h-4 w-4" />
+                {clearingBSSIDPools ? 'Deleting...' : 'Delete Data'}
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-500 rounded border border-gray-200 text-xs md:text-sm">
+                <Lock className="h-4 w-4" />
+                <span className="text-xs md:text-sm">Restricted</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -556,6 +602,31 @@ export default function SettingsPage() {
         confirmText="Clear All Entries"
         requireConfirmation={true}
         confirmationPhrase="sudo delete ip blacklist"
+      />
+
+      {/* Clear BSSID Pools Dialog - Step 1 */}
+      <AlertDialog
+        open={clearBSSIDPoolsDialogOpen}
+        onClose={() => setClearBSSIDPoolsDialogOpen(false)}
+        onConfirm={() => {
+          setClearBSSIDPoolsDialogOpen(false)
+          setClearBSSIDPoolsConfirmDialogOpen(true)
+        }}
+        title="Clear All BSSID Pools?"
+        description="This will permanently delete all BSSID pools and their entries from the database. This action cannot be undone."
+        confirmText="Continue"
+      />
+
+      {/* Clear BSSID Pools Dialog - Step 2: Text Verification */}
+      <AlertDialog
+        open={clearBSSIDPoolsConfirmDialogOpen}
+        onClose={() => setClearBSSIDPoolsConfirmDialogOpen(false)}
+        onConfirm={handleClearBSSIDPools}
+        title="Final Confirmation"
+        description="Please confirm this destructive action by typing the exact phrase below."
+        confirmText="Clear All Pools"
+        requireConfirmation={true}
+        confirmationPhrase="sudo delete bssid pools"
       />
 
       {toast && (

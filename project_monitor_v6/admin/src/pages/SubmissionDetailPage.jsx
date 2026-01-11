@@ -23,7 +23,14 @@ import {
   ShieldCheck,
   ShieldAlert,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Wifi,
+  Signal,
+  Radio,
+  Globe,
+  Router,
+  Fingerprint,
+  MapPin
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
@@ -65,6 +72,7 @@ export default function SubmissionDetailPage() {
   // Mobile collapsible sections - collapsed by default
   const [showStudentInfo, setShowStudentInfo] = useState(false)
   const [showSubmissionDetails, setShowSubmissionDetails] = useState(false)
+  const [showNetworkDetails, setShowNetworkDetails] = useState(false)
 
   useEffect(() => {
     loadSubmission()
@@ -537,6 +545,204 @@ export default function SubmissionDetailPage() {
                 </div>
               </button>
             </div>
+          </div>
+
+          {/* Divider */}
+          <div className="border-t border-gray-200 my-4 md:my-8"></div>
+
+          {/* Network Details Section */}
+          <div className="mb-4 md:mb-0">
+            <button
+              onClick={() => setShowNetworkDetails(!showNetworkDetails)}
+              className="flex items-center justify-between w-full mb-6"
+            >
+              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wide flex items-center gap-2">
+                <Wifi className="h-4 w-4" />
+                Network Details
+              </h3>
+              <div>
+                {showNetworkDetails ? <ChevronUp className="h-4 w-4 text-gray-400" /> : <ChevronDown className="h-4 w-4 text-gray-400" />}
+              </div>
+            </button>
+            
+            {submission.networkDetails || submission.bssidPoolName ? (
+              <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${showNetworkDetails ? 'block md:grid' : 'hidden'}`}>
+                {/* BSSID Pool (Location) */}
+                {submission.bssidPoolName && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-indigo-50 rounded-lg">
+                      <MapPin className="h-5 w-5 text-indigo-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Location Pool</label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-base font-semibold text-gray-900">{submission.bssidPoolName}</p>
+                        {settings?.bssidWhitelistingEnabled && (
+                          <span 
+                            className="h-2.5 w-2.5 rounded-full bg-green-500 flex-shrink-0"
+                            title="Pool whitelisted"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {!submission.bssidPoolName && settings?.bssidWhitelistingEnabled && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-indigo-50 rounded-lg">
+                      <MapPin className="h-5 w-5 text-indigo-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Location Pool</label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-base font-semibold text-gray-500">Not detected</p>
+                        <span 
+                          className="h-2.5 w-2.5 rounded-full bg-red-500 flex-shrink-0"
+                          title="No pool detected"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* SSID (Network Name) */}
+                {submission.networkDetails?.ssid && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-blue-50 rounded-lg">
+                      <Wifi className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Network Name (SSID)</label>
+                      <p className="text-base font-semibold text-gray-900 mt-1">{submission.networkDetails.ssid}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* BSSID */}
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-purple-50 rounded-lg">
+                    <Router className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Access Point (BSSID)</label>
+                    <p className="text-base font-mono font-semibold text-gray-900 mt-1">
+                      {submission.networkDetails?.bssid || 'Not Available'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Signal Strength */}
+                {submission.networkDetails?.signalStrength !== null && submission.networkDetails?.signalStrength !== undefined && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-green-50 rounded-lg">
+                      <Signal className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Signal Strength</label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-base font-semibold text-gray-900">{submission.networkDetails.signalStrength} dBm</p>
+                        <span className={`text-xs px-2 py-0.5 rounded ${
+                          submission.networkDetails.signalStrength >= -50 ? 'bg-green-100 text-green-700' :
+                          submission.networkDetails.signalStrength >= -60 ? 'bg-emerald-100 text-emerald-700' :
+                          submission.networkDetails.signalStrength >= -70 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {submission.networkDetails.signalStrength >= -50 ? 'Excellent' :
+                           submission.networkDetails.signalStrength >= -60 ? 'Good' :
+                           submission.networkDetails.signalStrength >= -70 ? 'Fair' : 'Weak'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Band/Frequency */}
+                {(submission.networkDetails?.band || submission.networkDetails?.frequency) && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-cyan-50 rounded-lg">
+                      <Radio className="h-5 w-5 text-cyan-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Band / Frequency</label>
+                      <p className="text-base font-semibold text-gray-900 mt-1">
+                        {submission.networkDetails.band || (submission.networkDetails.frequency ? `${submission.networkDetails.frequency} MHz` : '-')}
+                        {submission.networkDetails.channel && ` (Ch ${submission.networkDetails.channel})`}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Interface */}
+                {submission.networkDetails?.interface && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-slate-50 rounded-lg">
+                      <Network className="h-5 w-5 text-slate-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Interface</label>
+                      <p className="text-base font-semibold text-gray-900 mt-1">{submission.networkDetails.interface}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Local IP */}
+                {submission.networkDetails?.localIP && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-orange-50 rounded-lg">
+                      <Laptop className="h-5 w-5 text-orange-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Local IP</label>
+                      <p className="text-base font-mono font-semibold text-gray-900 mt-1">{submission.networkDetails.localIP}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Gateway IP */}
+                {submission.networkDetails?.gatewayIP && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-amber-50 rounded-lg">
+                      <Globe className="h-5 w-5 text-amber-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Gateway IP</label>
+                      <p className="text-base font-mono font-semibold text-gray-900 mt-1">{submission.networkDetails.gatewayIP}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* MAC Address */}
+                {submission.networkDetails?.macAddress && (
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-pink-50 rounded-lg">
+                      <Hash className="h-5 w-5 text-pink-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">MAC Address</label>
+                      <p className="text-base font-mono font-semibold text-gray-900 mt-1">{submission.networkDetails.macAddress}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Device Fingerprint */}
+                {submission.networkDetails?.deviceFingerprint && (
+                  <div className="flex items-start gap-4 md:col-span-2 lg:col-span-3">
+                    <div className="p-3 bg-violet-50 rounded-lg">
+                      <Fingerprint className="h-5 w-5 text-violet-600" />
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">Device Fingerprint</label>
+                      <p className="text-sm font-mono text-gray-900 mt-1 break-all">{submission.networkDetails.deviceFingerprint}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={`text-center py-6 text-gray-400 ${showNetworkDetails ? 'block' : 'hidden md:block'}`}>
+                <Wifi className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No network details available</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

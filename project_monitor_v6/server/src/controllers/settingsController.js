@@ -35,6 +35,9 @@ exports.getSettings = async (req, res) => {
             allowAllIPsMac: settings.allowAllIPsMac,
             useSeparateIPSettings: settings.useSeparateIPSettings,
             ipWhitelistingEnabledAt: settings.ipWhitelistingEnabledAt,
+            bssidWhitelistingEnabled: settings.bssidWhitelistingEnabled,
+            allowAllBSSIDs: settings.allowAllBSSIDs,
+            bssidWhitelistingEnabledAt: settings.bssidWhitelistingEnabledAt,
             lastUpdated: settings.lastUpdated,
             canWrite
         });
@@ -64,7 +67,9 @@ exports.updateSettings = async (req, res) => {
             allowAllIPs,
             allowAllIPsWindows,
             allowAllIPsMac,
-            useSeparateIPSettings
+            useSeparateIPSettings,
+            bssidWhitelistingEnabled,
+            allowAllBSSIDs
         } = req.body;
         
         let settings = await Settings.findOne({ key: 'global' });
@@ -225,6 +230,30 @@ exports.updateSettings = async (req, res) => {
             settings.useSeparateIPSettings = useSeparateIPSettings;
         }
         
+        // Handle BSSID whitelisting settings
+        if (typeof bssidWhitelistingEnabled === 'boolean' && settings.bssidWhitelistingEnabled !== bssidWhitelistingEnabled) {
+            oldValues.bssidWhitelistingEnabled = settings.bssidWhitelistingEnabled;
+            newValues.bssidWhitelistingEnabled = bssidWhitelistingEnabled;
+            changes.bssidWhitelistingEnabled = true;
+            
+            // If enabling BSSID whitelisting, record the timestamp
+            if (bssidWhitelistingEnabled && !settings.bssidWhitelistingEnabled) {
+                settings.bssidWhitelistingEnabledAt = new Date();
+            }
+            // If disabling, clear the timestamp
+            if (!bssidWhitelistingEnabled && settings.bssidWhitelistingEnabled) {
+                settings.bssidWhitelistingEnabledAt = null;
+            }
+            settings.bssidWhitelistingEnabled = bssidWhitelistingEnabled;
+        }
+        
+        if (typeof allowAllBSSIDs === 'boolean' && settings.allowAllBSSIDs !== allowAllBSSIDs) {
+            oldValues.allowAllBSSIDs = settings.allowAllBSSIDs;
+            newValues.allowAllBSSIDs = allowAllBSSIDs;
+            changes.allowAllBSSIDs = true;
+            settings.allowAllBSSIDs = allowAllBSSIDs;
+        }
+        
         settings.lastUpdated = new Date();
         await settings.save();
 
@@ -272,6 +301,9 @@ exports.updateSettings = async (req, res) => {
                 allowAllIPsMac: settings.allowAllIPsMac,
                 useSeparateIPSettings: settings.useSeparateIPSettings,
                 ipWhitelistingEnabledAt: settings.ipWhitelistingEnabledAt,
+                bssidWhitelistingEnabled: settings.bssidWhitelistingEnabled,
+                allowAllBSSIDs: settings.allowAllBSSIDs,
+                bssidWhitelistingEnabledAt: settings.bssidWhitelistingEnabledAt,
                 lastUpdated: settings.lastUpdated
             }
         });

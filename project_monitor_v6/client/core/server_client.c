@@ -2012,6 +2012,154 @@ static PyObject *__Pyx_GetItemInt_Generic(PyObject *o, PyObject* j);
 static CYTHON_INLINE PyObject *__Pyx_GetItemInt_Fast(PyObject *o, Py_ssize_t i,
                                                      int is_list, int wraparound, int boundscheck, int unsafe_shared);
 
+/* HasAttr.proto */
+#if __PYX_LIMITED_VERSION_HEX >= 0x030d0000
+#define __Pyx_HasAttr(o, n)  PyObject_HasAttrWithError(o, n)
+#else
+static CYTHON_INLINE int __Pyx_HasAttr(PyObject *, PyObject *);
+#endif
+
+/* PyObjectVectorCallKwBuilder.proto */
+CYTHON_UNUSED static int __Pyx_VectorcallBuilder_AddArg_Check(PyObject *key, PyObject *value, PyObject *builder, PyObject **args, int n);
+#if CYTHON_VECTORCALL
+#if PY_VERSION_HEX >= 0x03090000
+#define __Pyx_Object_Vectorcall_CallFromBuilder PyObject_Vectorcall
+#else
+#define __Pyx_Object_Vectorcall_CallFromBuilder _PyObject_Vectorcall
+#endif
+#define __Pyx_MakeVectorcallBuilderKwds(n) PyTuple_New(n)
+static int __Pyx_VectorcallBuilder_AddArg(PyObject *key, PyObject *value, PyObject *builder, PyObject **args, int n);
+static int __Pyx_VectorcallBuilder_AddArgStr(const char *key, PyObject *value, PyObject *builder, PyObject **args, int n);
+#else
+#define __Pyx_Object_Vectorcall_CallFromBuilder __Pyx_PyObject_FastCallDict
+#define __Pyx_MakeVectorcallBuilderKwds(n) __Pyx_PyDict_NewPresized(n)
+#define __Pyx_VectorcallBuilder_AddArg(key, value, builder, args, n) PyDict_SetItem(builder, key, value)
+#define __Pyx_VectorcallBuilder_AddArgStr(key, value, builder, args, n) PyDict_SetItemString(builder, key, value)
+#endif
+
+/* PySequenceContains.proto */
+static CYTHON_INLINE int __Pyx_PySequence_ContainsTF(PyObject* item, PyObject* seq, int eq) {
+    int result = PySequence_Contains(seq, item);
+    return unlikely(result < 0) ? result : (result == (eq == Py_EQ));
+}
+
+/* ListCompAppend.proto */
+#if CYTHON_USE_PYLIST_INTERNALS && CYTHON_ASSUME_SAFE_MACROS
+static CYTHON_INLINE int __Pyx_ListComp_Append(PyObject* list, PyObject* x) {
+    PyListObject* L = (PyListObject*) list;
+    Py_ssize_t len = Py_SIZE(list);
+    if (likely(L->allocated > len)) {
+        Py_INCREF(x);
+        #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030d0000
+        L->ob_item[len] = x;
+        #else
+        PyList_SET_ITEM(list, len, x);
+        #endif
+        __Pyx_SET_SIZE(list, len + 1);
+        return 0;
+    }
+    return PyList_Append(list, x);
+}
+#else
+#define __Pyx_ListComp_Append(L,x) PyList_Append(L,x)
+#endif
+
+/* PyLongBinop.proto */
+#if !CYTHON_COMPILING_IN_PYPY
+static CYTHON_INLINE PyObject* __Pyx_PyLong_AndObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check);
+#else
+#define __Pyx_PyLong_AndObjC(op1, op2, intval, inplace, zerodivision_check)\
+    (inplace ? PyNumber_InPlaceAnd(op1, op2) : PyNumber_And(op1, op2))
+#endif
+
+/* ObjectGetItem.proto */
+#if CYTHON_USE_TYPE_SLOTS
+static CYTHON_INLINE PyObject *__Pyx_PyObject_GetItem(PyObject *obj, PyObject *key);
+#else
+#define __Pyx_PyObject_GetItem(obj, key)  PyObject_GetItem(obj, key)
+#endif
+
+/* ListAppend.proto */
+#if CYTHON_USE_PYLIST_INTERNALS && CYTHON_ASSUME_SAFE_MACROS
+static CYTHON_INLINE int __Pyx_PyList_Append(PyObject* list, PyObject* x) {
+    PyListObject* L = (PyListObject*) list;
+    Py_ssize_t len = Py_SIZE(list);
+    if (likely(L->allocated > len) & likely(len > (L->allocated >> 1))) {
+        Py_INCREF(x);
+        #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030d0000
+        L->ob_item[len] = x;
+        #else
+        PyList_SET_ITEM(list, len, x);
+        #endif
+        __Pyx_SET_SIZE(list, len + 1);
+        return 0;
+    }
+    return PyList_Append(list, x);
+}
+#else
+#define __Pyx_PyList_Append(L,x) PyList_Append(L,x)
+#endif
+
+/* SliceObject.proto */
+static CYTHON_INLINE PyObject* __Pyx_PyObject_GetSlice(
+        PyObject* obj, Py_ssize_t cstart, Py_ssize_t cstop,
+        PyObject** py_start, PyObject** py_stop, PyObject** py_slice,
+        int has_cstart, int has_cstop, int wraparound);
+
+/* PyLongCompare.proto */
+static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, long intval, long inplace);
+
+/* PyLongBinop.proto */
+#if !CYTHON_COMPILING_IN_PYPY
+static CYTHON_INLINE PyObject* __Pyx_PyLong_AddCObj(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check);
+#else
+#define __Pyx_PyLong_AddCObj(op1, op2, intval, inplace, zerodivision_check)\
+    (inplace ? PyNumber_InPlaceAdd(op1, op2) : PyNumber_Add(op1, op2))
+#endif
+
+/* PyLongBinop.proto */
+#if !CYTHON_COMPILING_IN_PYPY
+static CYTHON_INLINE PyObject* __Pyx_PyLong_MultiplyObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check);
+#else
+#define __Pyx_PyLong_MultiplyObjC(op1, op2, intval, inplace, zerodivision_check)\
+    (inplace ? PyNumber_InPlaceMultiply(op1, op2) : PyNumber_Multiply(op1, op2))
+#endif
+
+/* DictGetItem.proto */
+#if !CYTHON_COMPILING_IN_PYPY
+static PyObject *__Pyx_PyDict_GetItem(PyObject *d, PyObject* key);
+#define __Pyx_PyObject_Dict_GetItem(obj, name)\
+    (likely(PyDict_CheckExact(obj)) ?\
+     __Pyx_PyDict_GetItem(obj, name) : PyObject_GetItem(obj, name))
+#else
+#define __Pyx_PyDict_GetItem(d, key) PyObject_GetItem(d, key)
+#define __Pyx_PyObject_Dict_GetItem(obj, name)  PyObject_GetItem(obj, name)
+#endif
+
+/* FastTypeChecks.proto */
+#if CYTHON_COMPILING_IN_CPYTHON
+#define __Pyx_TypeCheck(obj, type) __Pyx_IsSubtype(Py_TYPE(obj), (PyTypeObject *)type)
+#define __Pyx_TypeCheck2(obj, type1, type2) __Pyx_IsAnySubtype2(Py_TYPE(obj), (PyTypeObject *)type1, (PyTypeObject *)type2)
+static CYTHON_INLINE int __Pyx_IsSubtype(PyTypeObject *a, PyTypeObject *b);
+static CYTHON_INLINE int __Pyx_IsAnySubtype2(PyTypeObject *cls, PyTypeObject *a, PyTypeObject *b);
+static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches(PyObject *err, PyObject *type);
+static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches2(PyObject *err, PyObject *type1, PyObject *type2);
+#else
+#define __Pyx_TypeCheck(obj, type) PyObject_TypeCheck(obj, (PyTypeObject *)type)
+#define __Pyx_TypeCheck2(obj, type1, type2) (PyObject_TypeCheck(obj, (PyTypeObject *)type1) || PyObject_TypeCheck(obj, (PyTypeObject *)type2))
+#define __Pyx_PyErr_GivenExceptionMatches(err, type) PyErr_GivenExceptionMatches(err, type)
+static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches2(PyObject *err, PyObject *type1, PyObject *type2) {
+    return PyErr_GivenExceptionMatches(err, type1) || PyErr_GivenExceptionMatches(err, type2);
+}
+#endif
+#define __Pyx_PyErr_ExceptionMatches2(err1, err2)  __Pyx_PyErr_GivenExceptionMatches2(__Pyx_PyErr_CurrentExceptionType(), err1, err2)
+#define __Pyx_PyException_Check(obj) __Pyx_TypeCheck(obj, PyExc_Exception)
+#ifdef PyExceptionInstance_Check
+  #define __Pyx_PyBaseException_Check(obj) PyExceptionInstance_Check(obj)
+#else
+  #define __Pyx_PyBaseException_Check(obj) __Pyx_TypeCheck(obj, PyExc_BaseException)
+#endif
+
 /* UnicodeConcatInPlace.proto */
 # if CYTHON_COMPILING_IN_CPYTHON
     #if CYTHON_REFNANNY
@@ -2047,64 +2195,12 @@ static CYTHON_INLINE PyObject *__Pyx_GetItemInt_Fast(PyObject *o, Py_ssize_t i,
     ((unlikely((left) == Py_None) || unlikely((right) == Py_None)) ?\
     PyNumber_InPlaceAdd(left, right) : __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_SharedReferenceInPlace(left, right))
 
-/* PyObjectVectorCallKwBuilder.proto */
-CYTHON_UNUSED static int __Pyx_VectorcallBuilder_AddArg_Check(PyObject *key, PyObject *value, PyObject *builder, PyObject **args, int n);
-#if CYTHON_VECTORCALL
-#if PY_VERSION_HEX >= 0x03090000
-#define __Pyx_Object_Vectorcall_CallFromBuilder PyObject_Vectorcall
-#else
-#define __Pyx_Object_Vectorcall_CallFromBuilder _PyObject_Vectorcall
-#endif
-#define __Pyx_MakeVectorcallBuilderKwds(n) PyTuple_New(n)
-static int __Pyx_VectorcallBuilder_AddArg(PyObject *key, PyObject *value, PyObject *builder, PyObject **args, int n);
-static int __Pyx_VectorcallBuilder_AddArgStr(const char *key, PyObject *value, PyObject *builder, PyObject **args, int n);
-#else
-#define __Pyx_Object_Vectorcall_CallFromBuilder __Pyx_PyObject_FastCallDict
-#define __Pyx_MakeVectorcallBuilderKwds(n) __Pyx_PyDict_NewPresized(n)
-#define __Pyx_VectorcallBuilder_AddArg(key, value, builder, args, n) PyDict_SetItem(builder, key, value)
-#define __Pyx_VectorcallBuilder_AddArgStr(key, value, builder, args, n) PyDict_SetItemString(builder, key, value)
-#endif
-
 /* PyLongCompare.proto */
 static CYTHON_INLINE PyObject* __Pyx_PyLong_EqObjC(PyObject *op1, PyObject *op2, long intval, long inplace);
-
-/* FastTypeChecks.proto */
-#if CYTHON_COMPILING_IN_CPYTHON
-#define __Pyx_TypeCheck(obj, type) __Pyx_IsSubtype(Py_TYPE(obj), (PyTypeObject *)type)
-#define __Pyx_TypeCheck2(obj, type1, type2) __Pyx_IsAnySubtype2(Py_TYPE(obj), (PyTypeObject *)type1, (PyTypeObject *)type2)
-static CYTHON_INLINE int __Pyx_IsSubtype(PyTypeObject *a, PyTypeObject *b);
-static CYTHON_INLINE int __Pyx_IsAnySubtype2(PyTypeObject *cls, PyTypeObject *a, PyTypeObject *b);
-static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches(PyObject *err, PyObject *type);
-static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches2(PyObject *err, PyObject *type1, PyObject *type2);
-#else
-#define __Pyx_TypeCheck(obj, type) PyObject_TypeCheck(obj, (PyTypeObject *)type)
-#define __Pyx_TypeCheck2(obj, type1, type2) (PyObject_TypeCheck(obj, (PyTypeObject *)type1) || PyObject_TypeCheck(obj, (PyTypeObject *)type2))
-#define __Pyx_PyErr_GivenExceptionMatches(err, type) PyErr_GivenExceptionMatches(err, type)
-static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches2(PyObject *err, PyObject *type1, PyObject *type2) {
-    return PyErr_GivenExceptionMatches(err, type1) || PyErr_GivenExceptionMatches(err, type2);
-}
-#endif
-#define __Pyx_PyErr_ExceptionMatches2(err1, err2)  __Pyx_PyErr_GivenExceptionMatches2(__Pyx_PyErr_CurrentExceptionType(), err1, err2)
-#define __Pyx_PyException_Check(obj) __Pyx_TypeCheck(obj, PyExc_Exception)
-#ifdef PyExceptionInstance_Check
-  #define __Pyx_PyBaseException_Check(obj) PyExceptionInstance_Check(obj)
-#else
-  #define __Pyx_PyBaseException_Check(obj) __Pyx_TypeCheck(obj, PyExc_BaseException)
-#endif
 
 /* PyObject_Unicode.proto */
 #define __Pyx_PyObject_Unicode(obj)\
     (likely(PyUnicode_CheckExact(obj)) ? __Pyx_NewRef(obj) : PyObject_Str(obj))
-
-/* PyLongCompare.proto */
-static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, long intval, long inplace);
-
-/* HasAttr.proto (used by ImportImpl) */
-#if __PYX_LIMITED_VERSION_HEX >= 0x030d0000
-#define __Pyx_HasAttr(o, n)  PyObject_HasAttrWithError(o, n)
-#else
-static CYTHON_INLINE int __Pyx_HasAttr(PyObject *, PyObject *);
-#endif
 
 /* ImportImpl.export */
 static PyObject *__Pyx__Import(PyObject *name, PyObject *const *imported_names, Py_ssize_t len_imported_names, PyObject *qualname, PyObject *moddict, int level);
@@ -2324,6 +2420,9 @@ static void __Pyx_AddTraceback(const char *funcname, int c_line,
 /* CIntToPy.proto */
 static CYTHON_INLINE PyObject* __Pyx_PyLong_From_long(long value);
 
+/* CIntFromPy.proto */
+static CYTHON_INLINE long __Pyx_PyLong_As_long(PyObject *);
+
 /* FormatTypeName.proto */
 #if CYTHON_COMPILING_IN_LIMITED_API
 typedef PyObject *__Pyx_TypeName;
@@ -2340,9 +2439,6 @@ typedef const char *__Pyx_TypeName;
 #define __Pyx_PyType_GetFullyQualifiedName(tp) ((tp)->tp_name)
 #define __Pyx_DECREF_TypeName(obj)
 #endif
-
-/* CIntFromPy.proto */
-static CYTHON_INLINE long __Pyx_PyLong_As_long(PyObject *);
 
 /* CIntFromPy.proto */
 static CYTHON_INLINE int __Pyx_PyLong_As_int(PyObject *);
@@ -2427,9 +2523,15 @@ static const char __pyx_k_Server_Client_Handles_communica[] = "\nServer Client\n
 static PyObject *__pyx_pf_4core_13server_client_12ServerClient___init__(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_base_url); /* proto */
 static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self); /* proto */
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_current_version); /* proto */
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_name, PyObject *__pyx_v_roll_number, PyObject *__pyx_v_email, PyObject *__pyx_v_all_processes, PyObject *__pyx_v_all_software); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6get_default_gateway(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_mac_address(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10generate_device_fingerprint(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_12get_wifi_info_windows(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_14get_wifi_info_macos(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_16get_network_details(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_18check_connection(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_20get_flaglist(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_current_version); /* proto */
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_22submit_data(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_name, PyObject *__pyx_v_roll_number, PyObject *__pyx_v_email, PyObject *__pyx_v_all_processes, PyObject *__pyx_v_all_software); /* proto */
 /* #### Code section: late_includes ### */
 /* #### Code section: module_state ### */
 /* SmallCodeConfig */
@@ -2453,10 +2555,11 @@ typedef struct {
   __Pyx_CachedCFunction __pyx_umethod_PyDict_Type_items;
   __Pyx_CachedCFunction __pyx_umethod_PyDict_Type_pop;
   __Pyx_CachedCFunction __pyx_umethod_PyDict_Type_values;
-  PyObject *__pyx_tuple[9];
-  PyObject *__pyx_codeobj_tab[6];
-  PyObject *__pyx_string_tab[137];
-  PyObject *__pyx_number_tab[7];
+  PyObject *__pyx_slice[2];
+  PyObject *__pyx_tuple[11];
+  PyObject *__pyx_codeobj_tab[12];
+  PyObject *__pyx_string_tab[268];
+  PyObject *__pyx_number_tab[21];
 /* #### Code section: module_state_contents ### */
 /* CommonTypesMetaclass.module_state_decls */
 PyTypeObject *__pyx_CommonTypesMetaclassType;
@@ -2498,149 +2601,294 @@ static __pyx_mstatetype * const __pyx_mstate_global = &__pyx_mstate_global_stati
 #endif
 /* #### Code section: constant_name_defines ### */
 #define __pyx_kp_u_ __pyx_string_tab[0]
-#define __pyx_kp_u_10_254_254_254 __pyx_string_tab[1]
-#define __pyx_kp_u_127_0_0_1 __pyx_string_tab[2]
-#define __pyx_kp_u_Cannot_connect_to_server_Check_y __pyx_string_tab[3]
-#define __pyx_kp_u_Cannot_connect_to_server_Please __pyx_string_tab[4]
-#define __pyx_kp_u_Cannot_connect_to_server_Running __pyx_string_tab[5]
-#define __pyx_kp_u_Client_for_communicating_with_th __pyx_string_tab[6]
-#define __pyx_kp_u_Connection_error __pyx_string_tab[7]
-#define __pyx_kp_u_Error_fetching_flaglist __pyx_string_tab[8]
-#define __pyx_kp_u_Error_loading_build_hash __pyx_string_tab[9]
-#define __pyx_kp_u_Server_connection_timed_out __pyx_string_tab[10]
-#define __pyx_kp_u_Server_connection_timed_out_Plea __pyx_string_tab[11]
-#define __pyx_kp_u_Server_error __pyx_string_tab[12]
-#define __pyx_kp_u_Submission_error __pyx_string_tab[13]
-#define __pyx_kp_u_Submission_failed __pyx_string_tab[14]
-#define __pyx_kp_u_Submitted_successfully __pyx_string_tab[15]
-#define __pyx_kp_u__2 __pyx_string_tab[16]
-#define __pyx_kp_u__3 __pyx_string_tab[17]
-#define __pyx_kp_u_api_client_flaglist __pyx_string_tab[18]
-#define __pyx_kp_u_api_client_ping __pyx_string_tab[19]
-#define __pyx_kp_u_api_client_submit __pyx_string_tab[20]
-#define __pyx_kp_u_build_info_json __pyx_string_tab[21]
-#define __pyx_kp_u_core_server_client_py __pyx_string_tab[22]
-#define __pyx_kp_u_http_localhost_5000 __pyx_string_tab[23]
-#define __pyx_n_u_AF_INET __pyx_string_tab[24]
-#define __pyx_n_u_ConnectionError __pyx_string_tab[25]
-#define __pyx_n_u_DEVELOPMENT __pyx_string_tab[26]
-#define __pyx_n_u_MEIPASS __pyx_string_tab[27]
-#define __pyx_n_u_Path __pyx_string_tab[28]
-#define __pyx_n_u_Pyx_PyDict_NextRef __pyx_string_tab[29]
-#define __pyx_n_u_SOCK_DGRAM __pyx_string_tab[30]
-#define __pyx_n_u_ServerClient __pyx_string_tab[31]
-#define __pyx_n_u_ServerClient___init __pyx_string_tab[32]
-#define __pyx_n_u_ServerClient__load_build_hash __pyx_string_tab[33]
-#define __pyx_n_u_ServerClient_check_connection __pyx_string_tab[34]
-#define __pyx_n_u_ServerClient_get_flaglist __pyx_string_tab[35]
-#define __pyx_n_u_ServerClient_get_local_ip __pyx_string_tab[36]
-#define __pyx_n_u_ServerClient_submit_data __pyx_string_tab[37]
-#define __pyx_n_u_Timeout __pyx_string_tab[38]
-#define __pyx_n_u_Unknown __pyx_string_tab[39]
-#define __pyx_n_u_all_processes __pyx_string_tab[40]
-#define __pyx_n_u_all_software __pyx_string_tab[41]
-#define __pyx_n_u_asyncio_coroutines __pyx_string_tab[42]
-#define __pyx_n_u_autoReport __pyx_string_tab[43]
-#define __pyx_n_u_auto_report __pyx_string_tab[44]
-#define __pyx_n_u_base_path __pyx_string_tab[45]
-#define __pyx_n_u_base_url __pyx_string_tab[46]
-#define __pyx_n_u_buildHash __pyx_string_tab[47]
-#define __pyx_n_u_build_hash __pyx_string_tab[48]
-#define __pyx_n_u_build_info __pyx_string_tab[49]
-#define __pyx_n_u_check_connection __pyx_string_tab[50]
-#define __pyx_n_u_cline_in_traceback __pyx_string_tab[51]
-#define __pyx_n_u_close __pyx_string_tab[52]
-#define __pyx_n_u_config __pyx_string_tab[53]
-#define __pyx_n_u_config_path __pyx_string_tab[54]
-#define __pyx_n_u_connect __pyx_string_tab[55]
-#define __pyx_n_u_core_server_client __pyx_string_tab[56]
-#define __pyx_n_u_current_version __pyx_string_tab[57]
-#define __pyx_n_u_data __pyx_string_tab[58]
-#define __pyx_n_u_datetime __pyx_string_tab[59]
-#define __pyx_n_u_doc __pyx_string_tab[60]
-#define __pyx_n_u_e __pyx_string_tab[61]
-#define __pyx_n_u_email __pyx_string_tab[62]
-#define __pyx_n_u_enabled __pyx_string_tab[63]
-#define __pyx_n_u_enter __pyx_string_tab[64]
-#define __pyx_n_u_error __pyx_string_tab[65]
-#define __pyx_n_u_error_data __pyx_string_tab[66]
-#define __pyx_n_u_exceptions __pyx_string_tab[67]
-#define __pyx_n_u_exists __pyx_string_tab[68]
-#define __pyx_n_u_exit __pyx_string_tab[69]
-#define __pyx_n_u_f __pyx_string_tab[70]
-#define __pyx_n_u_file __pyx_string_tab[71]
-#define __pyx_n_u_frequency __pyx_string_tab[72]
-#define __pyx_n_u_frozen __pyx_string_tab[73]
-#define __pyx_n_u_func __pyx_string_tab[74]
-#define __pyx_n_u_get __pyx_string_tab[75]
-#define __pyx_n_u_get_flaglist __pyx_string_tab[76]
-#define __pyx_n_u_get_local_ip __pyx_string_tab[77]
-#define __pyx_n_u_getsockname __pyx_string_tab[78]
-#define __pyx_n_u_init __pyx_string_tab[79]
-#define __pyx_n_u_intervalMinutes __pyx_string_tab[80]
-#define __pyx_n_u_ipAddress __pyx_string_tab[81]
-#define __pyx_n_u_ip_address __pyx_string_tab[82]
-#define __pyx_n_u_is_coroutine __pyx_string_tab[83]
-#define __pyx_n_u_is_online __pyx_string_tab[84]
-#define __pyx_n_u_items __pyx_string_tab[85]
-#define __pyx_n_u_json __pyx_string_tab[86]
-#define __pyx_n_u_last_error __pyx_string_tab[87]
-#define __pyx_n_u_load __pyx_string_tab[88]
-#define __pyx_n_u_load_build_hash __pyx_string_tab[89]
-#define __pyx_n_u_main __pyx_string_tab[90]
-#define __pyx_n_u_message __pyx_string_tab[91]
-#define __pyx_n_u_metaclass __pyx_string_tab[92]
-#define __pyx_n_u_module __pyx_string_tab[93]
-#define __pyx_n_u_name __pyx_string_tab[94]
-#define __pyx_n_u_name_2 __pyx_string_tab[95]
-#define __pyx_n_u_needsUpdate __pyx_string_tab[96]
-#define __pyx_n_u_open __pyx_string_tab[97]
-#define __pyx_n_u_os __pyx_string_tab[98]
-#define __pyx_n_u_params __pyx_string_tab[99]
-#define __pyx_n_u_parent __pyx_string_tab[100]
-#define __pyx_n_u_pathlib __pyx_string_tab[101]
-#define __pyx_n_u_payload __pyx_string_tab[102]
-#define __pyx_n_u_pop __pyx_string_tab[103]
-#define __pyx_n_u_post __pyx_string_tab[104]
-#define __pyx_n_u_prepare __pyx_string_tab[105]
-#define __pyx_n_u_print __pyx_string_tab[106]
-#define __pyx_n_u_processes __pyx_string_tab[107]
-#define __pyx_n_u_programs __pyx_string_tab[108]
-#define __pyx_n_u_qualname __pyx_string_tab[109]
-#define __pyx_n_u_r __pyx_string_tab[110]
-#define __pyx_n_u_requests __pyx_string_tab[111]
-#define __pyx_n_u_response __pyx_string_tab[112]
-#define __pyx_n_u_rollNumber __pyx_string_tab[113]
-#define __pyx_n_u_roll_number __pyx_string_tab[114]
-#define __pyx_n_u_rstrip __pyx_string_tab[115]
-#define __pyx_n_u_s __pyx_string_tab[116]
-#define __pyx_n_u_self __pyx_string_tab[117]
-#define __pyx_n_u_set_name __pyx_string_tab[118]
-#define __pyx_n_u_setdefault __pyx_string_tab[119]
-#define __pyx_n_u_settimeout __pyx_string_tab[120]
-#define __pyx_n_u_socket __pyx_string_tab[121]
-#define __pyx_n_u_software __pyx_string_tab[122]
-#define __pyx_n_u_status_code __pyx_string_tab[123]
-#define __pyx_n_u_submissionId __pyx_string_tab[124]
-#define __pyx_n_u_submit_data __pyx_string_tab[125]
-#define __pyx_n_u_sys __pyx_string_tab[126]
-#define __pyx_n_u_test __pyx_string_tab[127]
-#define __pyx_n_u_timeout __pyx_string_tab[128]
-#define __pyx_n_u_values __pyx_string_tab[129]
-#define __pyx_n_u_version __pyx_string_tab[130]
-#define __pyx_kp_b_iso88591_1_xt1_4q_1_A_x_Cq_xuA_M_N_d_aq __pyx_string_tab[131]
-#define __pyx_kp_b_iso88591_A_a_T_a_T_Q_A_xuA_4q_Q_A_x_Cq_xu __pyx_string_tab[132]
-#define __pyx_kp_b_iso88591_A_gQfJfA_Q_Ql_AQ_Q_q_1_1 __pyx_string_tab[133]
-#define __pyx_kp_b_iso88591_A_wauJa_D_A_D_Bir_xq_U_1_T_A_aq __pyx_string_tab[134]
-#define __pyx_kp_b_iso88591_A_xt1_4q_X_Q_a_4q_Q_a_1_Q_a_1_A __pyx_string_tab[135]
-#define __pyx_kp_b_iso88591_q_L_q_Kq_M_N_N_q __pyx_string_tab[136]
-#define __pyx_int_0 __pyx_number_tab[0]
-#define __pyx_int_1 __pyx_number_tab[1]
-#define __pyx_int_3 __pyx_number_tab[2]
-#define __pyx_int_5 __pyx_number_tab[3]
-#define __pyx_int_10 __pyx_number_tab[4]
-#define __pyx_int_30 __pyx_number_tab[5]
-#define __pyx_int_200 __pyx_number_tab[6]
+#define __pyx_kp_u_02X __pyx_string_tab[1]
+#define __pyx_kp_u_0_0_0_0 __pyx_string_tab[2]
+#define __pyx_kp_u_10_254_254_254 __pyx_string_tab[3]
+#define __pyx_kp_u_127_0_0_1 __pyx_string_tab[4]
+#define __pyx_kp_u_2_4_GHz __pyx_string_tab[5]
+#define __pyx_kp_u_5_GHz __pyx_string_tab[6]
+#define __pyx_kp_u_802_11a __pyx_string_tab[7]
+#define __pyx_kp_u_802_11ac __pyx_string_tab[8]
+#define __pyx_kp_u_802_11ax __pyx_string_tab[9]
+#define __pyx_kp_u_802_11b __pyx_string_tab[10]
+#define __pyx_kp_u_802_11g __pyx_string_tab[11]
+#define __pyx_kp_u_Cannot_connect_to_server_Check_y __pyx_string_tab[12]
+#define __pyx_kp_u_Cannot_connect_to_server_Please __pyx_string_tab[13]
+#define __pyx_kp_u_Cannot_connect_to_server_Running __pyx_string_tab[14]
+#define __pyx_kp_u_Client_for_communicating_with_th __pyx_string_tab[15]
+#define __pyx_kp_u_Connection_error __pyx_string_tab[16]
+#define __pyx_kp_u_Current_Wi_Fi_Network __pyx_string_tab[17]
+#define __pyx_kp_u_Current_Wi_Fi_Network_s __pyx_string_tab[18]
+#define __pyx_kp_u_Error_fetching_flaglist __pyx_string_tab[19]
+#define __pyx_kp_u_Error_generating_device_fingerpr __pyx_string_tab[20]
+#define __pyx_kp_u_Error_getting_MAC_address __pyx_string_tab[21]
+#define __pyx_kp_u_Error_getting_WiFi_info_on_Windo __pyx_string_tab[22]
+#define __pyx_kp_u_Error_getting_WiFi_info_on_macOS __pyx_string_tab[23]
+#define __pyx_kp_u_Error_getting_default_gateway __pyx_string_tab[24]
+#define __pyx_kp_u_Error_loading_build_hash __pyx_string_tab[25]
+#define __pyx_kp_u_I __pyx_string_tab[26]
+#define __pyx_kp_u_Server_connection_timed_out __pyx_string_tab[27]
+#define __pyx_kp_u_Server_connection_timed_out_Plea __pyx_string_tab[28]
+#define __pyx_kp_u_Server_error __pyx_string_tab[29]
+#define __pyx_kp_u_Submission_error __pyx_string_tab[30]
+#define __pyx_kp_u_Submission_failed __pyx_string_tab[31]
+#define __pyx_kp_u_Submitted_successfully __pyx_string_tab[32]
+#define __pyx_kp_u_System_Library_PrivateFramework __pyx_string_tab[33]
+#define __pyx_kp_u_Timeout_getting_WiFi_info __pyx_string_tab[34]
+#define __pyx_kp_u__2 __pyx_string_tab[35]
+#define __pyx_kp_u__3 __pyx_string_tab[36]
+#define __pyx_kp_u__4 __pyx_string_tab[37]
+#define __pyx_kp_u__5 __pyx_string_tab[38]
+#define __pyx_kp_u__6 __pyx_string_tab[39]
+#define __pyx_kp_u__7 __pyx_string_tab[40]
+#define __pyx_kp_u_api_client_flaglist __pyx_string_tab[41]
+#define __pyx_kp_u_api_client_ping __pyx_string_tab[42]
+#define __pyx_kp_u_api_client_submit __pyx_string_tab[43]
+#define __pyx_kp_u_build_info_json __pyx_string_tab[44]
+#define __pyx_kp_u_core_server_client_py __pyx_string_tab[45]
+#define __pyx_kp_u_d_1_3_d_1_3_d_1_3_d_1_3 __pyx_string_tab[46]
+#define __pyx_kp_u_getairportnetwork __pyx_string_tab[47]
+#define __pyx_kp_u_http_localhost_5000 __pyx_string_tab[48]
+#define __pyx_kp_u_nr __pyx_string_tab[49]
+#define __pyx_kp_u_s_AP_s_BSSID_s_s_0_9a_fA_F_2_0 __pyx_string_tab[50]
+#define __pyx_kp_u_s_BSSID_s_0_9a_fA_F __pyx_string_tab[51]
+#define __pyx_kp_u_s_Channel_s_s_d __pyx_string_tab[52]
+#define __pyx_kp_u_s_Name_s_s __pyx_string_tab[53]
+#define __pyx_kp_u_s_Radio_type_s_s __pyx_string_tab[54]
+#define __pyx_kp_u_s_SSID_s __pyx_string_tab[55]
+#define __pyx_kp_u_s_SSID_s_s __pyx_string_tab[56]
+#define __pyx_kp_u_s_Signal_s_s_d __pyx_string_tab[57]
+#define __pyx_kp_u_s_agrCtlRSSI_s_d __pyx_string_tab[58]
+#define __pyx_kp_u_s_channel_s_d __pyx_string_tab[59]
+#define __pyx_n_u_AF_INET __pyx_string_tab[60]
+#define __pyx_n_u_CREATE_NO_WINDOW __pyx_string_tab[61]
+#define __pyx_n_u_ConnectionError __pyx_string_tab[62]
+#define __pyx_n_u_DEVELOPMENT __pyx_string_tab[63]
+#define __pyx_n_u_Darwin __pyx_string_tab[64]
+#define __pyx_n_u_MEIPASS __pyx_string_tab[65]
+#define __pyx_n_u_MULTILINE __pyx_string_tab[66]
+#define __pyx_n_u_Path __pyx_string_tab[67]
+#define __pyx_n_u_Pyx_PyDict_NextRef __pyx_string_tab[68]
+#define __pyx_n_u_SOCK_DGRAM __pyx_string_tab[69]
+#define __pyx_n_u_ServerClient __pyx_string_tab[70]
+#define __pyx_n_u_ServerClient___init __pyx_string_tab[71]
+#define __pyx_n_u_ServerClient__load_build_hash __pyx_string_tab[72]
+#define __pyx_n_u_ServerClient_check_connection __pyx_string_tab[73]
+#define __pyx_n_u_ServerClient_generate_device_fin __pyx_string_tab[74]
+#define __pyx_n_u_ServerClient_get_default_gateway __pyx_string_tab[75]
+#define __pyx_n_u_ServerClient_get_flaglist __pyx_string_tab[76]
+#define __pyx_n_u_ServerClient_get_local_ip __pyx_string_tab[77]
+#define __pyx_n_u_ServerClient_get_mac_address __pyx_string_tab[78]
+#define __pyx_n_u_ServerClient_get_network_details __pyx_string_tab[79]
+#define __pyx_n_u_ServerClient_get_wifi_info_macos __pyx_string_tab[80]
+#define __pyx_n_u_ServerClient_get_wifi_info_windo __pyx_string_tab[81]
+#define __pyx_n_u_ServerClient_submit_data __pyx_string_tab[82]
+#define __pyx_n_u_Timeout __pyx_string_tab[83]
+#define __pyx_n_u_TimeoutExpired __pyx_string_tab[84]
+#define __pyx_n_u_Unknown __pyx_string_tab[85]
+#define __pyx_n_u_Windows __pyx_string_tab[86]
+#define __pyx_n_u_airport_path __pyx_string_tab[87]
+#define __pyx_n_u_all_processes __pyx_string_tab[88]
+#define __pyx_n_u_all_software __pyx_string_tab[89]
+#define __pyx_n_u_asyncio_coroutines __pyx_string_tab[90]
+#define __pyx_n_u_autoReport __pyx_string_tab[91]
+#define __pyx_n_u_auto_report __pyx_string_tab[92]
+#define __pyx_n_u_band __pyx_string_tab[93]
+#define __pyx_n_u_base_path __pyx_string_tab[94]
+#define __pyx_n_u_base_url __pyx_string_tab[95]
+#define __pyx_n_u_bssid __pyx_string_tab[96]
+#define __pyx_n_u_bssid_match __pyx_string_tab[97]
+#define __pyx_n_u_buildHash __pyx_string_tab[98]
+#define __pyx_n_u_build_hash __pyx_string_tab[99]
+#define __pyx_n_u_build_info __pyx_string_tab[100]
+#define __pyx_n_u_capture_output __pyx_string_tab[101]
+#define __pyx_n_u_channel __pyx_string_tab[102]
+#define __pyx_n_u_channel_match __pyx_string_tab[103]
+#define __pyx_n_u_check_connection __pyx_string_tab[104]
+#define __pyx_n_u_class_getitem __pyx_string_tab[105]
+#define __pyx_n_u_cline_in_traceback __pyx_string_tab[106]
+#define __pyx_n_u_close __pyx_string_tab[107]
+#define __pyx_n_u_config __pyx_string_tab[108]
+#define __pyx_n_u_config_path __pyx_string_tab[109]
+#define __pyx_n_u_connect __pyx_string_tab[110]
+#define __pyx_n_u_core_server_client __pyx_string_tab[111]
+#define __pyx_n_u_creationflags __pyx_string_tab[112]
+#define __pyx_n_u_current_platform __pyx_string_tab[113]
+#define __pyx_n_u_current_version __pyx_string_tab[114]
+#define __pyx_n_u_data __pyx_string_tab[115]
+#define __pyx_n_u_datetime __pyx_string_tab[116]
+#define __pyx_n_u_default __pyx_string_tab[117]
+#define __pyx_n_u_default_gateway_ip __pyx_string_tab[118]
+#define __pyx_n_u_device_fingerprint __pyx_string_tab[119]
+#define __pyx_n_u_doc __pyx_string_tab[120]
+#define __pyx_n_u_e __pyx_string_tab[121]
+#define __pyx_n_u_elements __pyx_string_tab[122]
+#define __pyx_n_u_email __pyx_string_tab[123]
+#define __pyx_n_u_en0 __pyx_string_tab[124]
+#define __pyx_n_u_enabled __pyx_string_tab[125]
+#define __pyx_n_u_enter __pyx_string_tab[126]
+#define __pyx_n_u_error __pyx_string_tab[127]
+#define __pyx_n_u_error_data __pyx_string_tab[128]
+#define __pyx_n_u_exceptions __pyx_string_tab[129]
+#define __pyx_n_u_exists __pyx_string_tab[130]
+#define __pyx_n_u_exit __pyx_string_tab[131]
+#define __pyx_n_u_f __pyx_string_tab[132]
+#define __pyx_n_u_file __pyx_string_tab[133]
+#define __pyx_n_u_fingerprint_data __pyx_string_tab[134]
+#define __pyx_n_u_fingerprint_string __pyx_string_tab[135]
+#define __pyx_n_u_format __pyx_string_tab[136]
+#define __pyx_n_u_frequency __pyx_string_tab[137]
+#define __pyx_n_u_frozen __pyx_string_tab[138]
+#define __pyx_n_u_func __pyx_string_tab[139]
+#define __pyx_n_u_generate_device_fingerprint __pyx_string_tab[140]
+#define __pyx_n_u_get __pyx_string_tab[141]
+#define __pyx_n_u_get_default_gateway __pyx_string_tab[142]
+#define __pyx_n_u_get_flaglist __pyx_string_tab[143]
+#define __pyx_n_u_get_local_ip __pyx_string_tab[144]
+#define __pyx_n_u_get_mac_address __pyx_string_tab[145]
+#define __pyx_n_u_get_network_details __pyx_string_tab[146]
+#define __pyx_n_u_get_wifi_info_macos __pyx_string_tab[147]
+#define __pyx_n_u_get_wifi_info_windows __pyx_string_tab[148]
+#define __pyx_n_u_gethostname __pyx_string_tab[149]
+#define __pyx_n_u_getnode __pyx_string_tab[150]
+#define __pyx_n_u_getsockname __pyx_string_tab[151]
+#define __pyx_n_u_group __pyx_string_tab[152]
+#define __pyx_n_u_hashlib __pyx_string_tab[153]
+#define __pyx_n_u_hexdigest __pyx_string_tab[154]
+#define __pyx_n_u_init __pyx_string_tab[155]
+#define __pyx_n_u_interface __pyx_string_tab[156]
+#define __pyx_n_u_interfaces __pyx_string_tab[157]
+#define __pyx_n_u_intervalMinutes __pyx_string_tab[158]
+#define __pyx_n_u_ipAddress __pyx_string_tab[159]
+#define __pyx_n_u_ip_address __pyx_string_tab[160]
+#define __pyx_n_u_is_coroutine __pyx_string_tab[161]
+#define __pyx_n_u_is_online __pyx_string_tab[162]
+#define __pyx_n_u_items __pyx_string_tab[163]
+#define __pyx_n_u_json __pyx_string_tab[164]
+#define __pyx_n_u_key __pyx_string_tab[165]
+#define __pyx_n_u_last_error __pyx_string_tab[166]
+#define __pyx_n_u_line __pyx_string_tab[167]
+#define __pyx_n_u_load __pyx_string_tab[168]
+#define __pyx_n_u_load_build_hash __pyx_string_tab[169]
+#define __pyx_n_u_localIp __pyx_string_tab[170]
+#define __pyx_n_u_lower __pyx_string_tab[171]
+#define __pyx_n_u_mac __pyx_string_tab[172]
+#define __pyx_n_u_mac_address __pyx_string_tab[173]
+#define __pyx_n_u_machine __pyx_string_tab[174]
+#define __pyx_n_u_main __pyx_string_tab[175]
+#define __pyx_n_u_match __pyx_string_tab[176]
+#define __pyx_n_u_message __pyx_string_tab[177]
+#define __pyx_n_u_metaclass __pyx_string_tab[178]
+#define __pyx_n_u_module __pyx_string_tab[179]
+#define __pyx_n_u_name __pyx_string_tab[180]
+#define __pyx_n_u_name_2 __pyx_string_tab[181]
+#define __pyx_n_u_name_match __pyx_string_tab[182]
+#define __pyx_n_u_needsUpdate __pyx_string_tab[183]
+#define __pyx_n_u_netsh __pyx_string_tab[184]
+#define __pyx_n_u_netstat __pyx_string_tab[185]
+#define __pyx_n_u_networkDetails __pyx_string_tab[186]
+#define __pyx_n_u_network_details __pyx_string_tab[187]
+#define __pyx_n_u_networksetup __pyx_string_tab[188]
+#define __pyx_n_u_open __pyx_string_tab[189]
+#define __pyx_n_u_os __pyx_string_tab[190]
+#define __pyx_n_u_output __pyx_string_tab[191]
+#define __pyx_n_u_params __pyx_string_tab[192]
+#define __pyx_n_u_parent __pyx_string_tab[193]
+#define __pyx_n_u_part __pyx_string_tab[194]
+#define __pyx_n_u_parts __pyx_string_tab[195]
+#define __pyx_n_u_path __pyx_string_tab[196]
+#define __pyx_n_u_pathlib __pyx_string_tab[197]
+#define __pyx_n_u_payload __pyx_string_tab[198]
+#define __pyx_n_u_platform __pyx_string_tab[199]
+#define __pyx_n_u_pop __pyx_string_tab[200]
+#define __pyx_n_u_post __pyx_string_tab[201]
+#define __pyx_n_u_prepare __pyx_string_tab[202]
+#define __pyx_n_u_print __pyx_string_tab[203]
+#define __pyx_n_u_processes __pyx_string_tab[204]
+#define __pyx_n_u_processor __pyx_string_tab[205]
+#define __pyx_n_u_programs __pyx_string_tab[206]
+#define __pyx_n_u_qualname __pyx_string_tab[207]
+#define __pyx_n_u_r __pyx_string_tab[208]
+#define __pyx_n_u_radio_match __pyx_string_tab[209]
+#define __pyx_n_u_radio_type __pyx_string_tab[210]
+#define __pyx_n_u_re __pyx_string_tab[211]
+#define __pyx_n_u_replace __pyx_string_tab[212]
+#define __pyx_n_u_requests __pyx_string_tab[213]
+#define __pyx_n_u_response __pyx_string_tab[214]
+#define __pyx_n_u_result __pyx_string_tab[215]
+#define __pyx_n_u_returncode __pyx_string_tab[216]
+#define __pyx_n_u_rollNumber __pyx_string_tab[217]
+#define __pyx_n_u_roll_number __pyx_string_tab[218]
+#define __pyx_n_u_route __pyx_string_tab[219]
+#define __pyx_n_u_rstrip __pyx_string_tab[220]
+#define __pyx_n_u_run __pyx_string_tab[221]
+#define __pyx_n_u_s __pyx_string_tab[222]
+#define __pyx_n_u_search __pyx_string_tab[223]
+#define __pyx_n_u_self __pyx_string_tab[224]
+#define __pyx_n_u_set_name __pyx_string_tab[225]
+#define __pyx_n_u_setdefault __pyx_string_tab[226]
+#define __pyx_n_u_settimeout __pyx_string_tab[227]
+#define __pyx_n_u_sha256 __pyx_string_tab[228]
+#define __pyx_n_u_show __pyx_string_tab[229]
+#define __pyx_n_u_signal_dbm __pyx_string_tab[230]
+#define __pyx_n_u_signal_match __pyx_string_tab[231]
+#define __pyx_n_u_signal_percent __pyx_string_tab[232]
+#define __pyx_n_u_socket __pyx_string_tab[233]
+#define __pyx_n_u_software __pyx_string_tab[234]
+#define __pyx_n_u_split __pyx_string_tab[235]
+#define __pyx_n_u_ssid __pyx_string_tab[236]
+#define __pyx_n_u_ssid_match __pyx_string_tab[237]
+#define __pyx_n_u_startswith __pyx_string_tab[238]
+#define __pyx_n_u_status_code __pyx_string_tab[239]
+#define __pyx_n_u_stdout __pyx_string_tab[240]
+#define __pyx_n_u_strip __pyx_string_tab[241]
+#define __pyx_n_u_submissionId __pyx_string_tab[242]
+#define __pyx_n_u_submit_data __pyx_string_tab[243]
+#define __pyx_n_u_subprocess __pyx_string_tab[244]
+#define __pyx_n_u_sys __pyx_string_tab[245]
+#define __pyx_n_u_system __pyx_string_tab[246]
+#define __pyx_n_u_test __pyx_string_tab[247]
+#define __pyx_n_u_text __pyx_string_tab[248]
+#define __pyx_n_u_timeout __pyx_string_tab[249]
+#define __pyx_n_u_upper __pyx_string_tab[250]
+#define __pyx_n_u_uuid __pyx_string_tab[251]
+#define __pyx_n_u_values __pyx_string_tab[252]
+#define __pyx_n_u_version __pyx_string_tab[253]
+#define __pyx_n_u_wifi_info __pyx_string_tab[254]
+#define __pyx_n_u_wlan __pyx_string_tab[255]
+#define __pyx_kp_b_iso88591_1_xt1_4q_1_A_x_Cq_xuA_M_N_d_aq __pyx_string_tab[256]
+#define __pyx_kp_b_iso88591_A_A_Q_A_q_1_r_gQa_4q_1_1_A_6_S_V __pyx_string_tab[257]
+#define __pyx_kp_b_iso88591_A_A_Q_A_q_Zt1_q_Q_j_WA_Qjjk_v_A __pyx_string_tab[258]
+#define __pyx_kp_b_iso88591_A_A_Q_A_t_B_4_q_q_87_Cq_2_c_0_G1 __pyx_string_tab[259]
+#define __pyx_kp_b_iso88591_A_U_1HG2T_Cz_1_l_q_4s_a_1_A_q_q __pyx_string_tab[260]
+#define __pyx_kp_b_iso88591_A_d_6a_a__D_D_Q_T_HG1_Q_A_xuA_4q __pyx_string_tab[261]
+#define __pyx_kp_b_iso88591_A_gQfJfA_Q_Ql_AQ_Q_q_1_1 __pyx_string_tab[262]
+#define __pyx_kp_b_iso88591_A_q_a_q_q_G1F_a_G1HG1_G1HHA_G1HJ __pyx_string_tab[263]
+#define __pyx_kp_b_iso88591_A_wauJa_D_A_D_Bir_xq_U_1_T_A_aq __pyx_string_tab[264]
+#define __pyx_kp_b_iso88591_A_xt1_4q_X_Q_a_4q_Q_a_1_Q_a_1_A __pyx_string_tab[265]
+#define __pyx_kp_b_iso88591_A_xwc_A_4q_Yiq_1_A_A_Unno_HF_q_z __pyx_string_tab[266]
+#define __pyx_kp_b_iso88591_q_L_q_Kq_M_N_N_q __pyx_string_tab[267]
+#define __pyx_float_0_7 __pyx_number_tab[0]
+#define __pyx_int_0 __pyx_number_tab[1]
+#define __pyx_int_neg_1 __pyx_number_tab[2]
+#define __pyx_int_1 __pyx_number_tab[3]
+#define __pyx_int_3 __pyx_number_tab[4]
+#define __pyx_int_5 __pyx_number_tab[5]
+#define __pyx_int_10 __pyx_number_tab[6]
+#define __pyx_int_14 __pyx_number_tab[7]
+#define __pyx_int_30 __pyx_number_tab[8]
+#define __pyx_int_32 __pyx_number_tab[9]
+#define __pyx_int_36 __pyx_number_tab[10]
+#define __pyx_int_64 __pyx_number_tab[11]
+#define __pyx_int_100 __pyx_number_tab[12]
+#define __pyx_int_144 __pyx_number_tab[13]
+#define __pyx_int_149 __pyx_number_tab[14]
+#define __pyx_int_165 __pyx_number_tab[15]
+#define __pyx_int_200 __pyx_number_tab[16]
+#define __pyx_int_255 __pyx_number_tab[17]
+#define __pyx_int_2407 __pyx_number_tab[18]
+#define __pyx_int_2484 __pyx_number_tab[19]
+#define __pyx_int_5000 __pyx_number_tab[20]
 /* #### Code section: module_state_clear ### */
 #if CYTHON_USE_MODULE_STATE
 static CYTHON_SMALL_CODE int __pyx_m_clear(PyObject *m) {
@@ -2655,10 +2903,11 @@ static CYTHON_SMALL_CODE int __pyx_m_clear(PyObject *m) {
   #if CYTHON_PEP489_MULTI_PHASE_INIT
   __Pyx_State_RemoveModule(NULL);
   #endif
-  for (int i=0; i<9; ++i) { Py_CLEAR(clear_module_state->__pyx_tuple[i]); }
-  for (int i=0; i<6; ++i) { Py_CLEAR(clear_module_state->__pyx_codeobj_tab[i]); }
-  for (int i=0; i<137; ++i) { Py_CLEAR(clear_module_state->__pyx_string_tab[i]); }
-  for (int i=0; i<7; ++i) { Py_CLEAR(clear_module_state->__pyx_number_tab[i]); }
+  for (int i=0; i<2; ++i) { Py_CLEAR(clear_module_state->__pyx_slice[i]); }
+  for (int i=0; i<11; ++i) { Py_CLEAR(clear_module_state->__pyx_tuple[i]); }
+  for (int i=0; i<12; ++i) { Py_CLEAR(clear_module_state->__pyx_codeobj_tab[i]); }
+  for (int i=0; i<268; ++i) { Py_CLEAR(clear_module_state->__pyx_string_tab[i]); }
+  for (int i=0; i<21; ++i) { Py_CLEAR(clear_module_state->__pyx_number_tab[i]); }
 /* #### Code section: module_state_clear_contents ### */
 /* CommonTypesMetaclass.module_state_clear */
 Py_CLEAR(clear_module_state->__pyx_CommonTypesMetaclassType);
@@ -2681,10 +2930,11 @@ static CYTHON_SMALL_CODE int __pyx_m_traverse(PyObject *m, visitproc visit, void
   __Pyx_VISIT_CONST(traverse_module_state->__pyx_empty_tuple);
   __Pyx_VISIT_CONST(traverse_module_state->__pyx_empty_bytes);
   __Pyx_VISIT_CONST(traverse_module_state->__pyx_empty_unicode);
-  for (int i=0; i<9; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_tuple[i]); }
-  for (int i=0; i<6; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_codeobj_tab[i]); }
-  for (int i=0; i<137; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_string_tab[i]); }
-  for (int i=0; i<7; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_number_tab[i]); }
+  for (int i=0; i<2; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_slice[i]); }
+  for (int i=0; i<11; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_tuple[i]); }
+  for (int i=0; i<12; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_codeobj_tab[i]); }
+  for (int i=0; i<268; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_string_tab[i]); }
+  for (int i=0; i<21; ++i) { __Pyx_VISIT_CONST(traverse_module_state->__pyx_number_tab[i]); }
 /* #### Code section: module_state_traverse_contents ### */
 /* CommonTypesMetaclass.module_state_traverse */
 Py_VISIT(traverse_module_state->__pyx_CommonTypesMetaclassType);
@@ -2698,7 +2948,7 @@ return 0;
 #endif
 /* #### Code section: module_code ### */
 
-/* "core/server_client.py":18
+/* "core/server_client.py":23
  *     """Client for communicating with the exam monitor server."""
  * 
  *     def __init__(self, base_url="http://localhost:5000"):             # <<<<<<<<<<<<<<
@@ -2746,35 +2996,35 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,&__pyx_mstate_global->__pyx_n_u_base_url,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 18, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 23, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  2:
         values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 18, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 23, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 18, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 23, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "__init__", 0) < (0)) __PYX_ERR(0, 18, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "__init__", 0) < (0)) __PYX_ERR(0, 23, __pyx_L3_error)
       if (!values[1]) values[1] = __Pyx_NewRef(((PyObject *)((PyObject*)__pyx_mstate_global->__pyx_kp_u_http_localhost_5000)));
       for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("__init__", 0, 1, 2, i); __PYX_ERR(0, 18, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("__init__", 0, 1, 2, i); __PYX_ERR(0, 23, __pyx_L3_error) }
       }
     } else {
       switch (__pyx_nargs) {
         case  2:
         values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 18, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 23, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 18, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 23, __pyx_L3_error)
         break;
         default: goto __pyx_L5_argtuple_error;
       }
@@ -2785,7 +3035,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("__init__", 0, 1, 2, __pyx_nargs); __PYX_ERR(0, 18, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("__init__", 0, 1, 2, __pyx_nargs); __PYX_ERR(0, 23, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -2817,7 +3067,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient___init__(CYTHON_U
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("__init__", 0);
 
-  /* "core/server_client.py":19
+  /* "core/server_client.py":24
  * 
  *     def __init__(self, base_url="http://localhost:5000"):
  *         self.base_url = base_url.rstrip('/')             # <<<<<<<<<<<<<<
@@ -2831,40 +3081,40 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient___init__(CYTHON_U
     PyObject *__pyx_callargs[2] = {__pyx_t_2, __pyx_mstate_global->__pyx_kp_u_};
     __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_rstrip, __pyx_callargs+__pyx_t_3, (2-__pyx_t_3) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
     __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
-    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 19, __pyx_L1_error)
+    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 24, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
   }
-  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url, __pyx_t_1) < (0)) __PYX_ERR(0, 19, __pyx_L1_error)
+  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url, __pyx_t_1) < (0)) __PYX_ERR(0, 24, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "core/server_client.py":20
+  /* "core/server_client.py":25
  *     def __init__(self, base_url="http://localhost:5000"):
  *         self.base_url = base_url.rstrip('/')
  *         self.timeout = 10  # seconds             # <<<<<<<<<<<<<<
  *         self.is_online = False
  *         self.last_error = None
 */
-  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10) < (0)) __PYX_ERR(0, 20, __pyx_L1_error)
+  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10) < (0)) __PYX_ERR(0, 25, __pyx_L1_error)
 
-  /* "core/server_client.py":21
+  /* "core/server_client.py":26
  *         self.base_url = base_url.rstrip('/')
  *         self.timeout = 10  # seconds
  *         self.is_online = False             # <<<<<<<<<<<<<<
  *         self.last_error = None
  *         self.build_hash = self._load_build_hash()
 */
-  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 21, __pyx_L1_error)
+  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 26, __pyx_L1_error)
 
-  /* "core/server_client.py":22
+  /* "core/server_client.py":27
  *         self.timeout = 10  # seconds
  *         self.is_online = False
  *         self.last_error = None             # <<<<<<<<<<<<<<
  *         self.build_hash = self._load_build_hash()
  * 
 */
-  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 22, __pyx_L1_error)
+  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 27, __pyx_L1_error)
 
-  /* "core/server_client.py":23
+  /* "core/server_client.py":28
  *         self.is_online = False
  *         self.last_error = None
  *         self.build_hash = self._load_build_hash()             # <<<<<<<<<<<<<<
@@ -2878,13 +3128,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient___init__(CYTHON_U
     PyObject *__pyx_callargs[2] = {__pyx_t_2, NULL};
     __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_load_build_hash, __pyx_callargs+__pyx_t_3, (1-__pyx_t_3) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
     __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
-    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 23, __pyx_L1_error)
+    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 28, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
   }
-  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_build_hash, __pyx_t_1) < (0)) __PYX_ERR(0, 23, __pyx_L1_error)
+  if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_build_hash, __pyx_t_1) < (0)) __PYX_ERR(0, 28, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "core/server_client.py":18
+  /* "core/server_client.py":23
  *     """Client for communicating with the exam monitor server."""
  * 
  *     def __init__(self, base_url="http://localhost:5000"):             # <<<<<<<<<<<<<<
@@ -2906,7 +3156,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient___init__(CYTHON_U
   return __pyx_r;
 }
 
-/* "core/server_client.py":25
+/* "core/server_client.py":30
  *         self.build_hash = self._load_build_hash()
  * 
  *     def _load_build_hash(self):             # <<<<<<<<<<<<<<
@@ -2954,32 +3204,32 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 25, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 30, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 25, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 30, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "_load_build_hash", 0) < (0)) __PYX_ERR(0, 25, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "_load_build_hash", 0) < (0)) __PYX_ERR(0, 30, __pyx_L3_error)
       for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("_load_build_hash", 1, 1, 1, i); __PYX_ERR(0, 25, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("_load_build_hash", 1, 1, 1, i); __PYX_ERR(0, 30, __pyx_L3_error) }
       }
     } else if (unlikely(__pyx_nargs != 1)) {
       goto __pyx_L5_argtuple_error;
     } else {
       values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 25, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 30, __pyx_L3_error)
     }
     __pyx_v_self = values[0];
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_load_build_hash", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 25, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_load_build_hash", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 30, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -3035,7 +3285,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_load_build_hash", 0);
 
-  /* "core/server_client.py":27
+  /* "core/server_client.py":32
  *     def _load_build_hash(self):
  *         """Load the build hash from build_info.json."""
  *         try:             # <<<<<<<<<<<<<<
@@ -3051,23 +3301,23 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
     __Pyx_XGOTREF(__pyx_t_3);
     /*try:*/ {
 
-      /* "core/server_client.py":29
+      /* "core/server_client.py":34
  *         try:
  *             # Handle PyInstaller bundled app
  *             if getattr(sys, 'frozen', False):             # <<<<<<<<<<<<<<
  *                 # Running as compiled executable
  *                 base_path = Path(sys._MEIPASS)
 */
-      __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_sys); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 29, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_sys); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 34, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_4);
-      __pyx_t_5 = __Pyx_GetAttr3(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_frozen, Py_False); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 29, __pyx_L3_error)
+      __pyx_t_5 = __Pyx_GetAttr3(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_frozen, Py_False); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 34, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_5);
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_5); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 29, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_5); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 34, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
       if (__pyx_t_6) {
 
-        /* "core/server_client.py":31
+        /* "core/server_client.py":36
  *             if getattr(sys, 'frozen', False):
  *                 # Running as compiled executable
  *                 base_path = Path(sys._MEIPASS)             # <<<<<<<<<<<<<<
@@ -3075,11 +3325,11 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
  *                 # Running as script
 */
         __pyx_t_4 = NULL;
-        __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_Path); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 31, __pyx_L3_error)
+        __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_Path); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 36, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_7);
-        __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_sys); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 31, __pyx_L3_error)
+        __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_sys); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 36, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
-        __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_MEIPASS); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 31, __pyx_L3_error)
+        __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_MEIPASS); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 36, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_9);
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
         __pyx_t_10 = 1;
@@ -3100,13 +3350,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
           __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
           __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
           __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 31, __pyx_L3_error)
+          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 36, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_5);
         }
         __pyx_v_base_path = __pyx_t_5;
         __pyx_t_5 = 0;
 
-        /* "core/server_client.py":29
+        /* "core/server_client.py":34
  *         try:
  *             # Handle PyInstaller bundled app
  *             if getattr(sys, 'frozen', False):             # <<<<<<<<<<<<<<
@@ -3116,7 +3366,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
         goto __pyx_L9;
       }
 
-      /* "core/server_client.py":34
+      /* "core/server_client.py":39
  *             else:
  *                 # Running as script
  *                 base_path = Path(__file__).parent.parent             # <<<<<<<<<<<<<<
@@ -3125,9 +3375,9 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
 */
       /*else*/ {
         __pyx_t_7 = NULL;
-        __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_Path); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 34, __pyx_L3_error)
+        __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_Path); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 39, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_9);
-        __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_file); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 34, __pyx_L3_error)
+        __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_file); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 39, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
         __pyx_t_10 = 1;
         #if CYTHON_UNPACK_METHODS
@@ -3147,13 +3397,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
           __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
           __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 34, __pyx_L3_error)
+          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 39, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_5);
         }
-        __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_parent); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 34, __pyx_L3_error)
+        __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_parent); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 39, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_9);
         __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
-        __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_parent); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 34, __pyx_L3_error)
+        __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_parent); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 39, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_5);
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         __pyx_v_base_path = __pyx_t_5;
@@ -3161,22 +3411,22 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
       }
       __pyx_L9:;
 
-      /* "core/server_client.py":36
+      /* "core/server_client.py":41
  *                 base_path = Path(__file__).parent.parent
  * 
  *             config_path = base_path / 'config' / 'build_info.json'             # <<<<<<<<<<<<<<
  * 
  *             if config_path.exists():
 */
-      __pyx_t_5 = __Pyx_PyNumber_Divide(__pyx_v_base_path, __pyx_mstate_global->__pyx_n_u_config); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 36, __pyx_L3_error)
+      __pyx_t_5 = __Pyx_PyNumber_Divide(__pyx_v_base_path, __pyx_mstate_global->__pyx_n_u_config); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 41, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_5);
-      __pyx_t_9 = __Pyx_PyNumber_Divide(__pyx_t_5, __pyx_mstate_global->__pyx_kp_u_build_info_json); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 36, __pyx_L3_error)
+      __pyx_t_9 = __Pyx_PyNumber_Divide(__pyx_t_5, __pyx_mstate_global->__pyx_kp_u_build_info_json); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 41, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_9);
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
       __pyx_v_config_path = __pyx_t_9;
       __pyx_t_9 = 0;
 
-      /* "core/server_client.py":38
+      /* "core/server_client.py":43
  *             config_path = base_path / 'config' / 'build_info.json'
  * 
  *             if config_path.exists():             # <<<<<<<<<<<<<<
@@ -3190,14 +3440,14 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
         PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
         __pyx_t_9 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_exists, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
         __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
-        if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 38, __pyx_L3_error)
+        if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 43, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_9);
       }
-      __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_9); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 38, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_9); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 43, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       if (__pyx_t_6) {
 
-        /* "core/server_client.py":39
+        /* "core/server_client.py":44
  * 
  *             if config_path.exists():
  *                 with open(config_path, 'r') as f:             # <<<<<<<<<<<<<<
@@ -3211,13 +3461,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
             PyObject *__pyx_callargs[3] = {__pyx_t_5, __pyx_v_config_path, __pyx_mstate_global->__pyx_n_u_r};
             __pyx_t_9 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_open, __pyx_callargs+__pyx_t_10, (3-__pyx_t_10) | (__pyx_t_10*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
             __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
-            if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 39, __pyx_L3_error)
+            if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 44, __pyx_L3_error)
             __Pyx_GOTREF(__pyx_t_9);
           }
-          __pyx_t_11 = __Pyx_PyObject_LookupSpecial(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_exit); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 39, __pyx_L3_error)
+          __pyx_t_11 = __Pyx_PyObject_LookupSpecial(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_exit); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 44, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_11);
           __pyx_t_4 = NULL;
-          __pyx_t_7 = __Pyx_PyObject_LookupSpecial(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_enter); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 39, __pyx_L11_error)
+          __pyx_t_7 = __Pyx_PyObject_LookupSpecial(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_enter); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 44, __pyx_L11_error)
           __Pyx_GOTREF(__pyx_t_7);
           __pyx_t_10 = 1;
           #if CYTHON_UNPACK_METHODS
@@ -3236,7 +3486,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
             __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (__pyx_t_10*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
             __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
             __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-            if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 39, __pyx_L11_error)
+            if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 44, __pyx_L11_error)
             __Pyx_GOTREF(__pyx_t_5);
           }
           __pyx_t_7 = __pyx_t_5;
@@ -3254,7 +3504,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
                 __pyx_v_f = __pyx_t_7;
                 __pyx_t_7 = 0;
 
-                /* "core/server_client.py":40
+                /* "core/server_client.py":45
  *             if config_path.exists():
  *                 with open(config_path, 'r') as f:
  *                     build_info = json.load(f)             # <<<<<<<<<<<<<<
@@ -3262,9 +3512,9 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
  *         except Exception as e:
 */
                 __pyx_t_9 = NULL;
-                __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_json); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 40, __pyx_L15_error)
+                __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_json); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 45, __pyx_L15_error)
                 __Pyx_GOTREF(__pyx_t_5);
-                __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_load); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 40, __pyx_L15_error)
+                __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_load); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 45, __pyx_L15_error)
                 __Pyx_GOTREF(__pyx_t_4);
                 __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
                 __pyx_t_10 = 1;
@@ -3284,13 +3534,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
                   __pyx_t_7 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_4, __pyx_callargs+__pyx_t_10, (2-__pyx_t_10) | (__pyx_t_10*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
                   __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
                   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-                  if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 40, __pyx_L15_error)
+                  if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 45, __pyx_L15_error)
                   __Pyx_GOTREF(__pyx_t_7);
                 }
                 __pyx_v_build_info = __pyx_t_7;
                 __pyx_t_7 = 0;
 
-                /* "core/server_client.py":41
+                /* "core/server_client.py":46
  *                 with open(config_path, 'r') as f:
  *                     build_info = json.load(f)
  *                     return build_info.get('build_hash', 'DEVELOPMENT')             # <<<<<<<<<<<<<<
@@ -3298,16 +3548,16 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
  *             print(f"Error loading build hash: {e}")
 */
                 __Pyx_XDECREF(__pyx_r);
-                __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_build_info, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 41, __pyx_L15_error)
+                __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_build_info, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 46, __pyx_L15_error)
                 __Pyx_GOTREF(__pyx_t_7);
-                __pyx_t_4 = __Pyx_PyObject_Call(__pyx_t_7, __pyx_mstate_global->__pyx_tuple[0], NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 41, __pyx_L15_error)
+                __pyx_t_4 = __Pyx_PyObject_Call(__pyx_t_7, __pyx_mstate_global->__pyx_tuple[0], NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 46, __pyx_L15_error)
                 __Pyx_GOTREF(__pyx_t_4);
                 __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
                 __pyx_r = __pyx_t_4;
                 __pyx_t_4 = 0;
                 goto __pyx_L19_try_return;
 
-                /* "core/server_client.py":39
+                /* "core/server_client.py":44
  * 
  *             if config_path.exists():
  *                 with open(config_path, 'r') as f:             # <<<<<<<<<<<<<<
@@ -3323,20 +3573,20 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
               __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
               /*except:*/ {
                 __Pyx_AddTraceback("core.server_client.ServerClient._load_build_hash", __pyx_clineno, __pyx_lineno, __pyx_filename);
-                if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_7, &__pyx_t_9) < 0) __PYX_ERR(0, 39, __pyx_L17_except_error)
+                if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_7, &__pyx_t_9) < 0) __PYX_ERR(0, 44, __pyx_L17_except_error)
                 __Pyx_XGOTREF(__pyx_t_4);
                 __Pyx_XGOTREF(__pyx_t_7);
                 __Pyx_XGOTREF(__pyx_t_9);
-                __pyx_t_5 = PyTuple_Pack(3, __pyx_t_4, __pyx_t_7, __pyx_t_9); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 39, __pyx_L17_except_error)
+                __pyx_t_5 = PyTuple_Pack(3, __pyx_t_4, __pyx_t_7, __pyx_t_9); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 44, __pyx_L17_except_error)
                 __Pyx_GOTREF(__pyx_t_5);
                 __pyx_t_15 = __Pyx_PyObject_Call(__pyx_t_11, __pyx_t_5, NULL);
                 __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
                 __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
-                if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 39, __pyx_L17_except_error)
+                if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 44, __pyx_L17_except_error)
                 __Pyx_GOTREF(__pyx_t_15);
                 __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_15);
                 __Pyx_DECREF(__pyx_t_15); __pyx_t_15 = 0;
-                if (__pyx_t_6 < (0)) __PYX_ERR(0, 39, __pyx_L17_except_error)
+                if (__pyx_t_6 < (0)) __PYX_ERR(0, 44, __pyx_L17_except_error)
                 __pyx_t_16 = (!__pyx_t_6);
                 if (unlikely(__pyx_t_16)) {
                   __Pyx_GIVEREF(__pyx_t_4);
@@ -3344,7 +3594,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
                   __Pyx_XGIVEREF(__pyx_t_9);
                   __Pyx_ErrRestoreWithState(__pyx_t_4, __pyx_t_7, __pyx_t_9);
                   __pyx_t_4 = 0;  __pyx_t_7 = 0;  __pyx_t_9 = 0; 
-                  __PYX_ERR(0, 39, __pyx_L17_except_error)
+                  __PYX_ERR(0, 44, __pyx_L17_except_error)
                 }
                 __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
                 __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
@@ -3375,7 +3625,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
               if (__pyx_t_11) {
                 __pyx_t_14 = __Pyx_PyObject_Call(__pyx_t_11, __pyx_mstate_global->__pyx_tuple[1], NULL);
                 __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
-                if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 39, __pyx_L3_error)
+                if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 44, __pyx_L3_error)
                 __Pyx_GOTREF(__pyx_t_14);
                 __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
               }
@@ -3387,7 +3637,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
               if (__pyx_t_11) {
                 __pyx_t_13 = __Pyx_PyObject_Call(__pyx_t_11, __pyx_mstate_global->__pyx_tuple[1], NULL);
                 __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
-                if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 39, __pyx_L3_error)
+                if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 44, __pyx_L3_error)
                 __Pyx_GOTREF(__pyx_t_13);
                 __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
               }
@@ -3404,7 +3654,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
           __pyx_L24:;
         }
 
-        /* "core/server_client.py":38
+        /* "core/server_client.py":43
  *             config_path = base_path / 'config' / 'build_info.json'
  * 
  *             if config_path.exists():             # <<<<<<<<<<<<<<
@@ -3413,7 +3663,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
 */
       }
 
-      /* "core/server_client.py":27
+      /* "core/server_client.py":32
  *     def _load_build_hash(self):
  *         """Load the build hash from build_info.json."""
  *         try:             # <<<<<<<<<<<<<<
@@ -3432,7 +3682,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
     __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
     __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "core/server_client.py":42
+    /* "core/server_client.py":47
  *                     build_info = json.load(f)
  *                     return build_info.get('build_hash', 'DEVELOPMENT')
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -3442,7 +3692,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
     __pyx_t_17 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
     if (__pyx_t_17) {
       __Pyx_AddTraceback("core.server_client.ServerClient._load_build_hash", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_7, &__pyx_t_4) < 0) __PYX_ERR(0, 42, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_7, &__pyx_t_4) < 0) __PYX_ERR(0, 47, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_9);
       __Pyx_XGOTREF(__pyx_t_7);
       __Pyx_XGOTREF(__pyx_t_4);
@@ -3450,7 +3700,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
       __pyx_v_e = __pyx_t_7;
       /*try:*/ {
 
-        /* "core/server_client.py":43
+        /* "core/server_client.py":48
  *                     return build_info.get('build_hash', 'DEVELOPMENT')
  *         except Exception as e:
  *             print(f"Error loading build hash: {e}")             # <<<<<<<<<<<<<<
@@ -3458,9 +3708,9 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
  * 
 */
         __pyx_t_8 = NULL;
-        __pyx_t_18 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_18)) __PYX_ERR(0, 43, __pyx_L30_error)
+        __pyx_t_18 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_18)) __PYX_ERR(0, 48, __pyx_L30_error)
         __Pyx_GOTREF(__pyx_t_18);
-        __pyx_t_19 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_loading_build_hash, __pyx_t_18); if (unlikely(!__pyx_t_19)) __PYX_ERR(0, 43, __pyx_L30_error)
+        __pyx_t_19 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_loading_build_hash, __pyx_t_18); if (unlikely(!__pyx_t_19)) __PYX_ERR(0, 48, __pyx_L30_error)
         __Pyx_GOTREF(__pyx_t_19);
         __Pyx_DECREF(__pyx_t_18); __pyx_t_18 = 0;
         __pyx_t_10 = 1;
@@ -3469,13 +3719,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
           __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_10, (2-__pyx_t_10) | (__pyx_t_10*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
           __Pyx_DECREF(__pyx_t_19); __pyx_t_19 = 0;
-          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 43, __pyx_L30_error)
+          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 48, __pyx_L30_error)
           __Pyx_GOTREF(__pyx_t_5);
         }
         __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
       }
 
-      /* "core/server_client.py":42
+      /* "core/server_client.py":47
  *                     build_info = json.load(f)
  *                     return build_info.get('build_hash', 'DEVELOPMENT')
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -3529,7 +3779,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
     }
     goto __pyx_L5_except_error;
 
-    /* "core/server_client.py":27
+    /* "core/server_client.py":32
  *     def _load_build_hash(self):
  *         """Load the build hash from build_info.json."""
  *         try:             # <<<<<<<<<<<<<<
@@ -3556,7 +3806,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
     __pyx_L8_try_end:;
   }
 
-  /* "core/server_client.py":44
+  /* "core/server_client.py":49
  *         except Exception as e:
  *             print(f"Error loading build hash: {e}")
  *         return 'DEVELOPMENT'             # <<<<<<<<<<<<<<
@@ -3568,7 +3818,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
   __pyx_r = __pyx_mstate_global->__pyx_n_u_DEVELOPMENT;
   goto __pyx_L0;
 
-  /* "core/server_client.py":25
+  /* "core/server_client.py":30
  *         self.build_hash = self._load_build_hash()
  * 
  *     def _load_build_hash(self):             # <<<<<<<<<<<<<<
@@ -3598,7 +3848,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_2_load_build_hash
   return __pyx_r;
 }
 
-/* "core/server_client.py":46
+/* "core/server_client.py":51
  *         return 'DEVELOPMENT'
  * 
  *     def get_local_ip(self):             # <<<<<<<<<<<<<<
@@ -3646,32 +3896,32 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 46, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 51, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 46, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 51, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_local_ip", 0) < (0)) __PYX_ERR(0, 46, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_local_ip", 0) < (0)) __PYX_ERR(0, 51, __pyx_L3_error)
       for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_local_ip", 1, 1, 1, i); __PYX_ERR(0, 46, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_local_ip", 1, 1, 1, i); __PYX_ERR(0, 51, __pyx_L3_error) }
       }
     } else if (unlikely(__pyx_nargs != 1)) {
       goto __pyx_L5_argtuple_error;
     } else {
       values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 46, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 51, __pyx_L3_error)
     }
     __pyx_v_self = values[0];
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("get_local_ip", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 46, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("get_local_ip", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 51, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -3721,7 +3971,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("get_local_ip", 0);
 
-  /* "core/server_client.py":48
+  /* "core/server_client.py":53
  *     def get_local_ip(self):
  *         """Get the local IP address of this machine."""
  *         try:             # <<<<<<<<<<<<<<
@@ -3737,7 +3987,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
     __Pyx_XGOTREF(__pyx_t_3);
     /*try:*/ {
 
-      /* "core/server_client.py":51
+      /* "core/server_client.py":56
  *             # Create a socket connection to get the local IP
  *             # This doesn't actually connect, just determines the local IP
  *             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)             # <<<<<<<<<<<<<<
@@ -3745,19 +3995,19 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
  *             try:
 */
       __pyx_t_5 = NULL;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_AF_INET); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_AF_INET); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_8);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_SOCK_DGRAM); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 51, __pyx_L3_error)
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_SOCK_DGRAM); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 56, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_9);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
       __pyx_t_10 = 1;
@@ -3779,13 +4029,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 51, __pyx_L3_error)
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 56, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
       }
       __pyx_v_s = __pyx_t_4;
       __pyx_t_4 = 0;
 
-      /* "core/server_client.py":52
+      /* "core/server_client.py":57
  *             # This doesn't actually connect, just determines the local IP
  *             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
  *             s.settimeout(0)             # <<<<<<<<<<<<<<
@@ -3799,12 +4049,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
         PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_int_0};
         __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_settimeout, __pyx_callargs+__pyx_t_10, (2-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
         __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
-        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 52, __pyx_L3_error)
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 57, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
       }
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-      /* "core/server_client.py":53
+      /* "core/server_client.py":58
  *             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
  *             s.settimeout(0)
  *             try:             # <<<<<<<<<<<<<<
@@ -3821,7 +4071,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
           __Pyx_XGOTREF(__pyx_t_13);
           /*try:*/ {
 
-            /* "core/server_client.py":55
+            /* "core/server_client.py":60
  *             try:
  *                 # Connect to a remote address (doesn't need to be reachable)
  *                 s.connect(('10.254.254.254', 1))             # <<<<<<<<<<<<<<
@@ -3835,12 +4085,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
               PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_tuple[2]};
               __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_connect, __pyx_callargs+__pyx_t_10, (2-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
               __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
-              if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 55, __pyx_L12_error)
+              if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 60, __pyx_L12_error)
               __Pyx_GOTREF(__pyx_t_4);
             }
             __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-            /* "core/server_client.py":56
+            /* "core/server_client.py":61
  *                 # Connect to a remote address (doesn't need to be reachable)
  *                 s.connect(('10.254.254.254', 1))
  *                 ip_address = s.getsockname()[0]             # <<<<<<<<<<<<<<
@@ -3854,16 +4104,16 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
               PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
               __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_getsockname, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
               __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
-              if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 56, __pyx_L12_error)
+              if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 61, __pyx_L12_error)
               __Pyx_GOTREF(__pyx_t_4);
             }
-            __pyx_t_7 = __Pyx_GetItemInt(__pyx_t_4, 0, long, 1, __Pyx_PyLong_From_long, 0, 0, 1, 1, __Pyx_ReferenceSharing_OwnStrongReference); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 56, __pyx_L12_error)
+            __pyx_t_7 = __Pyx_GetItemInt(__pyx_t_4, 0, long, 1, __Pyx_PyLong_From_long, 0, 0, 1, 1, __Pyx_ReferenceSharing_OwnStrongReference); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 61, __pyx_L12_error)
             __Pyx_GOTREF(__pyx_t_7);
             __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
             __pyx_v_ip_address = __pyx_t_7;
             __pyx_t_7 = 0;
 
-            /* "core/server_client.py":53
+            /* "core/server_client.py":58
  *             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
  *             s.settimeout(0)
  *             try:             # <<<<<<<<<<<<<<
@@ -3883,7 +4133,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
           __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
           __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-          /* "core/server_client.py":57
+          /* "core/server_client.py":62
  *                 s.connect(('10.254.254.254', 1))
  *                 ip_address = s.getsockname()[0]
  *             except Exception:             # <<<<<<<<<<<<<<
@@ -3894,7 +4144,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
           if (__pyx_t_14) {
             __Pyx_ErrRestore(0,0,0);
 
-            /* "core/server_client.py":58
+            /* "core/server_client.py":63
  *                 ip_address = s.getsockname()[0]
  *             except Exception:
  *                 ip_address = '127.0.0.1'             # <<<<<<<<<<<<<<
@@ -3907,7 +4157,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
           }
           goto __pyx_L14_except_error;
 
-          /* "core/server_client.py":53
+          /* "core/server_client.py":58
  *             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
  *             s.settimeout(0)
  *             try:             # <<<<<<<<<<<<<<
@@ -3929,7 +4179,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
         }
       }
 
-      /* "core/server_client.py":60
+      /* "core/server_client.py":65
  *                 ip_address = '127.0.0.1'
  *             finally:
  *                 s.close()             # <<<<<<<<<<<<<<
@@ -3945,7 +4195,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
             PyObject *__pyx_callargs[2] = {__pyx_t_4, NULL};
             __pyx_t_7 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_close, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
             __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
-            if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 60, __pyx_L3_error)
+            if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 65, __pyx_L3_error)
             __Pyx_GOTREF(__pyx_t_7);
           }
           __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
@@ -3979,7 +4229,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
               PyObject *__pyx_callargs[2] = {__pyx_t_4, NULL};
               __pyx_t_7 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_close, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
               __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
-              if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 60, __pyx_L21_error)
+              if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 65, __pyx_L21_error)
               __Pyx_GOTREF(__pyx_t_7);
             }
             __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
@@ -4009,7 +4259,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
         __pyx_L11:;
       }
 
-      /* "core/server_client.py":61
+      /* "core/server_client.py":66
  *             finally:
  *                 s.close()
  *             return ip_address             # <<<<<<<<<<<<<<
@@ -4021,7 +4271,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
       __pyx_r = __pyx_v_ip_address;
       goto __pyx_L7_try_return;
 
-      /* "core/server_client.py":48
+      /* "core/server_client.py":53
  *     def get_local_ip(self):
  *         """Get the local IP address of this machine."""
  *         try:             # <<<<<<<<<<<<<<
@@ -4037,7 +4287,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
     __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
     __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "core/server_client.py":62
+    /* "core/server_client.py":67
  *                 s.close()
  *             return ip_address
  *         except Exception:             # <<<<<<<<<<<<<<
@@ -4048,12 +4298,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
     if (__pyx_t_15) {
       __Pyx_ErrRestore(0,0,0);
 
-      /* "core/server_client.py":63
+      /* "core/server_client.py":68
  *             return ip_address
  *         except Exception:
  *             return 'Unknown'             # <<<<<<<<<<<<<<
  * 
- *     def check_connection(self):
+ *     def get_default_gateway(self):
 */
       __Pyx_XDECREF(__pyx_r);
       __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_Unknown);
@@ -4062,7 +4312,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
     }
     goto __pyx_L5_except_error;
 
-    /* "core/server_client.py":48
+    /* "core/server_client.py":53
  *     def get_local_ip(self):
  *         """Get the local IP address of this machine."""
  *         try:             # <<<<<<<<<<<<<<
@@ -4089,7 +4339,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
     goto __pyx_L0;
   }
 
-  /* "core/server_client.py":46
+  /* "core/server_client.py":51
  *         return 'DEVELOPMENT'
  * 
  *     def get_local_ip(self):             # <<<<<<<<<<<<<<
@@ -4115,8 +4365,5345 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
   return __pyx_r;
 }
 
-/* "core/server_client.py":65
+/* "core/server_client.py":70
  *             return 'Unknown'
+ * 
+ *     def get_default_gateway(self):             # <<<<<<<<<<<<<<
+ *         """Get the default gateway IP address."""
+ *         try:
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_7get_default_gateway(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_6get_default_gateway, "Get the default gateway IP address.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_7get_default_gateway = {"get_default_gateway", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_7get_default_gateway, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_6get_default_gateway};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_7get_default_gateway(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  CYTHON_UNUSED PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("get_default_gateway (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 70, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 70, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_default_gateway", 0) < (0)) __PYX_ERR(0, 70, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_default_gateway", 1, 1, 1, i); __PYX_ERR(0, 70, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 70, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("get_default_gateway", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 70, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_default_gateway", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_6get_default_gateway(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6get_default_gateway(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_result = NULL;
+  PyObject *__pyx_v_line = NULL;
+  PyObject *__pyx_v_parts = NULL;
+  PyObject *__pyx_v_part = NULL;
+  PyObject *__pyx_v_e = NULL;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  PyObject *__pyx_t_4 = NULL;
+  PyObject *__pyx_t_5 = NULL;
+  PyObject *__pyx_t_6 = NULL;
+  PyObject *__pyx_t_7 = NULL;
+  size_t __pyx_t_8;
+  int __pyx_t_9;
+  PyObject *__pyx_t_10 = NULL;
+  PyObject *__pyx_t_11 = NULL;
+  PyObject *__pyx_t_12 = NULL;
+  Py_ssize_t __pyx_t_13;
+  PyObject *(*__pyx_t_14)(PyObject *);
+  Py_ssize_t __pyx_t_15;
+  PyObject *(*__pyx_t_16)(PyObject *);
+  int __pyx_t_17;
+  int __pyx_t_18;
+  int __pyx_t_19;
+  char const *__pyx_t_20;
+  PyObject *__pyx_t_21 = NULL;
+  PyObject *__pyx_t_22 = NULL;
+  PyObject *__pyx_t_23 = NULL;
+  PyObject *__pyx_t_24 = NULL;
+  PyObject *__pyx_t_25 = NULL;
+  PyObject *__pyx_t_26 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("get_default_gateway", 0);
+
+  /* "core/server_client.py":72
+ *     def get_default_gateway(self):
+ *         """Get the default gateway IP address."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             if platform.system() == 'Windows':
+ *                 # Use route print on Windows
+*/
+  {
+    __Pyx_PyThreadState_declare
+    __Pyx_PyThreadState_assign
+    __Pyx_ExceptionSave(&__pyx_t_1, &__pyx_t_2, &__pyx_t_3);
+    __Pyx_XGOTREF(__pyx_t_1);
+    __Pyx_XGOTREF(__pyx_t_2);
+    __Pyx_XGOTREF(__pyx_t_3);
+    /*try:*/ {
+
+      /* "core/server_client.py":73
+ *         """Get the default gateway IP address."""
+ *         try:
+ *             if platform.system() == 'Windows':             # <<<<<<<<<<<<<<
+ *                 # Use route print on Windows
+ *                 result = subprocess.run(
+*/
+      __pyx_t_5 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 73, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_6);
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_system); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 73, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
+      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __pyx_t_8 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_7))) {
+        __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_7);
+        assert(__pyx_t_5);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+        __Pyx_INCREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+        __pyx_t_8 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 73, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_9 = (__Pyx_PyUnicode_Equals(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_Windows, Py_EQ)); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 73, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+      if (__pyx_t_9) {
+
+        /* "core/server_client.py":75
+ *             if platform.system() == 'Windows':
+ *                 # Use route print on Windows
+ *                 result = subprocess.run(             # <<<<<<<<<<<<<<
+ *                     ['route', 'print', '0.0.0.0'],
+ *                     capture_output=True,
+*/
+        __pyx_t_7 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 75, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_run); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 75, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+
+        /* "core/server_client.py":76
+ *                 # Use route print on Windows
+ *                 result = subprocess.run(
+ *                     ['route', 'print', '0.0.0.0'],             # <<<<<<<<<<<<<<
+ *                     capture_output=True,
+ *                     text=True,
+*/
+        __pyx_t_5 = PyList_New(3); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 76, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_route);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_route);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_5, 0, __pyx_mstate_global->__pyx_n_u_route) != (0)) __PYX_ERR(0, 76, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_print);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_print);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_5, 1, __pyx_mstate_global->__pyx_n_u_print) != (0)) __PYX_ERR(0, 76, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_kp_u_0_0_0_0);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_kp_u_0_0_0_0);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_5, 2, __pyx_mstate_global->__pyx_kp_u_0_0_0_0) != (0)) __PYX_ERR(0, 76, __pyx_L3_error);
+
+        /* "core/server_client.py":80
+ *                     text=True,
+ *                     timeout=10,
+ *                     creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0             # <<<<<<<<<<<<<<
+ *                 )
+ *                 # Parse gateway from output
+*/
+        __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 80, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_9 = __Pyx_HasAttr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_CREATE_NO_WINDOW); if (unlikely(__pyx_t_9 == ((int)-1))) __PYX_ERR(0, 80, __pyx_L3_error)
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        if (__pyx_t_9) {
+          __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 80, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_11);
+          __pyx_t_12 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_CREATE_NO_WINDOW); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 80, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_12);
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __pyx_t_10 = __pyx_t_12;
+          __pyx_t_12 = 0;
+        } else {
+          __Pyx_INCREF(__pyx_mstate_global->__pyx_int_0);
+          __pyx_t_10 = __pyx_mstate_global->__pyx_int_0;
+        }
+        __pyx_t_8 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_6))) {
+          __pyx_t_7 = PyMethod_GET_SELF(__pyx_t_6);
+          assert(__pyx_t_7);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_6);
+          __Pyx_INCREF(__pyx_t_7);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_6, __pyx__function);
+          __pyx_t_8 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 4 : 0)] = {__pyx_t_7, __pyx_t_5};
+          __pyx_t_12 = __Pyx_MakeVectorcallBuilderKwds(4); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 75, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_12);
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_capture_output, Py_True, __pyx_t_12, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 75, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_text, Py_True, __pyx_t_12, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 75, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10, __pyx_t_12, __pyx_callargs+2, 2) < (0)) __PYX_ERR(0, 75, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_creationflags, __pyx_t_10, __pyx_t_12, __pyx_callargs+2, 3) < (0)) __PYX_ERR(0, 75, __pyx_L3_error)
+          __pyx_t_4 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_6, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_12);
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 75, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_4);
+        }
+        __pyx_v_result = __pyx_t_4;
+        __pyx_t_4 = 0;
+
+        /* "core/server_client.py":83
+ *                 )
+ *                 # Parse gateway from output
+ *                 for line in result.stdout.split('\n'):             # <<<<<<<<<<<<<<
+ *                     if '0.0.0.0' in line:
+ *                         parts = line.split()
+*/
+        __pyx_t_12 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 83, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_12);
+        __pyx_t_6 = __pyx_t_12;
+        __Pyx_INCREF(__pyx_t_6);
+        __pyx_t_8 = 0;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_6, __pyx_mstate_global->__pyx_kp_u__2};
+          __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_split, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 83, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_4);
+        }
+        if (likely(PyList_CheckExact(__pyx_t_4)) || PyTuple_CheckExact(__pyx_t_4)) {
+          __pyx_t_12 = __pyx_t_4; __Pyx_INCREF(__pyx_t_12);
+          __pyx_t_13 = 0;
+          __pyx_t_14 = NULL;
+        } else {
+          __pyx_t_13 = -1; __pyx_t_12 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 83, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_12);
+          __pyx_t_14 = (CYTHON_COMPILING_IN_LIMITED_API) ? PyIter_Next : __Pyx_PyObject_GetIterNextFunc(__pyx_t_12); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 83, __pyx_L3_error)
+        }
+        __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+        for (;;) {
+          if (likely(!__pyx_t_14)) {
+            if (likely(PyList_CheckExact(__pyx_t_12))) {
+              {
+                Py_ssize_t __pyx_temp = __Pyx_PyList_GET_SIZE(__pyx_t_12);
+                #if !CYTHON_ASSUME_SAFE_SIZE
+                if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 83, __pyx_L3_error)
+                #endif
+                if (__pyx_t_13 >= __pyx_temp) break;
+              }
+              __pyx_t_4 = __Pyx_PyList_GetItemRefFast(__pyx_t_12, __pyx_t_13, __Pyx_ReferenceSharing_OwnStrongReference);
+              ++__pyx_t_13;
+            } else {
+              {
+                Py_ssize_t __pyx_temp = __Pyx_PyTuple_GET_SIZE(__pyx_t_12);
+                #if !CYTHON_ASSUME_SAFE_SIZE
+                if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 83, __pyx_L3_error)
+                #endif
+                if (__pyx_t_13 >= __pyx_temp) break;
+              }
+              #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
+              __pyx_t_4 = __Pyx_NewRef(PyTuple_GET_ITEM(__pyx_t_12, __pyx_t_13));
+              #else
+              __pyx_t_4 = __Pyx_PySequence_ITEM(__pyx_t_12, __pyx_t_13);
+              #endif
+              ++__pyx_t_13;
+            }
+            if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 83, __pyx_L3_error)
+          } else {
+            __pyx_t_4 = __pyx_t_14(__pyx_t_12);
+            if (unlikely(!__pyx_t_4)) {
+              PyObject* exc_type = PyErr_Occurred();
+              if (exc_type) {
+                if (unlikely(!__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) __PYX_ERR(0, 83, __pyx_L3_error)
+                PyErr_Clear();
+              }
+              break;
+            }
+          }
+          __Pyx_GOTREF(__pyx_t_4);
+          __Pyx_XDECREF_SET(__pyx_v_line, __pyx_t_4);
+          __pyx_t_4 = 0;
+
+          /* "core/server_client.py":84
+ *                 # Parse gateway from output
+ *                 for line in result.stdout.split('\n'):
+ *                     if '0.0.0.0' in line:             # <<<<<<<<<<<<<<
+ *                         parts = line.split()
+ *                         for part in parts:
+*/
+          __pyx_t_9 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_0_0_0_0, __pyx_v_line, Py_EQ)); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 84, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":85
+ *                 for line in result.stdout.split('\n'):
+ *                     if '0.0.0.0' in line:
+ *                         parts = line.split()             # <<<<<<<<<<<<<<
+ *                         for part in parts:
+ *                             # Look for IP address pattern
+*/
+            __pyx_t_6 = __pyx_v_line;
+            __Pyx_INCREF(__pyx_t_6);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_6, NULL};
+              __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_split, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+              if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 85, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_4);
+            }
+            __Pyx_XDECREF_SET(__pyx_v_parts, __pyx_t_4);
+            __pyx_t_4 = 0;
+
+            /* "core/server_client.py":86
+ *                     if '0.0.0.0' in line:
+ *                         parts = line.split()
+ *                         for part in parts:             # <<<<<<<<<<<<<<
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):
+*/
+            if (likely(PyList_CheckExact(__pyx_v_parts)) || PyTuple_CheckExact(__pyx_v_parts)) {
+              __pyx_t_4 = __pyx_v_parts; __Pyx_INCREF(__pyx_t_4);
+              __pyx_t_15 = 0;
+              __pyx_t_16 = NULL;
+            } else {
+              __pyx_t_15 = -1; __pyx_t_4 = PyObject_GetIter(__pyx_v_parts); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 86, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_4);
+              __pyx_t_16 = (CYTHON_COMPILING_IN_LIMITED_API) ? PyIter_Next : __Pyx_PyObject_GetIterNextFunc(__pyx_t_4); if (unlikely(!__pyx_t_16)) __PYX_ERR(0, 86, __pyx_L3_error)
+            }
+            for (;;) {
+              if (likely(!__pyx_t_16)) {
+                if (likely(PyList_CheckExact(__pyx_t_4))) {
+                  {
+                    Py_ssize_t __pyx_temp = __Pyx_PyList_GET_SIZE(__pyx_t_4);
+                    #if !CYTHON_ASSUME_SAFE_SIZE
+                    if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 86, __pyx_L3_error)
+                    #endif
+                    if (__pyx_t_15 >= __pyx_temp) break;
+                  }
+                  __pyx_t_6 = __Pyx_PyList_GetItemRefFast(__pyx_t_4, __pyx_t_15, __Pyx_ReferenceSharing_OwnStrongReference);
+                  ++__pyx_t_15;
+                } else {
+                  {
+                    Py_ssize_t __pyx_temp = __Pyx_PyTuple_GET_SIZE(__pyx_t_4);
+                    #if !CYTHON_ASSUME_SAFE_SIZE
+                    if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 86, __pyx_L3_error)
+                    #endif
+                    if (__pyx_t_15 >= __pyx_temp) break;
+                  }
+                  #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
+                  __pyx_t_6 = __Pyx_NewRef(PyTuple_GET_ITEM(__pyx_t_4, __pyx_t_15));
+                  #else
+                  __pyx_t_6 = __Pyx_PySequence_ITEM(__pyx_t_4, __pyx_t_15);
+                  #endif
+                  ++__pyx_t_15;
+                }
+                if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 86, __pyx_L3_error)
+              } else {
+                __pyx_t_6 = __pyx_t_16(__pyx_t_4);
+                if (unlikely(!__pyx_t_6)) {
+                  PyObject* exc_type = PyErr_Occurred();
+                  if (exc_type) {
+                    if (unlikely(!__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) __PYX_ERR(0, 86, __pyx_L3_error)
+                    PyErr_Clear();
+                  }
+                  break;
+                }
+              }
+              __Pyx_GOTREF(__pyx_t_6);
+              __Pyx_XDECREF_SET(__pyx_v_part, __pyx_t_6);
+              __pyx_t_6 = 0;
+
+              /* "core/server_client.py":88
+ *                         for part in parts:
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):             # <<<<<<<<<<<<<<
+ *                                 if part != '0.0.0.0':
+ *                                     return part
+*/
+              __pyx_t_10 = NULL;
+              __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 88, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_5);
+              __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_match); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 88, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_7);
+              __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+              __pyx_t_8 = 1;
+              #if CYTHON_UNPACK_METHODS
+              if (unlikely(PyMethod_Check(__pyx_t_7))) {
+                __pyx_t_10 = PyMethod_GET_SELF(__pyx_t_7);
+                assert(__pyx_t_10);
+                PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+                __Pyx_INCREF(__pyx_t_10);
+                __Pyx_INCREF(__pyx__function);
+                __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+                __pyx_t_8 = 0;
+              }
+              #endif
+              {
+                PyObject *__pyx_callargs[3] = {__pyx_t_10, __pyx_mstate_global->__pyx_kp_u_d_1_3_d_1_3_d_1_3_d_1_3, __pyx_v_part};
+                __pyx_t_6 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_8, (3-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+                __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+                __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+                if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 88, __pyx_L3_error)
+                __Pyx_GOTREF(__pyx_t_6);
+              }
+              __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_t_6); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 88, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+              if (__pyx_t_9) {
+
+                /* "core/server_client.py":89
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):
+ *                                 if part != '0.0.0.0':             # <<<<<<<<<<<<<<
+ *                                     return part
+ *             else:
+*/
+                __pyx_t_9 = (__Pyx_PyUnicode_Equals(__pyx_v_part, __pyx_mstate_global->__pyx_kp_u_0_0_0_0, Py_NE)); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 89, __pyx_L3_error)
+                if (__pyx_t_9) {
+
+                  /* "core/server_client.py":90
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):
+ *                                 if part != '0.0.0.0':
+ *                                     return part             # <<<<<<<<<<<<<<
+ *             else:
+ *                 # macOS/Linux
+*/
+                  __Pyx_XDECREF(__pyx_r);
+                  __Pyx_INCREF(__pyx_v_part);
+                  __pyx_r = __pyx_v_part;
+                  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+                  __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+                  goto __pyx_L7_try_return;
+
+                  /* "core/server_client.py":89
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):
+ *                                 if part != '0.0.0.0':             # <<<<<<<<<<<<<<
+ *                                     return part
+ *             else:
+*/
+                }
+
+                /* "core/server_client.py":88
+ *                         for part in parts:
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):             # <<<<<<<<<<<<<<
+ *                                 if part != '0.0.0.0':
+ *                                     return part
+*/
+              }
+
+              /* "core/server_client.py":86
+ *                     if '0.0.0.0' in line:
+ *                         parts = line.split()
+ *                         for part in parts:             # <<<<<<<<<<<<<<
+ *                             # Look for IP address pattern
+ *                             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', part):
+*/
+            }
+            __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+            /* "core/server_client.py":84
+ *                 # Parse gateway from output
+ *                 for line in result.stdout.split('\n'):
+ *                     if '0.0.0.0' in line:             # <<<<<<<<<<<<<<
+ *                         parts = line.split()
+ *                         for part in parts:
+*/
+          }
+
+          /* "core/server_client.py":83
+ *                 )
+ *                 # Parse gateway from output
+ *                 for line in result.stdout.split('\n'):             # <<<<<<<<<<<<<<
+ *                     if '0.0.0.0' in line:
+ *                         parts = line.split()
+*/
+        }
+        __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+
+        /* "core/server_client.py":73
+ *         """Get the default gateway IP address."""
+ *         try:
+ *             if platform.system() == 'Windows':             # <<<<<<<<<<<<<<
+ *                 # Use route print on Windows
+ *                 result = subprocess.run(
+*/
+        goto __pyx_L9;
+      }
+
+      /* "core/server_client.py":93
+ *             else:
+ *                 # macOS/Linux
+ *                 result = subprocess.run(             # <<<<<<<<<<<<<<
+ *                     ['netstat', '-nr'],
+ *                     capture_output=True,
+*/
+      /*else*/ {
+        __pyx_t_4 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 93, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_run); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 93, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+
+        /* "core/server_client.py":94
+ *                 # macOS/Linux
+ *                 result = subprocess.run(
+ *                     ['netstat', '-nr'],             # <<<<<<<<<<<<<<
+ *                     capture_output=True,
+ *                     text=True,
+*/
+        __pyx_t_6 = PyList_New(2); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 94, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_netstat);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_netstat);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 0, __pyx_mstate_global->__pyx_n_u_netstat) != (0)) __PYX_ERR(0, 94, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_kp_u_nr);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_kp_u_nr);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 1, __pyx_mstate_global->__pyx_kp_u_nr) != (0)) __PYX_ERR(0, 94, __pyx_L3_error);
+
+        /* "core/server_client.py":96
+ *                     ['netstat', '-nr'],
+ *                     capture_output=True,
+ *                     text=True,             # <<<<<<<<<<<<<<
+ *                     timeout=10
+ *                 )
+*/
+        __pyx_t_8 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_7))) {
+          __pyx_t_4 = PyMethod_GET_SELF(__pyx_t_7);
+          assert(__pyx_t_4);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+          __Pyx_INCREF(__pyx_t_4);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+          __pyx_t_8 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 3 : 0)] = {__pyx_t_4, __pyx_t_6};
+          __pyx_t_10 = __Pyx_MakeVectorcallBuilderKwds(3); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 93, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_capture_output, Py_True, __pyx_t_10, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 93, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_text, Py_True, __pyx_t_10, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 93, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10, __pyx_t_10, __pyx_callargs+2, 2) < (0)) __PYX_ERR(0, 93, __pyx_L3_error)
+          __pyx_t_12 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_10);
+          __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 93, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_12);
+        }
+        __pyx_v_result = __pyx_t_12;
+        __pyx_t_12 = 0;
+
+        /* "core/server_client.py":99
+ *                     timeout=10
+ *                 )
+ *                 for line in result.stdout.split('\n'):             # <<<<<<<<<<<<<<
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):
+ *                         parts = line.split()
+*/
+        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 99, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_10);
+        __pyx_t_7 = __pyx_t_10;
+        __Pyx_INCREF(__pyx_t_7);
+        __pyx_t_8 = 0;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_kp_u__2};
+          __pyx_t_12 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_split, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 99, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_12);
+        }
+        if (likely(PyList_CheckExact(__pyx_t_12)) || PyTuple_CheckExact(__pyx_t_12)) {
+          __pyx_t_10 = __pyx_t_12; __Pyx_INCREF(__pyx_t_10);
+          __pyx_t_13 = 0;
+          __pyx_t_14 = NULL;
+        } else {
+          __pyx_t_13 = -1; __pyx_t_10 = PyObject_GetIter(__pyx_t_12); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 99, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __pyx_t_14 = (CYTHON_COMPILING_IN_LIMITED_API) ? PyIter_Next : __Pyx_PyObject_GetIterNextFunc(__pyx_t_10); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 99, __pyx_L3_error)
+        }
+        __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+        for (;;) {
+          if (likely(!__pyx_t_14)) {
+            if (likely(PyList_CheckExact(__pyx_t_10))) {
+              {
+                Py_ssize_t __pyx_temp = __Pyx_PyList_GET_SIZE(__pyx_t_10);
+                #if !CYTHON_ASSUME_SAFE_SIZE
+                if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 99, __pyx_L3_error)
+                #endif
+                if (__pyx_t_13 >= __pyx_temp) break;
+              }
+              __pyx_t_12 = __Pyx_PyList_GetItemRefFast(__pyx_t_10, __pyx_t_13, __Pyx_ReferenceSharing_OwnStrongReference);
+              ++__pyx_t_13;
+            } else {
+              {
+                Py_ssize_t __pyx_temp = __Pyx_PyTuple_GET_SIZE(__pyx_t_10);
+                #if !CYTHON_ASSUME_SAFE_SIZE
+                if (unlikely((__pyx_temp < 0))) __PYX_ERR(0, 99, __pyx_L3_error)
+                #endif
+                if (__pyx_t_13 >= __pyx_temp) break;
+              }
+              #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
+              __pyx_t_12 = __Pyx_NewRef(PyTuple_GET_ITEM(__pyx_t_10, __pyx_t_13));
+              #else
+              __pyx_t_12 = __Pyx_PySequence_ITEM(__pyx_t_10, __pyx_t_13);
+              #endif
+              ++__pyx_t_13;
+            }
+            if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 99, __pyx_L3_error)
+          } else {
+            __pyx_t_12 = __pyx_t_14(__pyx_t_10);
+            if (unlikely(!__pyx_t_12)) {
+              PyObject* exc_type = PyErr_Occurred();
+              if (exc_type) {
+                if (unlikely(!__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) __PYX_ERR(0, 99, __pyx_L3_error)
+                PyErr_Clear();
+              }
+              break;
+            }
+          }
+          __Pyx_GOTREF(__pyx_t_12);
+          __Pyx_XDECREF_SET(__pyx_v_line, __pyx_t_12);
+          __pyx_t_12 = 0;
+
+          /* "core/server_client.py":100
+ *                 )
+ *                 for line in result.stdout.split('\n'):
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):             # <<<<<<<<<<<<<<
+ *                         parts = line.split()
+ *                         if len(parts) >= 2:
+*/
+          __pyx_t_7 = __pyx_v_line;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_8 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_n_u_default};
+            __pyx_t_12 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_startswith, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 100, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_12);
+          }
+          __pyx_t_17 = __Pyx_PyObject_IsTrue(__pyx_t_12); if (unlikely((__pyx_t_17 < 0))) __PYX_ERR(0, 100, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+          if (!__pyx_t_17) {
+          } else {
+            __pyx_t_9 = __pyx_t_17;
+            goto __pyx_L22_bool_binop_done;
+          }
+          __pyx_t_7 = __pyx_v_line;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_8 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_kp_u_0_0_0_0};
+            __pyx_t_12 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_startswith, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 100, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_12);
+          }
+          __pyx_t_17 = __Pyx_PyObject_IsTrue(__pyx_t_12); if (unlikely((__pyx_t_17 < 0))) __PYX_ERR(0, 100, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+          __pyx_t_9 = __pyx_t_17;
+          __pyx_L22_bool_binop_done:;
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":101
+ *                 for line in result.stdout.split('\n'):
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):
+ *                         parts = line.split()             # <<<<<<<<<<<<<<
+ *                         if len(parts) >= 2:
+ *                             return parts[1]
+*/
+            __pyx_t_7 = __pyx_v_line;
+            __Pyx_INCREF(__pyx_t_7);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
+              __pyx_t_12 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_split, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+              if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 101, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_12);
+            }
+            __Pyx_XDECREF_SET(__pyx_v_parts, __pyx_t_12);
+            __pyx_t_12 = 0;
+
+            /* "core/server_client.py":102
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):
+ *                         parts = line.split()
+ *                         if len(parts) >= 2:             # <<<<<<<<<<<<<<
+ *                             return parts[1]
+ *         except Exception as e:
+*/
+            __pyx_t_15 = PyObject_Length(__pyx_v_parts); if (unlikely(__pyx_t_15 == ((Py_ssize_t)-1))) __PYX_ERR(0, 102, __pyx_L3_error)
+            __pyx_t_9 = (__pyx_t_15 >= 2);
+            if (__pyx_t_9) {
+
+              /* "core/server_client.py":103
+ *                         parts = line.split()
+ *                         if len(parts) >= 2:
+ *                             return parts[1]             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error getting default gateway: {e}")
+*/
+              __Pyx_XDECREF(__pyx_r);
+              __pyx_t_12 = __Pyx_GetItemInt(__pyx_v_parts, 1, long, 1, __Pyx_PyLong_From_long, 0, 0, 1, 1, __Pyx_ReferenceSharing_OwnStrongReference); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 103, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_12);
+              __pyx_r = __pyx_t_12;
+              __pyx_t_12 = 0;
+              __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+              goto __pyx_L7_try_return;
+
+              /* "core/server_client.py":102
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):
+ *                         parts = line.split()
+ *                         if len(parts) >= 2:             # <<<<<<<<<<<<<<
+ *                             return parts[1]
+ *         except Exception as e:
+*/
+            }
+
+            /* "core/server_client.py":100
+ *                 )
+ *                 for line in result.stdout.split('\n'):
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):             # <<<<<<<<<<<<<<
+ *                         parts = line.split()
+ *                         if len(parts) >= 2:
+*/
+          }
+
+          /* "core/server_client.py":99
+ *                     timeout=10
+ *                 )
+ *                 for line in result.stdout.split('\n'):             # <<<<<<<<<<<<<<
+ *                     if line.startswith('default') or line.startswith('0.0.0.0'):
+ *                         parts = line.split()
+*/
+        }
+        __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+      }
+      __pyx_L9:;
+
+      /* "core/server_client.py":72
+ *     def get_default_gateway(self):
+ *         """Get the default gateway IP address."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             if platform.system() == 'Windows':
+ *                 # Use route print on Windows
+*/
+    }
+    __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+    __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    goto __pyx_L8_try_end;
+    __pyx_L3_error:;
+    __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+    __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+    __Pyx_XDECREF(__pyx_t_12); __pyx_t_12 = 0;
+    __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+    __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+    __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+
+    /* "core/server_client.py":104
+ *                         if len(parts) >= 2:
+ *                             return parts[1]
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting default gateway: {e}")
+ *         return None
+*/
+    __pyx_t_18 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
+    if (__pyx_t_18) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_default_gateway", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_10, &__pyx_t_12, &__pyx_t_7) < 0) __PYX_ERR(0, 104, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_XGOTREF(__pyx_t_12);
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_INCREF(__pyx_t_12);
+      __pyx_v_e = __pyx_t_12;
+      /*try:*/ {
+
+        /* "core/server_client.py":105
+ *                             return parts[1]
+ *         except Exception as e:
+ *             print(f"Error getting default gateway: {e}")             # <<<<<<<<<<<<<<
+ *         return None
+ * 
+*/
+        __pyx_t_4 = NULL;
+        __pyx_t_5 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 105, __pyx_L31_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __pyx_t_11 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_getting_default_gateway, __pyx_t_5); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 105, __pyx_L31_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __pyx_t_8 = 1;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_4, __pyx_t_11};
+          __pyx_t_6 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 105, __pyx_L31_error)
+          __Pyx_GOTREF(__pyx_t_6);
+        }
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+      }
+
+      /* "core/server_client.py":104
+ *                         if len(parts) >= 2:
+ *                             return parts[1]
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting default gateway: {e}")
+ *         return None
+*/
+      /*finally:*/ {
+        /*normal exit:*/{
+          __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          goto __pyx_L32;
+        }
+        __pyx_L31_error:;
+        /*exception exit:*/{
+          __Pyx_PyThreadState_declare
+          __Pyx_PyThreadState_assign
+          __pyx_t_21 = 0; __pyx_t_22 = 0; __pyx_t_23 = 0; __pyx_t_24 = 0; __pyx_t_25 = 0; __pyx_t_26 = 0;
+          __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+          __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+           __Pyx_ExceptionSwap(&__pyx_t_24, &__pyx_t_25, &__pyx_t_26);
+          if ( unlikely(__Pyx_GetException(&__pyx_t_21, &__pyx_t_22, &__pyx_t_23) < 0)) __Pyx_ErrFetch(&__pyx_t_21, &__pyx_t_22, &__pyx_t_23);
+          __Pyx_XGOTREF(__pyx_t_21);
+          __Pyx_XGOTREF(__pyx_t_22);
+          __Pyx_XGOTREF(__pyx_t_23);
+          __Pyx_XGOTREF(__pyx_t_24);
+          __Pyx_XGOTREF(__pyx_t_25);
+          __Pyx_XGOTREF(__pyx_t_26);
+          __pyx_t_18 = __pyx_lineno; __pyx_t_19 = __pyx_clineno; __pyx_t_20 = __pyx_filename;
+          {
+            __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          }
+          __Pyx_XGIVEREF(__pyx_t_24);
+          __Pyx_XGIVEREF(__pyx_t_25);
+          __Pyx_XGIVEREF(__pyx_t_26);
+          __Pyx_ExceptionReset(__pyx_t_24, __pyx_t_25, __pyx_t_26);
+          __Pyx_XGIVEREF(__pyx_t_21);
+          __Pyx_XGIVEREF(__pyx_t_22);
+          __Pyx_XGIVEREF(__pyx_t_23);
+          __Pyx_ErrRestore(__pyx_t_21, __pyx_t_22, __pyx_t_23);
+          __pyx_t_21 = 0; __pyx_t_22 = 0; __pyx_t_23 = 0; __pyx_t_24 = 0; __pyx_t_25 = 0; __pyx_t_26 = 0;
+          __pyx_lineno = __pyx_t_18; __pyx_clineno = __pyx_t_19; __pyx_filename = __pyx_t_20;
+          goto __pyx_L5_except_error;
+        }
+        __pyx_L32:;
+      }
+      __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+      __Pyx_XDECREF(__pyx_t_12); __pyx_t_12 = 0;
+      __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+    goto __pyx_L5_except_error;
+
+    /* "core/server_client.py":72
+ *     def get_default_gateway(self):
+ *         """Get the default gateway IP address."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             if platform.system() == 'Windows':
+ *                 # Use route print on Windows
+*/
+    __pyx_L5_except_error:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L1_error;
+    __pyx_L7_try_return:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L0;
+    __pyx_L4_exception_handled:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    __pyx_L8_try_end:;
+  }
+
+  /* "core/server_client.py":106
+ *         except Exception as e:
+ *             print(f"Error getting default gateway: {e}")
+ *         return None             # <<<<<<<<<<<<<<
+ * 
+ *     def get_mac_address(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __pyx_r = Py_None; __Pyx_INCREF(Py_None);
+  goto __pyx_L0;
+
+  /* "core/server_client.py":70
+ *             return 'Unknown'
+ * 
+ *     def get_default_gateway(self):             # <<<<<<<<<<<<<<
+ *         """Get the default gateway IP address."""
+ *         try:
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_4);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
+  __Pyx_XDECREF(__pyx_t_10);
+  __Pyx_XDECREF(__pyx_t_11);
+  __Pyx_XDECREF(__pyx_t_12);
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_default_gateway", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_result);
+  __Pyx_XDECREF(__pyx_v_line);
+  __Pyx_XDECREF(__pyx_v_parts);
+  __Pyx_XDECREF(__pyx_v_part);
+  __Pyx_XDECREF(__pyx_v_e);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":108
+ *         return None
+ * 
+ *     def get_mac_address(self):             # <<<<<<<<<<<<<<
+ *         """Get the MAC address of the active network interface."""
+ *         try:
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_9get_mac_address(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_8get_mac_address, "Get the MAC address of the active network interface.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_9get_mac_address = {"get_mac_address", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_9get_mac_address, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_8get_mac_address};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_9get_mac_address(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  CYTHON_UNUSED PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("get_mac_address (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 108, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 108, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_mac_address", 0) < (0)) __PYX_ERR(0, 108, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_mac_address", 1, 1, 1, i); __PYX_ERR(0, 108, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 108, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("get_mac_address", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 108, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_mac_address", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_8get_mac_address(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_mac_address(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_mac = NULL;
+  PyObject *__pyx_v_e = NULL;
+  long __pyx_7genexpr__pyx_v_elements;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  PyObject *__pyx_t_4 = NULL;
+  long __pyx_t_5;
+  PyObject *__pyx_t_6 = NULL;
+  PyObject *__pyx_t_7 = NULL;
+  PyObject *__pyx_t_8 = NULL;
+  PyObject *__pyx_t_9 = NULL;
+  PyObject *__pyx_t_10 = NULL;
+  PyObject *__pyx_t_11 = NULL;
+  size_t __pyx_t_12;
+  int __pyx_t_13;
+  int __pyx_t_14;
+  char const *__pyx_t_15;
+  PyObject *__pyx_t_16 = NULL;
+  PyObject *__pyx_t_17 = NULL;
+  PyObject *__pyx_t_18 = NULL;
+  PyObject *__pyx_t_19 = NULL;
+  PyObject *__pyx_t_20 = NULL;
+  PyObject *__pyx_t_21 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("get_mac_address", 0);
+
+  /* "core/server_client.py":110
+ *     def get_mac_address(self):
+ *         """Get the MAC address of the active network interface."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+*/
+  {
+    __Pyx_PyThreadState_declare
+    __Pyx_PyThreadState_assign
+    __Pyx_ExceptionSave(&__pyx_t_1, &__pyx_t_2, &__pyx_t_3);
+    __Pyx_XGOTREF(__pyx_t_1);
+    __Pyx_XGOTREF(__pyx_t_2);
+    __Pyx_XGOTREF(__pyx_t_3);
+    /*try:*/ {
+
+      /* "core/server_client.py":112
+ *         try:
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)             # <<<<<<<<<<<<<<
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac
+*/
+      { /* enter inner scope */
+        __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 112, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+
+        /* "core/server_client.py":113
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+ *                           for elements in range(0, 48, 8)][::-1])             # <<<<<<<<<<<<<<
+ *             return mac
+ *         except Exception as e:
+*/
+        for (__pyx_t_5 = 0; __pyx_t_5 < 48; __pyx_t_5+=8) {
+          __pyx_7genexpr__pyx_v_elements = __pyx_t_5;
+
+          /* "core/server_client.py":112
+ *         try:
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)             # <<<<<<<<<<<<<<
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac
+*/
+          __pyx_t_7 = __pyx_mstate_global->__pyx_kp_u_02X;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_9 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_uuid); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_getnode); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_11);
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __pyx_t_12 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_11))) {
+            __pyx_t_9 = PyMethod_GET_SELF(__pyx_t_11);
+            assert(__pyx_t_9);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_11);
+            __Pyx_INCREF(__pyx_t_9);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_11, __pyx__function);
+            __pyx_t_12 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_9, NULL};
+            __pyx_t_8 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_11, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+            __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+            if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 112, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_8);
+          }
+          __pyx_t_11 = __Pyx_PyLong_From_long(__pyx_7genexpr__pyx_v_elements); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_11);
+          __pyx_t_9 = PyNumber_Rshift(__pyx_t_8, __pyx_t_11); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_9);
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __pyx_t_11 = __Pyx_PyLong_AndObjC(__pyx_t_9, __pyx_mstate_global->__pyx_int_255, 0xff, 0, 0); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_11);
+          __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_t_11};
+            __pyx_t_6 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_format, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+            if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 112, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_6);
+          }
+          if (unlikely(__Pyx_ListComp_Append(__pyx_t_4, (PyObject*)__pyx_t_6))) __PYX_ERR(0, 112, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        }
+      } /* exit inner scope */
+
+      /* "core/server_client.py":113
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+ *                           for elements in range(0, 48, 8)][::-1])             # <<<<<<<<<<<<<<
+ *             return mac
+ *         except Exception as e:
+*/
+      __pyx_t_6 = __Pyx_PyObject_GetItem(__pyx_t_4, __pyx_mstate_global->__pyx_slice[0]); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 113, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_6);
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+      /* "core/server_client.py":112
+ *         try:
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)             # <<<<<<<<<<<<<<
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac
+*/
+      __pyx_t_4 = PyUnicode_Join(__pyx_mstate_global->__pyx_kp_u__3, __pyx_t_6); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 112, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_4);
+      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __pyx_v_mac = ((PyObject*)__pyx_t_4);
+      __pyx_t_4 = 0;
+
+      /* "core/server_client.py":114
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error getting MAC address: {e}")
+*/
+      __Pyx_XDECREF(__pyx_r);
+      __Pyx_INCREF(__pyx_v_mac);
+      __pyx_r = __pyx_v_mac;
+      goto __pyx_L7_try_return;
+
+      /* "core/server_client.py":110
+ *     def get_mac_address(self):
+ *         """Get the MAC address of the active network interface."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+*/
+    }
+    __pyx_L3_error:;
+    __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+    __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+    __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+    __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+    __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+
+    /* "core/server_client.py":115
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting MAC address: {e}")
+ *         return None
+*/
+    __pyx_t_13 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
+    if (__pyx_t_13) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_mac_address", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_6, &__pyx_t_11) < 0) __PYX_ERR(0, 115, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_4);
+      __Pyx_XGOTREF(__pyx_t_6);
+      __Pyx_XGOTREF(__pyx_t_11);
+      __Pyx_INCREF(__pyx_t_6);
+      __pyx_v_e = __pyx_t_6;
+      /*try:*/ {
+
+        /* "core/server_client.py":116
+ *             return mac
+ *         except Exception as e:
+ *             print(f"Error getting MAC address: {e}")             # <<<<<<<<<<<<<<
+ *         return None
+ * 
+*/
+        __pyx_t_9 = NULL;
+        __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 116, __pyx_L16_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __pyx_t_10 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_getting_MAC_address, __pyx_t_8); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 116, __pyx_L16_error)
+        __Pyx_GOTREF(__pyx_t_10);
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __pyx_t_12 = 1;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_9, __pyx_t_10};
+          __pyx_t_7 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 116, __pyx_L16_error)
+          __Pyx_GOTREF(__pyx_t_7);
+        }
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+      }
+
+      /* "core/server_client.py":115
+ *                           for elements in range(0, 48, 8)][::-1])
+ *             return mac
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting MAC address: {e}")
+ *         return None
+*/
+      /*finally:*/ {
+        /*normal exit:*/{
+          __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          goto __pyx_L17;
+        }
+        __pyx_L16_error:;
+        /*exception exit:*/{
+          __Pyx_PyThreadState_declare
+          __Pyx_PyThreadState_assign
+          __pyx_t_16 = 0; __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0;
+          __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+           __Pyx_ExceptionSwap(&__pyx_t_19, &__pyx_t_20, &__pyx_t_21);
+          if ( unlikely(__Pyx_GetException(&__pyx_t_16, &__pyx_t_17, &__pyx_t_18) < 0)) __Pyx_ErrFetch(&__pyx_t_16, &__pyx_t_17, &__pyx_t_18);
+          __Pyx_XGOTREF(__pyx_t_16);
+          __Pyx_XGOTREF(__pyx_t_17);
+          __Pyx_XGOTREF(__pyx_t_18);
+          __Pyx_XGOTREF(__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_20);
+          __Pyx_XGOTREF(__pyx_t_21);
+          __pyx_t_13 = __pyx_lineno; __pyx_t_14 = __pyx_clineno; __pyx_t_15 = __pyx_filename;
+          {
+            __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          }
+          __Pyx_XGIVEREF(__pyx_t_19);
+          __Pyx_XGIVEREF(__pyx_t_20);
+          __Pyx_XGIVEREF(__pyx_t_21);
+          __Pyx_ExceptionReset(__pyx_t_19, __pyx_t_20, __pyx_t_21);
+          __Pyx_XGIVEREF(__pyx_t_16);
+          __Pyx_XGIVEREF(__pyx_t_17);
+          __Pyx_XGIVEREF(__pyx_t_18);
+          __Pyx_ErrRestore(__pyx_t_16, __pyx_t_17, __pyx_t_18);
+          __pyx_t_16 = 0; __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0;
+          __pyx_lineno = __pyx_t_13; __pyx_clineno = __pyx_t_14; __pyx_filename = __pyx_t_15;
+          goto __pyx_L5_except_error;
+        }
+        __pyx_L17:;
+      }
+      __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+      __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+    goto __pyx_L5_except_error;
+
+    /* "core/server_client.py":110
+ *     def get_mac_address(self):
+ *         """Get the MAC address of the active network interface."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+*/
+    __pyx_L5_except_error:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L1_error;
+    __pyx_L7_try_return:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L0;
+    __pyx_L4_exception_handled:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+  }
+
+  /* "core/server_client.py":117
+ *         except Exception as e:
+ *             print(f"Error getting MAC address: {e}")
+ *         return None             # <<<<<<<<<<<<<<
+ * 
+ *     def generate_device_fingerprint(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __pyx_r = Py_None; __Pyx_INCREF(Py_None);
+  goto __pyx_L0;
+
+  /* "core/server_client.py":108
+ *         return None
+ * 
+ *     def get_mac_address(self):             # <<<<<<<<<<<<<<
+ *         """Get the MAC address of the active network interface."""
+ *         try:
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_4);
+  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
+  __Pyx_XDECREF(__pyx_t_8);
+  __Pyx_XDECREF(__pyx_t_9);
+  __Pyx_XDECREF(__pyx_t_10);
+  __Pyx_XDECREF(__pyx_t_11);
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_mac_address", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_mac);
+  __Pyx_XDECREF(__pyx_v_e);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":119
+ *         return None
+ * 
+ *     def generate_device_fingerprint(self):             # <<<<<<<<<<<<<<
+ *         """Generate a unique device fingerprint."""
+ *         try:
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_11generate_device_fingerprint(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_10generate_device_fingerprint, "Generate a unique device fingerprint.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_11generate_device_fingerprint = {"generate_device_fingerprint", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_11generate_device_fingerprint, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_10generate_device_fingerprint};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_11generate_device_fingerprint(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("generate_device_fingerprint (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 119, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 119, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "generate_device_fingerprint", 0) < (0)) __PYX_ERR(0, 119, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("generate_device_fingerprint", 1, 1, 1, i); __PYX_ERR(0, 119, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 119, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("generate_device_fingerprint", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 119, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.generate_device_fingerprint", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_10generate_device_fingerprint(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10generate_device_fingerprint(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_fingerprint_data = NULL;
+  PyObject *__pyx_v_mac = NULL;
+  PyObject *__pyx_v_fingerprint_string = NULL;
+  PyObject *__pyx_v_e = NULL;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  PyObject *__pyx_t_4 = NULL;
+  PyObject *__pyx_t_5 = NULL;
+  size_t __pyx_t_6;
+  int __pyx_t_7;
+  int __pyx_t_8;
+  PyObject *__pyx_t_9 = NULL;
+  PyObject *__pyx_t_10 = NULL;
+  PyObject *__pyx_t_11 = NULL;
+  PyObject *__pyx_t_12 = NULL;
+  int __pyx_t_13;
+  PyObject *__pyx_t_14 = NULL;
+  int __pyx_t_15;
+  char const *__pyx_t_16;
+  PyObject *__pyx_t_17 = NULL;
+  PyObject *__pyx_t_18 = NULL;
+  PyObject *__pyx_t_19 = NULL;
+  PyObject *__pyx_t_20 = NULL;
+  PyObject *__pyx_t_21 = NULL;
+  PyObject *__pyx_t_22 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("generate_device_fingerprint", 0);
+
+  /* "core/server_client.py":121
+ *     def generate_device_fingerprint(self):
+ *         """Generate a unique device fingerprint."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             fingerprint_data = []
+ * 
+*/
+  {
+    __Pyx_PyThreadState_declare
+    __Pyx_PyThreadState_assign
+    __Pyx_ExceptionSave(&__pyx_t_1, &__pyx_t_2, &__pyx_t_3);
+    __Pyx_XGOTREF(__pyx_t_1);
+    __Pyx_XGOTREF(__pyx_t_2);
+    __Pyx_XGOTREF(__pyx_t_3);
+    /*try:*/ {
+
+      /* "core/server_client.py":122
+ *         """Generate a unique device fingerprint."""
+ *         try:
+ *             fingerprint_data = []             # <<<<<<<<<<<<<<
+ * 
+ *             # Add MAC address
+*/
+      __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 122, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_4);
+      __pyx_v_fingerprint_data = ((PyObject*)__pyx_t_4);
+      __pyx_t_4 = 0;
+
+      /* "core/server_client.py":125
+ * 
+ *             # Add MAC address
+ *             mac = self.get_mac_address()             # <<<<<<<<<<<<<<
+ *             if mac:
+ *                 fingerprint_data.append(mac)
+*/
+      __pyx_t_5 = __pyx_v_self;
+      __Pyx_INCREF(__pyx_t_5);
+      __pyx_t_6 = 0;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_mac_address, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 125, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_v_mac = __pyx_t_4;
+      __pyx_t_4 = 0;
+
+      /* "core/server_client.py":126
+ *             # Add MAC address
+ *             mac = self.get_mac_address()
+ *             if mac:             # <<<<<<<<<<<<<<
+ *                 fingerprint_data.append(mac)
+ * 
+*/
+      __pyx_t_7 = __Pyx_PyObject_IsTrue(__pyx_v_mac); if (unlikely((__pyx_t_7 < 0))) __PYX_ERR(0, 126, __pyx_L3_error)
+      if (__pyx_t_7) {
+
+        /* "core/server_client.py":127
+ *             mac = self.get_mac_address()
+ *             if mac:
+ *                 fingerprint_data.append(mac)             # <<<<<<<<<<<<<<
+ * 
+ *             # Add hostname
+*/
+        __pyx_t_8 = __Pyx_PyList_Append(__pyx_v_fingerprint_data, __pyx_v_mac); if (unlikely(__pyx_t_8 == ((int)-1))) __PYX_ERR(0, 127, __pyx_L3_error)
+
+        /* "core/server_client.py":126
+ *             # Add MAC address
+ *             mac = self.get_mac_address()
+ *             if mac:             # <<<<<<<<<<<<<<
+ *                 fingerprint_data.append(mac)
+ * 
+*/
+      }
+
+      /* "core/server_client.py":130
+ * 
+ *             # Add hostname
+ *             fingerprint_data.append(socket.gethostname())             # <<<<<<<<<<<<<<
+ * 
+ *             # Add platform info
+*/
+      __pyx_t_5 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_socket); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 130, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_gethostname); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 130, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_10);
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_10))) {
+        __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_10);
+        assert(__pyx_t_5);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_10);
+        __Pyx_INCREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_10, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_10, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 130, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_8 = __Pyx_PyList_Append(__pyx_v_fingerprint_data, __pyx_t_4); if (unlikely(__pyx_t_8 == ((int)-1))) __PYX_ERR(0, 130, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+      /* "core/server_client.py":133
+ * 
+ *             # Add platform info
+ *             fingerprint_data.append(platform.system())             # <<<<<<<<<<<<<<
+ *             fingerprint_data.append(platform.machine())
+ * 
+*/
+      __pyx_t_10 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 133, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_5);
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_system); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 133, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_9))) {
+        __pyx_t_10 = PyMethod_GET_SELF(__pyx_t_9);
+        assert(__pyx_t_10);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_9);
+        __Pyx_INCREF(__pyx_t_10);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_9, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_10, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_9, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 133, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_8 = __Pyx_PyList_Append(__pyx_v_fingerprint_data, __pyx_t_4); if (unlikely(__pyx_t_8 == ((int)-1))) __PYX_ERR(0, 133, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+      /* "core/server_client.py":134
+ *             # Add platform info
+ *             fingerprint_data.append(platform.system())
+ *             fingerprint_data.append(platform.machine())             # <<<<<<<<<<<<<<
+ * 
+ *             # Add processor info
+*/
+      __pyx_t_9 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 134, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_10);
+      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_machine); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 134, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_5);
+      __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_5))) {
+        __pyx_t_9 = PyMethod_GET_SELF(__pyx_t_5);
+        assert(__pyx_t_9);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_5);
+        __Pyx_INCREF(__pyx_t_9);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_5, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_9, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_5, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 134, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_8 = __Pyx_PyList_Append(__pyx_v_fingerprint_data, __pyx_t_4); if (unlikely(__pyx_t_8 == ((int)-1))) __PYX_ERR(0, 134, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+      /* "core/server_client.py":137
+ * 
+ *             # Add processor info
+ *             fingerprint_data.append(platform.processor())             # <<<<<<<<<<<<<<
+ * 
+ *             # Create hash
+*/
+      __pyx_t_5 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 137, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_processor); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 137, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_10);
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_10))) {
+        __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_10);
+        assert(__pyx_t_5);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_10);
+        __Pyx_INCREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_10, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_10, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 137, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_8 = __Pyx_PyList_Append(__pyx_v_fingerprint_data, __pyx_t_4); if (unlikely(__pyx_t_8 == ((int)-1))) __PYX_ERR(0, 137, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+      /* "core/server_client.py":140
+ * 
+ *             # Create hash
+ *             fingerprint_string = '|'.join(fingerprint_data)             # <<<<<<<<<<<<<<
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]
+ *         except Exception as e:
+*/
+      __pyx_t_4 = PyUnicode_Join(__pyx_mstate_global->__pyx_kp_u__4, __pyx_v_fingerprint_data); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 140, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_4);
+      __pyx_v_fingerprint_string = ((PyObject*)__pyx_t_4);
+      __pyx_t_4 = 0;
+
+      /* "core/server_client.py":141
+ *             # Create hash
+ *             fingerprint_string = '|'.join(fingerprint_data)
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error generating device fingerprint: {e}")
+*/
+      __Pyx_XDECREF(__pyx_r);
+      __pyx_t_9 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_hashlib); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 141, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_11);
+      __pyx_t_12 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_sha256); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 141, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_12);
+      __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+      if (unlikely(__pyx_v_fingerprint_string == Py_None)) {
+        PyErr_Format(PyExc_AttributeError, "'NoneType' object has no attribute '%.30s'", "encode");
+        __PYX_ERR(0, 141, __pyx_L3_error)
+      }
+      __pyx_t_11 = PyUnicode_AsEncodedString(__pyx_v_fingerprint_string, NULL, NULL); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 141, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_11);
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_12))) {
+        __pyx_t_9 = PyMethod_GET_SELF(__pyx_t_12);
+        assert(__pyx_t_9);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_12);
+        __Pyx_INCREF(__pyx_t_9);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_12, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_9, __pyx_t_11};
+        __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_12, __pyx_callargs+__pyx_t_6, (2-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+        if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 141, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+      }
+      __pyx_t_10 = __pyx_t_5;
+      __Pyx_INCREF(__pyx_t_10);
+      __pyx_t_6 = 0;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_10, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_hexdigest, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 141, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_t_5 = __Pyx_PyObject_GetSlice(__pyx_t_4, 0, 32, NULL, NULL, &__pyx_mstate_global->__pyx_slice[1], 0, 1, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 141, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_5);
+      __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+      __pyx_r = __pyx_t_5;
+      __pyx_t_5 = 0;
+      goto __pyx_L7_try_return;
+
+      /* "core/server_client.py":121
+ *     def generate_device_fingerprint(self):
+ *         """Generate a unique device fingerprint."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             fingerprint_data = []
+ * 
+*/
+    }
+    __pyx_L3_error:;
+    __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+    __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+    __Pyx_XDECREF(__pyx_t_12); __pyx_t_12 = 0;
+    __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+    __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+    __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+
+    /* "core/server_client.py":142
+ *             fingerprint_string = '|'.join(fingerprint_data)
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error generating device fingerprint: {e}")
+ *         return None
+*/
+    __pyx_t_13 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
+    if (__pyx_t_13) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.generate_device_fingerprint", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_5, &__pyx_t_4, &__pyx_t_10) < 0) __PYX_ERR(0, 142, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_5);
+      __Pyx_XGOTREF(__pyx_t_4);
+      __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_INCREF(__pyx_t_4);
+      __pyx_v_e = __pyx_t_4;
+      /*try:*/ {
+
+        /* "core/server_client.py":143
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]
+ *         except Exception as e:
+ *             print(f"Error generating device fingerprint: {e}")             # <<<<<<<<<<<<<<
+ *         return None
+ * 
+*/
+        __pyx_t_11 = NULL;
+        __pyx_t_9 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 143, __pyx_L15_error)
+        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_14 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_generating_device_fingerpr, __pyx_t_9); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 143, __pyx_L15_error)
+        __Pyx_GOTREF(__pyx_t_14);
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __pyx_t_6 = 1;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_11, __pyx_t_14};
+          __pyx_t_12 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_6, (2-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
+          if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 143, __pyx_L15_error)
+          __Pyx_GOTREF(__pyx_t_12);
+        }
+        __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
+      }
+
+      /* "core/server_client.py":142
+ *             fingerprint_string = '|'.join(fingerprint_data)
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error generating device fingerprint: {e}")
+ *         return None
+*/
+      /*finally:*/ {
+        /*normal exit:*/{
+          __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          goto __pyx_L16;
+        }
+        __pyx_L15_error:;
+        /*exception exit:*/{
+          __Pyx_PyThreadState_declare
+          __Pyx_PyThreadState_assign
+          __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0;
+          __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_XDECREF(__pyx_t_12); __pyx_t_12 = 0;
+          __Pyx_XDECREF(__pyx_t_14); __pyx_t_14 = 0;
+          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+           __Pyx_ExceptionSwap(&__pyx_t_20, &__pyx_t_21, &__pyx_t_22);
+          if ( unlikely(__Pyx_GetException(&__pyx_t_17, &__pyx_t_18, &__pyx_t_19) < 0)) __Pyx_ErrFetch(&__pyx_t_17, &__pyx_t_18, &__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_17);
+          __Pyx_XGOTREF(__pyx_t_18);
+          __Pyx_XGOTREF(__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_20);
+          __Pyx_XGOTREF(__pyx_t_21);
+          __Pyx_XGOTREF(__pyx_t_22);
+          __pyx_t_13 = __pyx_lineno; __pyx_t_15 = __pyx_clineno; __pyx_t_16 = __pyx_filename;
+          {
+            __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          }
+          __Pyx_XGIVEREF(__pyx_t_20);
+          __Pyx_XGIVEREF(__pyx_t_21);
+          __Pyx_XGIVEREF(__pyx_t_22);
+          __Pyx_ExceptionReset(__pyx_t_20, __pyx_t_21, __pyx_t_22);
+          __Pyx_XGIVEREF(__pyx_t_17);
+          __Pyx_XGIVEREF(__pyx_t_18);
+          __Pyx_XGIVEREF(__pyx_t_19);
+          __Pyx_ErrRestore(__pyx_t_17, __pyx_t_18, __pyx_t_19);
+          __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0;
+          __pyx_lineno = __pyx_t_13; __pyx_clineno = __pyx_t_15; __pyx_filename = __pyx_t_16;
+          goto __pyx_L5_except_error;
+        }
+        __pyx_L16:;
+      }
+      __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+      __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+      __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+    goto __pyx_L5_except_error;
+
+    /* "core/server_client.py":121
+ *     def generate_device_fingerprint(self):
+ *         """Generate a unique device fingerprint."""
+ *         try:             # <<<<<<<<<<<<<<
+ *             fingerprint_data = []
+ * 
+*/
+    __pyx_L5_except_error:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L1_error;
+    __pyx_L7_try_return:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+    goto __pyx_L0;
+    __pyx_L4_exception_handled:;
+    __Pyx_XGIVEREF(__pyx_t_1);
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_ExceptionReset(__pyx_t_1, __pyx_t_2, __pyx_t_3);
+  }
+
+  /* "core/server_client.py":144
+ *         except Exception as e:
+ *             print(f"Error generating device fingerprint: {e}")
+ *         return None             # <<<<<<<<<<<<<<
+ * 
+ *     def get_wifi_info_windows(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __pyx_r = Py_None; __Pyx_INCREF(Py_None);
+  goto __pyx_L0;
+
+  /* "core/server_client.py":119
+ *         return None
+ * 
+ *     def generate_device_fingerprint(self):             # <<<<<<<<<<<<<<
+ *         """Generate a unique device fingerprint."""
+ *         try:
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_4);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_XDECREF(__pyx_t_9);
+  __Pyx_XDECREF(__pyx_t_10);
+  __Pyx_XDECREF(__pyx_t_11);
+  __Pyx_XDECREF(__pyx_t_12);
+  __Pyx_XDECREF(__pyx_t_14);
+  __Pyx_AddTraceback("core.server_client.ServerClient.generate_device_fingerprint", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_fingerprint_data);
+  __Pyx_XDECREF(__pyx_v_mac);
+  __Pyx_XDECREF(__pyx_v_fingerprint_string);
+  __Pyx_XDECREF(__pyx_v_e);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":146
+ *         return None
+ * 
+ *     def get_wifi_info_windows(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on Windows using netsh."""
+ *         wifi_info = {
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_13get_wifi_info_windows(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_12get_wifi_info_windows, "Get WiFi information on Windows using netsh.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_13get_wifi_info_windows = {"get_wifi_info_windows", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_13get_wifi_info_windows, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_12get_wifi_info_windows};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_13get_wifi_info_windows(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  CYTHON_UNUSED PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("get_wifi_info_windows (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 146, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 146, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_wifi_info_windows", 0) < (0)) __PYX_ERR(0, 146, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_wifi_info_windows", 1, 1, 1, i); __PYX_ERR(0, 146, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 146, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("get_wifi_info_windows", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 146, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_windows", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_12get_wifi_info_windows(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_12get_wifi_info_windows(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_wifi_info = NULL;
+  PyObject *__pyx_v_result = NULL;
+  PyObject *__pyx_v_output = NULL;
+  PyObject *__pyx_v_ssid_match = NULL;
+  PyObject *__pyx_v_bssid_match = NULL;
+  PyObject *__pyx_v_signal_match = NULL;
+  PyObject *__pyx_v_signal_percent = NULL;
+  PyObject *__pyx_v_name_match = NULL;
+  PyObject *__pyx_v_channel_match = NULL;
+  PyObject *__pyx_v_channel = NULL;
+  PyObject *__pyx_v_radio_match = NULL;
+  PyObject *__pyx_v_radio_type = NULL;
+  PyObject *__pyx_v_e = NULL;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  PyObject *__pyx_t_4 = NULL;
+  PyObject *__pyx_t_5 = NULL;
+  PyObject *__pyx_t_6 = NULL;
+  PyObject *__pyx_t_7 = NULL;
+  PyObject *__pyx_t_8 = NULL;
+  PyObject *__pyx_t_9 = NULL;
+  int __pyx_t_10;
+  PyObject *__pyx_t_11 = NULL;
+  size_t __pyx_t_12;
+  double __pyx_t_13;
+  int __pyx_t_14;
+  int __pyx_t_15;
+  int __pyx_t_16;
+  char const *__pyx_t_17;
+  PyObject *__pyx_t_18 = NULL;
+  PyObject *__pyx_t_19 = NULL;
+  PyObject *__pyx_t_20 = NULL;
+  PyObject *__pyx_t_21 = NULL;
+  PyObject *__pyx_t_22 = NULL;
+  PyObject *__pyx_t_23 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("get_wifi_info_windows", 0);
+
+  /* "core/server_client.py":149
+ *         """Get WiFi information on Windows using netsh."""
+ *         wifi_info = {
+ *             'ssid': None,             # <<<<<<<<<<<<<<
+ *             'bssid': None,
+ *             'signal_dbm': None,
+*/
+  __pyx_t_1 = __Pyx_PyDict_NewPresized(7); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 149, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_1);
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_ssid, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":150
+ *         wifi_info = {
+ *             'ssid': None,
+ *             'bssid': None,             # <<<<<<<<<<<<<<
+ *             'signal_dbm': None,
+ *             'interface': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_bssid, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":151
+ *             'ssid': None,
+ *             'bssid': None,
+ *             'signal_dbm': None,             # <<<<<<<<<<<<<<
+ *             'interface': None,
+ *             'band': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_signal_dbm, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":152
+ *             'bssid': None,
+ *             'signal_dbm': None,
+ *             'interface': None,             # <<<<<<<<<<<<<<
+ *             'band': None,
+ *             'channel': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_interface, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":153
+ *             'signal_dbm': None,
+ *             'interface': None,
+ *             'band': None,             # <<<<<<<<<<<<<<
+ *             'channel': None,
+ *             'frequency': None
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_band, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":154
+ *             'interface': None,
+ *             'band': None,
+ *             'channel': None,             # <<<<<<<<<<<<<<
+ *             'frequency': None
+ *         }
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_channel, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+
+  /* "core/server_client.py":155
+ *             'band': None,
+ *             'channel': None,
+ *             'frequency': None             # <<<<<<<<<<<<<<
+ *         }
+ * 
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_frequency, Py_None) < (0)) __PYX_ERR(0, 149, __pyx_L1_error)
+  __pyx_v_wifi_info = ((PyObject*)__pyx_t_1);
+  __pyx_t_1 = 0;
+
+  /* "core/server_client.py":158
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get WiFi interface info
+ *             result = subprocess.run(
+*/
+  {
+    __Pyx_PyThreadState_declare
+    __Pyx_PyThreadState_assign
+    __Pyx_ExceptionSave(&__pyx_t_2, &__pyx_t_3, &__pyx_t_4);
+    __Pyx_XGOTREF(__pyx_t_2);
+    __Pyx_XGOTREF(__pyx_t_3);
+    __Pyx_XGOTREF(__pyx_t_4);
+    /*try:*/ {
+
+      /* "core/server_client.py":160
+ *         try:
+ *             # Get WiFi interface info
+ *             result = subprocess.run(             # <<<<<<<<<<<<<<
+ *                 ['netsh', 'wlan', 'show', 'interfaces'],
+ *                 capture_output=True,
+*/
+      __pyx_t_5 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 160, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_6);
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_run); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 160, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
+      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+
+      /* "core/server_client.py":161
+ *             # Get WiFi interface info
+ *             result = subprocess.run(
+ *                 ['netsh', 'wlan', 'show', 'interfaces'],             # <<<<<<<<<<<<<<
+ *                 capture_output=True,
+ *                 text=True,
+*/
+      __pyx_t_6 = PyList_New(4); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 161, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_6);
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_netsh);
+      __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_netsh);
+      if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 0, __pyx_mstate_global->__pyx_n_u_netsh) != (0)) __PYX_ERR(0, 161, __pyx_L3_error);
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_wlan);
+      __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_wlan);
+      if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 1, __pyx_mstate_global->__pyx_n_u_wlan) != (0)) __PYX_ERR(0, 161, __pyx_L3_error);
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_show);
+      __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_show);
+      if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 2, __pyx_mstate_global->__pyx_n_u_show) != (0)) __PYX_ERR(0, 161, __pyx_L3_error);
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_interfaces);
+      __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_interfaces);
+      if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 3, __pyx_mstate_global->__pyx_n_u_interfaces) != (0)) __PYX_ERR(0, 161, __pyx_L3_error);
+
+      /* "core/server_client.py":165
+ *                 text=True,
+ *                 timeout=10,
+ *                 creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0             # <<<<<<<<<<<<<<
+ *             )
+ * 
+*/
+      __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 165, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_10 = __Pyx_HasAttr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_CREATE_NO_WINDOW); if (unlikely(__pyx_t_10 == ((int)-1))) __PYX_ERR(0, 165, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      if (__pyx_t_10) {
+        __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 165, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_CREATE_NO_WINDOW); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 165, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __pyx_t_8 = __pyx_t_11;
+        __pyx_t_11 = 0;
+      } else {
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_int_0);
+        __pyx_t_8 = __pyx_mstate_global->__pyx_int_0;
+      }
+      __pyx_t_12 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_7))) {
+        __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_7);
+        assert(__pyx_t_5);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+        __Pyx_INCREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+        __pyx_t_12 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 4 : 0)] = {__pyx_t_5, __pyx_t_6};
+        __pyx_t_11 = __Pyx_MakeVectorcallBuilderKwds(4); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 160, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_capture_output, Py_True, __pyx_t_11, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 160, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_text, Py_True, __pyx_t_11, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 160, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10, __pyx_t_11, __pyx_callargs+2, 2) < (0)) __PYX_ERR(0, 160, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_creationflags, __pyx_t_8, __pyx_t_11, __pyx_callargs+2, 3) < (0)) __PYX_ERR(0, 160, __pyx_L3_error)
+        __pyx_t_1 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_11);
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+        if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 160, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+      }
+      __pyx_v_result = __pyx_t_1;
+      __pyx_t_1 = 0;
+
+      /* "core/server_client.py":168
+ *             )
+ * 
+ *             if result.returncode == 0:             # <<<<<<<<<<<<<<
+ *                 output = result.stdout
+ * 
+*/
+      __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_returncode); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 168, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_1);
+      __pyx_t_10 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_1, __pyx_mstate_global->__pyx_int_0, 0, 0)); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 168, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+      if (__pyx_t_10) {
+
+        /* "core/server_client.py":169
+ * 
+ *             if result.returncode == 0:
+ *                 output = result.stdout             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse SSID
+*/
+        __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 169, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+        __pyx_v_output = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":172
+ * 
+ *                 # Parse SSID
+ *                 ssid_match = re.search(r'^\s*SSID\s*:\s*(.+)$', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if ssid_match:
+ *                     wifi_info['ssid'] = ssid_match.group(1).strip()
+*/
+        __pyx_t_7 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 172, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 172, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 172, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_8))) {
+          __pyx_t_7 = PyMethod_GET_SELF(__pyx_t_8);
+          assert(__pyx_t_7);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_8);
+          __Pyx_INCREF(__pyx_t_7);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_8, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_7, __pyx_mstate_global->__pyx_kp_u_s_SSID_s_s, __pyx_v_output, __pyx_t_6};
+          __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_8, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+          if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 172, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+        }
+        __pyx_v_ssid_match = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":173
+ *                 # Parse SSID
+ *                 ssid_match = re.search(r'^\s*SSID\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if ssid_match:             # <<<<<<<<<<<<<<
+ *                     wifi_info['ssid'] = ssid_match.group(1).strip()
+ * 
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_ssid_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 173, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":174
+ *                 ssid_match = re.search(r'^\s*SSID\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if ssid_match:
+ *                     wifi_info['ssid'] = ssid_match.group(1).strip()             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse BSSID (Windows shows "AP BSSID" with colons: 2c:c1:f4:da:71:29)
+*/
+          __pyx_t_7 = __pyx_v_ssid_match;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_6 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 174, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_6);
+          }
+          __pyx_t_8 = __pyx_t_6;
+          __Pyx_INCREF(__pyx_t_8);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_8, NULL};
+            __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+            __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 174, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_ssid, __pyx_t_1) < 0))) __PYX_ERR(0, 174, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+          /* "core/server_client.py":173
+ *                 # Parse SSID
+ *                 ssid_match = re.search(r'^\s*SSID\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if ssid_match:             # <<<<<<<<<<<<<<
+ *                     wifi_info['ssid'] = ssid_match.group(1).strip()
+ * 
+*/
+        }
+
+        /* "core/server_client.py":177
+ * 
+ *                 # Parse BSSID (Windows shows "AP BSSID" with colons: 2c:c1:f4:da:71:29)
+ *                 bssid_match = re.search(r'^\s*(?:AP\s+)?BSSID\s*:\s*([0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2})', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if bssid_match:
+ *                     # Convert hyphens to colons and uppercase
+*/
+        __pyx_t_6 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 177, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 177, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 177, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 177, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_7))) {
+          __pyx_t_6 = PyMethod_GET_SELF(__pyx_t_7);
+          assert(__pyx_t_6);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+          __Pyx_INCREF(__pyx_t_6);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_6, __pyx_mstate_global->__pyx_kp_u_s_AP_s_BSSID_s_s_0_9a_fA_F_2_0, __pyx_v_output, __pyx_t_11};
+          __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 177, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+        }
+        __pyx_v_bssid_match = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":178
+ *                 # Parse BSSID (Windows shows "AP BSSID" with colons: 2c:c1:f4:da:71:29)
+ *                 bssid_match = re.search(r'^\s*(?:AP\s+)?BSSID\s*:\s*([0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2})', output, re.MULTILINE)
+ *                 if bssid_match:             # <<<<<<<<<<<<<<
+ *                     # Convert hyphens to colons and uppercase
+ *                     wifi_info['bssid'] = bssid_match.group(1).strip().upper().replace('-', ':')
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_bssid_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 178, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":180
+ *                 if bssid_match:
+ *                     # Convert hyphens to colons and uppercase
+ *                     wifi_info['bssid'] = bssid_match.group(1).strip().upper().replace('-', ':')             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse Signal (percentage)
+*/
+          __pyx_t_5 = __pyx_v_bssid_match;
+          __Pyx_INCREF(__pyx_t_5);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_5, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_8 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+            if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 180, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_8);
+          }
+          __pyx_t_6 = __pyx_t_8;
+          __Pyx_INCREF(__pyx_t_6);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_6, NULL};
+            __pyx_t_11 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+            __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 180, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_11);
+          }
+          __pyx_t_7 = __pyx_t_11;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
+            __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_upper, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 180, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_replace); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 180, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_11);
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+          __pyx_t_1 = __Pyx_PyObject_Call(__pyx_t_11, __pyx_mstate_global->__pyx_tuple[3], NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 180, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_bssid, __pyx_t_1) < 0))) __PYX_ERR(0, 180, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+          /* "core/server_client.py":178
+ *                 # Parse BSSID (Windows shows "AP BSSID" with colons: 2c:c1:f4:da:71:29)
+ *                 bssid_match = re.search(r'^\s*(?:AP\s+)?BSSID\s*:\s*([0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2}[:\-][0-9a-fA-F]{2})', output, re.MULTILINE)
+ *                 if bssid_match:             # <<<<<<<<<<<<<<
+ *                     # Convert hyphens to colons and uppercase
+ *                     wifi_info['bssid'] = bssid_match.group(1).strip().upper().replace('-', ':')
+*/
+        }
+
+        /* "core/server_client.py":183
+ * 
+ *                 # Parse Signal (percentage)
+ *                 signal_match = re.search(r'^\s*Signal\s*:\s*(\d+)%', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if signal_match:
+ *                     signal_percent = int(signal_match.group(1))
+*/
+        __pyx_t_11 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 183, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 183, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 183, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 183, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_8))) {
+          __pyx_t_11 = PyMethod_GET_SELF(__pyx_t_8);
+          assert(__pyx_t_11);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_8);
+          __Pyx_INCREF(__pyx_t_11);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_8, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_11, __pyx_mstate_global->__pyx_kp_u_s_Signal_s_s_d, __pyx_v_output, __pyx_t_6};
+          __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_8, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+          if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 183, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+        }
+        __pyx_v_signal_match = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":184
+ *                 # Parse Signal (percentage)
+ *                 signal_match = re.search(r'^\s*Signal\s*:\s*(\d+)%', output, re.MULTILINE)
+ *                 if signal_match:             # <<<<<<<<<<<<<<
+ *                     signal_percent = int(signal_match.group(1))
+ *                     # Convert percentage to approximate dBm
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_signal_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 184, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":185
+ *                 signal_match = re.search(r'^\s*Signal\s*:\s*(\d+)%', output, re.MULTILINE)
+ *                 if signal_match:
+ *                     signal_percent = int(signal_match.group(1))             # <<<<<<<<<<<<<<
+ *                     # Convert percentage to approximate dBm
+ *                     # 100%  -30 dBm, 0%  -100 dBm
+*/
+          __pyx_t_8 = __pyx_v_signal_match;
+          __Pyx_INCREF(__pyx_t_8);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_8, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 185, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_t_8 = __Pyx_PyNumber_Int(__pyx_t_1); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 185, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_8);
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+          __pyx_v_signal_percent = ((PyObject*)__pyx_t_8);
+          __pyx_t_8 = 0;
+
+          /* "core/server_client.py":188
+ *                     # Convert percentage to approximate dBm
+ *                     # 100%  -30 dBm, 0%  -100 dBm
+ *                     wifi_info['signal_dbm'] = int(-100 + (signal_percent * 0.7))             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse Interface name
+*/
+          __pyx_t_8 = PyNumber_Multiply(__pyx_v_signal_percent, __pyx_mstate_global->__pyx_float_0_7); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 188, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_8);
+          __pyx_t_13 = __Pyx_PyFloat_AsDouble(__pyx_t_8); if (unlikely((__pyx_t_13 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 188, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __pyx_t_8 = PyLong_FromDouble((-100.0 + __pyx_t_13)); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 188, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_8);
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_signal_dbm, __pyx_t_8) < 0))) __PYX_ERR(0, 188, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+
+          /* "core/server_client.py":184
+ *                 # Parse Signal (percentage)
+ *                 signal_match = re.search(r'^\s*Signal\s*:\s*(\d+)%', output, re.MULTILINE)
+ *                 if signal_match:             # <<<<<<<<<<<<<<
+ *                     signal_percent = int(signal_match.group(1))
+ *                     # Convert percentage to approximate dBm
+*/
+        }
+
+        /* "core/server_client.py":191
+ * 
+ *                 # Parse Interface name
+ *                 name_match = re.search(r'^\s*Name\s*:\s*(.+)$', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if name_match:
+ *                     wifi_info['interface'] = name_match.group(1).strip()
+*/
+        __pyx_t_1 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 191, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 191, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 191, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 191, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_11))) {
+          __pyx_t_1 = PyMethod_GET_SELF(__pyx_t_11);
+          assert(__pyx_t_1);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_11);
+          __Pyx_INCREF(__pyx_t_1);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_11, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_1, __pyx_mstate_global->__pyx_kp_u_s_Name_s_s, __pyx_v_output, __pyx_t_7};
+          __pyx_t_8 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_11, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 191, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_8);
+        }
+        __pyx_v_name_match = __pyx_t_8;
+        __pyx_t_8 = 0;
+
+        /* "core/server_client.py":192
+ *                 # Parse Interface name
+ *                 name_match = re.search(r'^\s*Name\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if name_match:             # <<<<<<<<<<<<<<
+ *                     wifi_info['interface'] = name_match.group(1).strip()
+ * 
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_name_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 192, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":193
+ *                 name_match = re.search(r'^\s*Name\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if name_match:
+ *                     wifi_info['interface'] = name_match.group(1).strip()             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse Channel
+*/
+          __pyx_t_1 = __pyx_v_name_match;
+          __Pyx_INCREF(__pyx_t_1);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_1, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_7 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+            if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 193, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_7);
+          }
+          __pyx_t_11 = __pyx_t_7;
+          __Pyx_INCREF(__pyx_t_11);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_11, NULL};
+            __pyx_t_8 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+            __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+            if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 193, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_8);
+          }
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_interface, __pyx_t_8) < 0))) __PYX_ERR(0, 193, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+
+          /* "core/server_client.py":192
+ *                 # Parse Interface name
+ *                 name_match = re.search(r'^\s*Name\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if name_match:             # <<<<<<<<<<<<<<
+ *                     wifi_info['interface'] = name_match.group(1).strip()
+ * 
+*/
+        }
+
+        /* "core/server_client.py":196
+ * 
+ *                 # Parse Channel
+ *                 channel_match = re.search(r'^\s*Channel\s*:\s*(\d+)', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if channel_match:
+ *                     channel = int(channel_match.group(1))
+*/
+        __pyx_t_7 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 196, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 196, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 196, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 196, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_1))) {
+          __pyx_t_7 = PyMethod_GET_SELF(__pyx_t_1);
+          assert(__pyx_t_7);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_1);
+          __Pyx_INCREF(__pyx_t_7);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_1, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_7, __pyx_mstate_global->__pyx_kp_u_s_Channel_s_s_d, __pyx_v_output, __pyx_t_6};
+          __pyx_t_8 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_1, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+          if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 196, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_8);
+        }
+        __pyx_v_channel_match = __pyx_t_8;
+        __pyx_t_8 = 0;
+
+        /* "core/server_client.py":197
+ *                 # Parse Channel
+ *                 channel_match = re.search(r'^\s*Channel\s*:\s*(\d+)', output, re.MULTILINE)
+ *                 if channel_match:             # <<<<<<<<<<<<<<
+ *                     channel = int(channel_match.group(1))
+ *                     wifi_info['channel'] = channel
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_channel_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 197, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":198
+ *                 channel_match = re.search(r'^\s*Channel\s*:\s*(\d+)', output, re.MULTILINE)
+ *                 if channel_match:
+ *                     channel = int(channel_match.group(1))             # <<<<<<<<<<<<<<
+ *                     wifi_info['channel'] = channel
+ * 
+*/
+          __pyx_t_1 = __pyx_v_channel_match;
+          __Pyx_INCREF(__pyx_t_1);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_1, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_8 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+            if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 198, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_8);
+          }
+          __pyx_t_1 = __Pyx_PyNumber_Int(__pyx_t_8); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 198, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+          __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __pyx_v_channel = ((PyObject*)__pyx_t_1);
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":199
+ *                 if channel_match:
+ *                     channel = int(channel_match.group(1))
+ *                     wifi_info['channel'] = channel             # <<<<<<<<<<<<<<
+ * 
+ *                     # Determine band from channel
+*/
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_channel, __pyx_v_channel) < 0))) __PYX_ERR(0, 199, __pyx_L3_error)
+
+          /* "core/server_client.py":202
+ * 
+ *                     # Determine band from channel
+ *                     if channel <= 14:             # <<<<<<<<<<<<<<
+ *                         wifi_info['band'] = '2.4 GHz'
+ *                         # Calculate frequency for 2.4 GHz
+*/
+          __pyx_t_1 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_14, Py_LE); __Pyx_XGOTREF(__pyx_t_1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 202, __pyx_L3_error)
+          __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_t_1); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 202, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+          if (__pyx_t_10) {
+
+            /* "core/server_client.py":203
+ *                     # Determine band from channel
+ *                     if channel <= 14:
+ *                         wifi_info['band'] = '2.4 GHz'             # <<<<<<<<<<<<<<
+ *                         # Calculate frequency for 2.4 GHz
+ *                         if channel == 14:
+*/
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_2_4_GHz) < 0))) __PYX_ERR(0, 203, __pyx_L3_error)
+
+            /* "core/server_client.py":205
+ *                         wifi_info['band'] = '2.4 GHz'
+ *                         # Calculate frequency for 2.4 GHz
+ *                         if channel == 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 2484
+ *                         else:
+*/
+            __pyx_t_10 = (__Pyx_PyLong_BoolEqObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_14, 14, 0)); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 205, __pyx_L3_error)
+            if (__pyx_t_10) {
+
+              /* "core/server_client.py":206
+ *                         # Calculate frequency for 2.4 GHz
+ *                         if channel == 14:
+ *                             wifi_info['frequency'] = 2484             # <<<<<<<<<<<<<<
+ *                         else:
+ *                             wifi_info['frequency'] = 2407 + (channel * 5)
+*/
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_mstate_global->__pyx_int_2484) < 0))) __PYX_ERR(0, 206, __pyx_L3_error)
+
+              /* "core/server_client.py":205
+ *                         wifi_info['band'] = '2.4 GHz'
+ *                         # Calculate frequency for 2.4 GHz
+ *                         if channel == 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 2484
+ *                         else:
+*/
+              goto __pyx_L16;
+            }
+
+            /* "core/server_client.py":208
+ *                             wifi_info['frequency'] = 2484
+ *                         else:
+ *                             wifi_info['frequency'] = 2407 + (channel * 5)             # <<<<<<<<<<<<<<
+ *                     else:
+ *                         wifi_info['band'] = '5 GHz'
+*/
+            /*else*/ {
+              __pyx_t_1 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 208, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+              __pyx_t_8 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_2407, __pyx_t_1, 0x967, 0, 0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 208, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_8);
+              __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_8) < 0))) __PYX_ERR(0, 208, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            }
+            __pyx_L16:;
+
+            /* "core/server_client.py":202
+ * 
+ *                     # Determine band from channel
+ *                     if channel <= 14:             # <<<<<<<<<<<<<<
+ *                         wifi_info['band'] = '2.4 GHz'
+ *                         # Calculate frequency for 2.4 GHz
+*/
+            goto __pyx_L15;
+          }
+
+          /* "core/server_client.py":210
+ *                             wifi_info['frequency'] = 2407 + (channel * 5)
+ *                     else:
+ *                         wifi_info['band'] = '5 GHz'             # <<<<<<<<<<<<<<
+ *                         # Calculate frequency for 5 GHz (simplified)
+ *                         if channel >= 36 and channel <= 64:
+*/
+          /*else*/ {
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_5_GHz) < 0))) __PYX_ERR(0, 210, __pyx_L3_error)
+
+            /* "core/server_client.py":212
+ *                         wifi_info['band'] = '5 GHz'
+ *                         # Calculate frequency for 5 GHz (simplified)
+ *                         if channel >= 36 and channel <= 64:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 100 and channel <= 144:
+*/
+            __pyx_t_8 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_36, Py_GE); __Pyx_XGOTREF(__pyx_t_8); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 212, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_8); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 212, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            if (__pyx_t_14) {
+            } else {
+              __pyx_t_10 = __pyx_t_14;
+              goto __pyx_L18_bool_binop_done;
+            }
+            __pyx_t_8 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_64, Py_LE); __Pyx_XGOTREF(__pyx_t_8); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 212, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_8); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 212, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            __pyx_t_10 = __pyx_t_14;
+            __pyx_L18_bool_binop_done:;
+            if (__pyx_t_10) {
+
+              /* "core/server_client.py":213
+ *                         # Calculate frequency for 5 GHz (simplified)
+ *                         if channel >= 36 and channel <= 64:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)             # <<<<<<<<<<<<<<
+ *                         elif channel >= 100 and channel <= 144:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+*/
+              __pyx_t_8 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 213, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_8);
+              __pyx_t_1 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_5000, __pyx_t_8, 0x1388, 0, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 213, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+              __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_1) < 0))) __PYX_ERR(0, 213, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+              /* "core/server_client.py":212
+ *                         wifi_info['band'] = '5 GHz'
+ *                         # Calculate frequency for 5 GHz (simplified)
+ *                         if channel >= 36 and channel <= 64:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 100 and channel <= 144:
+*/
+              goto __pyx_L17;
+            }
+
+            /* "core/server_client.py":214
+ *                         if channel >= 36 and channel <= 64:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 100 and channel <= 144:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 149 and channel <= 165:
+*/
+            __pyx_t_1 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_100, Py_GE); __Pyx_XGOTREF(__pyx_t_1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 214, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_1); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 214, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+            if (__pyx_t_14) {
+            } else {
+              __pyx_t_10 = __pyx_t_14;
+              goto __pyx_L20_bool_binop_done;
+            }
+            __pyx_t_1 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_144, Py_LE); __Pyx_XGOTREF(__pyx_t_1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 214, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_1); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 214, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+            __pyx_t_10 = __pyx_t_14;
+            __pyx_L20_bool_binop_done:;
+            if (__pyx_t_10) {
+
+              /* "core/server_client.py":215
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 100 and channel <= 144:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)             # <<<<<<<<<<<<<<
+ *                         elif channel >= 149 and channel <= 165:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+*/
+              __pyx_t_1 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 215, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+              __pyx_t_8 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_5000, __pyx_t_1, 0x1388, 0, 0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 215, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_8);
+              __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_8) < 0))) __PYX_ERR(0, 215, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+
+              /* "core/server_client.py":214
+ *                         if channel >= 36 and channel <= 64:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 100 and channel <= 144:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 149 and channel <= 165:
+*/
+              goto __pyx_L17;
+            }
+
+            /* "core/server_client.py":216
+ *                         elif channel >= 100 and channel <= 144:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 149 and channel <= 165:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ * 
+*/
+            __pyx_t_8 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_149, Py_GE); __Pyx_XGOTREF(__pyx_t_8); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 216, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_8); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 216, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            if (__pyx_t_14) {
+            } else {
+              __pyx_t_10 = __pyx_t_14;
+              goto __pyx_L22_bool_binop_done;
+            }
+            __pyx_t_8 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_165, Py_LE); __Pyx_XGOTREF(__pyx_t_8); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 216, __pyx_L3_error)
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_8); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 216, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+            __pyx_t_10 = __pyx_t_14;
+            __pyx_L22_bool_binop_done:;
+            if (__pyx_t_10) {
+
+              /* "core/server_client.py":217
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 149 and channel <= 165:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse Radio type for band confirmation
+*/
+              __pyx_t_8 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 217, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_8);
+              __pyx_t_1 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_5000, __pyx_t_8, 0x1388, 0, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 217, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+              __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_1) < 0))) __PYX_ERR(0, 217, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+              /* "core/server_client.py":216
+ *                         elif channel >= 100 and channel <= 144:
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ *                         elif channel >= 149 and channel <= 165:             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ * 
+*/
+            }
+            __pyx_L17:;
+          }
+          __pyx_L15:;
+
+          /* "core/server_client.py":197
+ *                 # Parse Channel
+ *                 channel_match = re.search(r'^\s*Channel\s*:\s*(\d+)', output, re.MULTILINE)
+ *                 if channel_match:             # <<<<<<<<<<<<<<
+ *                     channel = int(channel_match.group(1))
+ *                     wifi_info['channel'] = channel
+*/
+        }
+
+        /* "core/server_client.py":220
+ * 
+ *                 # Parse Radio type for band confirmation
+ *                 radio_match = re.search(r'^\s*Radio type\s*:\s*(.+)$', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                 if radio_match:
+ *                     radio_type = radio_match.group(1).strip().lower()
+*/
+        __pyx_t_8 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 220, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 220, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 220, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 220, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        __pyx_t_12 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_7))) {
+          __pyx_t_8 = PyMethod_GET_SELF(__pyx_t_7);
+          assert(__pyx_t_8);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_7);
+          __Pyx_INCREF(__pyx_t_8);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_7, __pyx__function);
+          __pyx_t_12 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[4] = {__pyx_t_8, __pyx_mstate_global->__pyx_kp_u_s_Radio_type_s_s, __pyx_v_output, __pyx_t_11};
+          __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_12, (4-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 220, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+        }
+        __pyx_v_radio_match = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":221
+ *                 # Parse Radio type for band confirmation
+ *                 radio_match = re.search(r'^\s*Radio type\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if radio_match:             # <<<<<<<<<<<<<<
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+*/
+        __pyx_t_10 = __Pyx_PyObject_IsTrue(__pyx_v_radio_match); if (unlikely((__pyx_t_10 < 0))) __PYX_ERR(0, 221, __pyx_L3_error)
+        if (__pyx_t_10) {
+
+          /* "core/server_client.py":222
+ *                 radio_match = re.search(r'^\s*Radio type\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if radio_match:
+ *                     radio_type = radio_match.group(1).strip().lower()             # <<<<<<<<<<<<<<
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+*/
+          __pyx_t_5 = __pyx_v_radio_match;
+          __Pyx_INCREF(__pyx_t_5);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_5, __pyx_mstate_global->__pyx_int_1};
+            __pyx_t_6 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+            if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 222, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_6);
+          }
+          __pyx_t_8 = __pyx_t_6;
+          __Pyx_INCREF(__pyx_t_8);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_8, NULL};
+            __pyx_t_11 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+            __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+            if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 222, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_11);
+          }
+          __pyx_t_7 = __pyx_t_11;
+          __Pyx_INCREF(__pyx_t_7);
+          __pyx_t_12 = 0;
+          {
+            PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
+            __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_lower, __pyx_callargs+__pyx_t_12, (1-__pyx_t_12) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 222, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_v_radio_type = __pyx_t_1;
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":223
+ *                 if radio_match:
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:             # <<<<<<<<<<<<<<
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+ *                             wifi_info['band'] = '5 GHz'
+*/
+          __pyx_t_14 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_802_11a, __pyx_v_radio_type, Py_EQ)); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 223, __pyx_L3_error)
+          if (!__pyx_t_14) {
+          } else {
+            __pyx_t_10 = __pyx_t_14;
+            goto __pyx_L26_bool_binop_done;
+          }
+          __pyx_t_14 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_802_11ac, __pyx_v_radio_type, Py_EQ)); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 223, __pyx_L3_error)
+          if (!__pyx_t_14) {
+          } else {
+            __pyx_t_10 = __pyx_t_14;
+            goto __pyx_L26_bool_binop_done;
+          }
+          __pyx_t_14 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_802_11ax, __pyx_v_radio_type, Py_EQ)); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 223, __pyx_L3_error)
+          __pyx_t_10 = __pyx_t_14;
+          __pyx_L26_bool_binop_done:;
+          if (__pyx_t_10) {
+
+            /* "core/server_client.py":224
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['band'] = '5 GHz'
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:
+*/
+            __pyx_t_1 = __Pyx_PyDict_GetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_channel); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 224, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_1); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 224, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+            if (__pyx_t_14) {
+            } else {
+              __pyx_t_10 = __pyx_t_14;
+              goto __pyx_L30_bool_binop_done;
+            }
+            __pyx_t_1 = __Pyx_PyDict_GetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_channel); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 224, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+            __pyx_t_11 = PyObject_RichCompare(__pyx_t_1, __pyx_mstate_global->__pyx_int_14, Py_GT); __Pyx_XGOTREF(__pyx_t_11); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 224, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+            __pyx_t_14 = __Pyx_PyObject_IsTrue(__pyx_t_11); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 224, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+            __pyx_t_10 = __pyx_t_14;
+            __pyx_L30_bool_binop_done:;
+            if (__pyx_t_10) {
+
+              /* "core/server_client.py":225
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+ *                             wifi_info['band'] = '5 GHz'             # <<<<<<<<<<<<<<
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:
+ *                         wifi_info['band'] = '2.4 GHz'
+*/
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_5_GHz) < 0))) __PYX_ERR(0, 225, __pyx_L3_error)
+
+              /* "core/server_client.py":224
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['band'] = '5 GHz'
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:
+*/
+            }
+
+            /* "core/server_client.py":223
+ *                 if radio_match:
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:             # <<<<<<<<<<<<<<
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+ *                             wifi_info['band'] = '5 GHz'
+*/
+            goto __pyx_L25;
+          }
+
+          /* "core/server_client.py":226
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+ *                             wifi_info['band'] = '5 GHz'
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:             # <<<<<<<<<<<<<<
+ *                         wifi_info['band'] = '2.4 GHz'
+ * 
+*/
+          __pyx_t_14 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_802_11b, __pyx_v_radio_type, Py_EQ)); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 226, __pyx_L3_error)
+          if (!__pyx_t_14) {
+          } else {
+            __pyx_t_10 = __pyx_t_14;
+            goto __pyx_L32_bool_binop_done;
+          }
+          __pyx_t_14 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_802_11g, __pyx_v_radio_type, Py_EQ)); if (unlikely((__pyx_t_14 < 0))) __PYX_ERR(0, 226, __pyx_L3_error)
+          __pyx_t_10 = __pyx_t_14;
+          __pyx_L32_bool_binop_done:;
+          if (__pyx_t_10) {
+
+            /* "core/server_client.py":227
+ *                             wifi_info['band'] = '5 GHz'
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:
+ *                         wifi_info['band'] = '2.4 GHz'             # <<<<<<<<<<<<<<
+ * 
+ *         except subprocess.TimeoutExpired:
+*/
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_2_4_GHz) < 0))) __PYX_ERR(0, 227, __pyx_L3_error)
+
+            /* "core/server_client.py":226
+ *                         if wifi_info['channel'] and wifi_info['channel'] > 14:
+ *                             wifi_info['band'] = '5 GHz'
+ *                     elif '802.11b' in radio_type or '802.11g' in radio_type:             # <<<<<<<<<<<<<<
+ *                         wifi_info['band'] = '2.4 GHz'
+ * 
+*/
+          }
+          __pyx_L25:;
+
+          /* "core/server_client.py":221
+ *                 # Parse Radio type for band confirmation
+ *                 radio_match = re.search(r'^\s*Radio type\s*:\s*(.+)$', output, re.MULTILINE)
+ *                 if radio_match:             # <<<<<<<<<<<<<<
+ *                     radio_type = radio_match.group(1).strip().lower()
+ *                     if '802.11a' in radio_type or '802.11ac' in radio_type or '802.11ax' in radio_type:
+*/
+        }
+
+        /* "core/server_client.py":168
+ *             )
+ * 
+ *             if result.returncode == 0:             # <<<<<<<<<<<<<<
+ *                 output = result.stdout
+ * 
+*/
+      }
+
+      /* "core/server_client.py":158
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get WiFi interface info
+ *             result = subprocess.run(
+*/
+    }
+    __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+    goto __pyx_L8_try_end;
+    __pyx_L3_error:;
+    __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+    __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+    __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+    __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+    __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+
+    /* "core/server_client.py":229
+ *                         wifi_info['band'] = '2.4 GHz'
+ * 
+ *         except subprocess.TimeoutExpired:             # <<<<<<<<<<<<<<
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:
+*/
+    __Pyx_ErrFetch(&__pyx_t_11, &__pyx_t_1, &__pyx_t_7);
+    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 229, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_6);
+    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_TimeoutExpired); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 229, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_8);
+    __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __pyx_t_15 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_11, __pyx_t_8);
+    __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+    __Pyx_ErrRestore(__pyx_t_11, __pyx_t_1, __pyx_t_7);
+    __pyx_t_11 = 0; __pyx_t_1 = 0; __pyx_t_7 = 0;
+    if (__pyx_t_15) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_windows", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_1, &__pyx_t_11) < 0) __PYX_ERR(0, 229, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_XGOTREF(__pyx_t_1);
+      __Pyx_XGOTREF(__pyx_t_11);
+
+      /* "core/server_client.py":230
+ * 
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error getting WiFi info on Windows: {e}")
+*/
+      __pyx_t_6 = NULL;
+      __pyx_t_12 = 1;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_6, __pyx_mstate_global->__pyx_kp_u_Timeout_getting_WiFi_info};
+        __pyx_t_8 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+        if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 230, __pyx_L5_except_error)
+        __Pyx_GOTREF(__pyx_t_8);
+      }
+      __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+      __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+      __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+      __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+
+    /* "core/server_client.py":231
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting WiFi info on Windows: {e}")
+ * 
+*/
+    __pyx_t_15 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
+    if (__pyx_t_15) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_windows", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_11, &__pyx_t_1, &__pyx_t_7) < 0) __PYX_ERR(0, 231, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_11);
+      __Pyx_XGOTREF(__pyx_t_1);
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_INCREF(__pyx_t_1);
+      __pyx_v_e = __pyx_t_1;
+      /*try:*/ {
+
+        /* "core/server_client.py":232
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:
+ *             print(f"Error getting WiFi info on Windows: {e}")             # <<<<<<<<<<<<<<
+ * 
+ *         return wifi_info
+*/
+        __pyx_t_6 = NULL;
+        __pyx_t_5 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 232, __pyx_L41_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __pyx_t_9 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_getting_WiFi_info_on_Windo, __pyx_t_5); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 232, __pyx_L41_error)
+        __Pyx_GOTREF(__pyx_t_9);
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __pyx_t_12 = 1;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_6, __pyx_t_9};
+          __pyx_t_8 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_12, (2-__pyx_t_12) | (__pyx_t_12*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+          if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 232, __pyx_L41_error)
+          __Pyx_GOTREF(__pyx_t_8);
+        }
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+      }
+
+      /* "core/server_client.py":231
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting WiFi info on Windows: {e}")
+ * 
+*/
+      /*finally:*/ {
+        /*normal exit:*/{
+          __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          goto __pyx_L42;
+        }
+        __pyx_L41_error:;
+        /*exception exit:*/{
+          __Pyx_PyThreadState_declare
+          __Pyx_PyThreadState_assign
+          __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0; __pyx_t_23 = 0;
+          __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+           __Pyx_ExceptionSwap(&__pyx_t_21, &__pyx_t_22, &__pyx_t_23);
+          if ( unlikely(__Pyx_GetException(&__pyx_t_18, &__pyx_t_19, &__pyx_t_20) < 0)) __Pyx_ErrFetch(&__pyx_t_18, &__pyx_t_19, &__pyx_t_20);
+          __Pyx_XGOTREF(__pyx_t_18);
+          __Pyx_XGOTREF(__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_20);
+          __Pyx_XGOTREF(__pyx_t_21);
+          __Pyx_XGOTREF(__pyx_t_22);
+          __Pyx_XGOTREF(__pyx_t_23);
+          __pyx_t_15 = __pyx_lineno; __pyx_t_16 = __pyx_clineno; __pyx_t_17 = __pyx_filename;
+          {
+            __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          }
+          __Pyx_XGIVEREF(__pyx_t_21);
+          __Pyx_XGIVEREF(__pyx_t_22);
+          __Pyx_XGIVEREF(__pyx_t_23);
+          __Pyx_ExceptionReset(__pyx_t_21, __pyx_t_22, __pyx_t_23);
+          __Pyx_XGIVEREF(__pyx_t_18);
+          __Pyx_XGIVEREF(__pyx_t_19);
+          __Pyx_XGIVEREF(__pyx_t_20);
+          __Pyx_ErrRestore(__pyx_t_18, __pyx_t_19, __pyx_t_20);
+          __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0; __pyx_t_23 = 0;
+          __pyx_lineno = __pyx_t_15; __pyx_clineno = __pyx_t_16; __pyx_filename = __pyx_t_17;
+          goto __pyx_L5_except_error;
+        }
+        __pyx_L42:;
+      }
+      __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+      __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+      __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+    goto __pyx_L5_except_error;
+
+    /* "core/server_client.py":158
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Get WiFi interface info
+ *             result = subprocess.run(
+*/
+    __pyx_L5_except_error:;
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_XGIVEREF(__pyx_t_4);
+    __Pyx_ExceptionReset(__pyx_t_2, __pyx_t_3, __pyx_t_4);
+    goto __pyx_L1_error;
+    __pyx_L4_exception_handled:;
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_XGIVEREF(__pyx_t_4);
+    __Pyx_ExceptionReset(__pyx_t_2, __pyx_t_3, __pyx_t_4);
+    __pyx_L8_try_end:;
+  }
+
+  /* "core/server_client.py":234
+ *             print(f"Error getting WiFi info on Windows: {e}")
+ * 
+ *         return wifi_info             # <<<<<<<<<<<<<<
+ * 
+ *     def get_wifi_info_macos(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __Pyx_INCREF(__pyx_v_wifi_info);
+  __pyx_r = __pyx_v_wifi_info;
+  goto __pyx_L0;
+
+  /* "core/server_client.py":146
+ *         return None
+ * 
+ *     def get_wifi_info_windows(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on Windows using netsh."""
+ *         wifi_info = {
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_1);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
+  __Pyx_XDECREF(__pyx_t_8);
+  __Pyx_XDECREF(__pyx_t_9);
+  __Pyx_XDECREF(__pyx_t_11);
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_windows", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_wifi_info);
+  __Pyx_XDECREF(__pyx_v_result);
+  __Pyx_XDECREF(__pyx_v_output);
+  __Pyx_XDECREF(__pyx_v_ssid_match);
+  __Pyx_XDECREF(__pyx_v_bssid_match);
+  __Pyx_XDECREF(__pyx_v_signal_match);
+  __Pyx_XDECREF(__pyx_v_signal_percent);
+  __Pyx_XDECREF(__pyx_v_name_match);
+  __Pyx_XDECREF(__pyx_v_channel_match);
+  __Pyx_XDECREF(__pyx_v_channel);
+  __Pyx_XDECREF(__pyx_v_radio_match);
+  __Pyx_XDECREF(__pyx_v_radio_type);
+  __Pyx_XDECREF(__pyx_v_e);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":236
+ *         return wifi_info
+ * 
+ *     def get_wifi_info_macos(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on macOS."""
+ *         wifi_info = {
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_15get_wifi_info_macos(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_14get_wifi_info_macos, "Get WiFi information on macOS.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_15get_wifi_info_macos = {"get_wifi_info_macos", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_15get_wifi_info_macos, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_14get_wifi_info_macos};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_15get_wifi_info_macos(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  CYTHON_UNUSED PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("get_wifi_info_macos (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 236, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 236, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_wifi_info_macos", 0) < (0)) __PYX_ERR(0, 236, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_wifi_info_macos", 1, 1, 1, i); __PYX_ERR(0, 236, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 236, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("get_wifi_info_macos", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 236, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_macos", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_14get_wifi_info_macos(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_14get_wifi_info_macos(CYTHON_UNUSED PyObject *__pyx_self, CYTHON_UNUSED PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_wifi_info = NULL;
+  PyObject *__pyx_v_airport_path = NULL;
+  PyObject *__pyx_v_result = NULL;
+  PyObject *__pyx_v_output = NULL;
+  PyObject *__pyx_v_ssid_match = NULL;
+  PyObject *__pyx_v_bssid_match = NULL;
+  PyObject *__pyx_v_signal_match = NULL;
+  PyObject *__pyx_v_channel_match = NULL;
+  PyObject *__pyx_v_channel = NULL;
+  PyObject *__pyx_v_e = NULL;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  PyObject *__pyx_t_4 = NULL;
+  PyObject *__pyx_t_5 = NULL;
+  PyObject *__pyx_t_6 = NULL;
+  PyObject *__pyx_t_7 = NULL;
+  size_t __pyx_t_8;
+  int __pyx_t_9;
+  PyObject *__pyx_t_10 = NULL;
+  PyObject *__pyx_t_11 = NULL;
+  int __pyx_t_12;
+  int __pyx_t_13;
+  PyObject *__pyx_t_14 = NULL;
+  int __pyx_t_15;
+  char const *__pyx_t_16;
+  PyObject *__pyx_t_17 = NULL;
+  PyObject *__pyx_t_18 = NULL;
+  PyObject *__pyx_t_19 = NULL;
+  PyObject *__pyx_t_20 = NULL;
+  PyObject *__pyx_t_21 = NULL;
+  PyObject *__pyx_t_22 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("get_wifi_info_macos", 0);
+
+  /* "core/server_client.py":239
+ *         """Get WiFi information on macOS."""
+ *         wifi_info = {
+ *             'ssid': None,             # <<<<<<<<<<<<<<
+ *             'bssid': None,
+ *             'signal_dbm': None,
+*/
+  __pyx_t_1 = __Pyx_PyDict_NewPresized(7); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 239, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_1);
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_ssid, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":240
+ *         wifi_info = {
+ *             'ssid': None,
+ *             'bssid': None,             # <<<<<<<<<<<<<<
+ *             'signal_dbm': None,
+ *             'interface': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_bssid, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":241
+ *             'ssid': None,
+ *             'bssid': None,
+ *             'signal_dbm': None,             # <<<<<<<<<<<<<<
+ *             'interface': None,
+ *             'band': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_signal_dbm, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":242
+ *             'bssid': None,
+ *             'signal_dbm': None,
+ *             'interface': None,             # <<<<<<<<<<<<<<
+ *             'band': None,
+ *             'channel': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_interface, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":243
+ *             'signal_dbm': None,
+ *             'interface': None,
+ *             'band': None,             # <<<<<<<<<<<<<<
+ *             'channel': None,
+ *             'frequency': None
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_band, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":244
+ *             'interface': None,
+ *             'band': None,
+ *             'channel': None,             # <<<<<<<<<<<<<<
+ *             'frequency': None
+ *         }
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_channel, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+
+  /* "core/server_client.py":245
+ *             'band': None,
+ *             'channel': None,
+ *             'frequency': None             # <<<<<<<<<<<<<<
+ *         }
+ * 
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_frequency, Py_None) < (0)) __PYX_ERR(0, 239, __pyx_L1_error)
+  __pyx_v_wifi_info = ((PyObject*)__pyx_t_1);
+  __pyx_t_1 = 0;
+
+  /* "core/server_client.py":248
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Try using airport command
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'
+*/
+  {
+    __Pyx_PyThreadState_declare
+    __Pyx_PyThreadState_assign
+    __Pyx_ExceptionSave(&__pyx_t_2, &__pyx_t_3, &__pyx_t_4);
+    __Pyx_XGOTREF(__pyx_t_2);
+    __Pyx_XGOTREF(__pyx_t_3);
+    __Pyx_XGOTREF(__pyx_t_4);
+    /*try:*/ {
+
+      /* "core/server_client.py":250
+ *         try:
+ *             # Try using airport command
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'             # <<<<<<<<<<<<<<
+ * 
+ *             if os.path.exists(airport_path):
+*/
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_kp_u_System_Library_PrivateFramework);
+      __pyx_v_airport_path = __pyx_mstate_global->__pyx_kp_u_System_Library_PrivateFramework;
+
+      /* "core/server_client.py":252
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'
+ * 
+ *             if os.path.exists(airport_path):             # <<<<<<<<<<<<<<
+ *                 result = subprocess.run(
+ *                     [airport_path, '-I'],
+*/
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_os); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 252, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_6);
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_path); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 252, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
+      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __pyx_t_5 = __pyx_t_7;
+      __Pyx_INCREF(__pyx_t_5);
+      __pyx_t_8 = 0;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, __pyx_v_airport_path};
+        __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_exists, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+        if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 252, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+      }
+      __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_t_1); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 252, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+      if (__pyx_t_9) {
+
+        /* "core/server_client.py":253
+ * 
+ *             if os.path.exists(airport_path):
+ *                 result = subprocess.run(             # <<<<<<<<<<<<<<
+ *                     [airport_path, '-I'],
+ *                     capture_output=True,
+*/
+        __pyx_t_7 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 253, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_run); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 253, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+
+        /* "core/server_client.py":254
+ *             if os.path.exists(airport_path):
+ *                 result = subprocess.run(
+ *                     [airport_path, '-I'],             # <<<<<<<<<<<<<<
+ *                     capture_output=True,
+ *                     text=True,
+*/
+        __pyx_t_5 = PyList_New(2); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 254, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+        __Pyx_INCREF(__pyx_v_airport_path);
+        __Pyx_GIVEREF(__pyx_v_airport_path);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_5, 0, __pyx_v_airport_path) != (0)) __PYX_ERR(0, 254, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_kp_u_I);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_kp_u_I);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_5, 1, __pyx_mstate_global->__pyx_kp_u_I) != (0)) __PYX_ERR(0, 254, __pyx_L3_error);
+
+        /* "core/server_client.py":256
+ *                     [airport_path, '-I'],
+ *                     capture_output=True,
+ *                     text=True,             # <<<<<<<<<<<<<<
+ *                     timeout=10
+ *                 )
+*/
+        __pyx_t_8 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_6))) {
+          __pyx_t_7 = PyMethod_GET_SELF(__pyx_t_6);
+          assert(__pyx_t_7);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_6);
+          __Pyx_INCREF(__pyx_t_7);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_6, __pyx__function);
+          __pyx_t_8 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 3 : 0)] = {__pyx_t_7, __pyx_t_5};
+          __pyx_t_10 = __Pyx_MakeVectorcallBuilderKwds(3); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 253, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_capture_output, Py_True, __pyx_t_10, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 253, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_text, Py_True, __pyx_t_10, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 253, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10, __pyx_t_10, __pyx_callargs+2, 2) < (0)) __PYX_ERR(0, 253, __pyx_L3_error)
+          __pyx_t_1 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_6, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_10);
+          __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 253, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+        }
+        __pyx_v_result = __pyx_t_1;
+        __pyx_t_1 = 0;
+
+        /* "core/server_client.py":260
+ *                 )
+ * 
+ *                 if result.returncode == 0:             # <<<<<<<<<<<<<<
+ *                     output = result.stdout
+ * 
+*/
+        __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_returncode); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 260, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+        __pyx_t_9 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_1, __pyx_mstate_global->__pyx_int_0, 0, 0)); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 260, __pyx_L3_error)
+        __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+        if (__pyx_t_9) {
+
+          /* "core/server_client.py":261
+ * 
+ *                 if result.returncode == 0:
+ *                     output = result.stdout             # <<<<<<<<<<<<<<
+ * 
+ *                     # Parse SSID
+*/
+          __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 261, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_1);
+          __pyx_v_output = __pyx_t_1;
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":264
+ * 
+ *                     # Parse SSID
+ *                     ssid_match = re.search(r'^\s*SSID:\s*(.+)$', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                     if ssid_match:
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+*/
+          __pyx_t_6 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 264, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 264, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_5);
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __Pyx_GetModuleGlobalName(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 264, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_10, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 264, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+          __pyx_t_8 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_5))) {
+            __pyx_t_6 = PyMethod_GET_SELF(__pyx_t_5);
+            assert(__pyx_t_6);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_5);
+            __Pyx_INCREF(__pyx_t_6);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_5, __pyx__function);
+            __pyx_t_8 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[4] = {__pyx_t_6, __pyx_mstate_global->__pyx_kp_u_s_SSID_s, __pyx_v_output, __pyx_t_7};
+            __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_5, __pyx_callargs+__pyx_t_8, (4-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+            __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 264, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_v_ssid_match = __pyx_t_1;
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":265
+ *                     # Parse SSID
+ *                     ssid_match = re.search(r'^\s*SSID:\s*(.+)$', output, re.MULTILINE)
+ *                     if ssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+ * 
+*/
+          __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_v_ssid_match); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 265, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":266
+ *                     ssid_match = re.search(r'^\s*SSID:\s*(.+)$', output, re.MULTILINE)
+ *                     if ssid_match:
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()             # <<<<<<<<<<<<<<
+ * 
+ *                     # Parse BSSID
+*/
+            __pyx_t_6 = __pyx_v_ssid_match;
+            __Pyx_INCREF(__pyx_t_6);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_6, __pyx_mstate_global->__pyx_int_1};
+              __pyx_t_7 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+              if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 266, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_7);
+            }
+            __pyx_t_5 = __pyx_t_7;
+            __Pyx_INCREF(__pyx_t_5);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+              __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+              __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+              if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 266, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+            }
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_ssid, __pyx_t_1) < 0))) __PYX_ERR(0, 266, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+            /* "core/server_client.py":265
+ *                     # Parse SSID
+ *                     ssid_match = re.search(r'^\s*SSID:\s*(.+)$', output, re.MULTILINE)
+ *                     if ssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+ * 
+*/
+          }
+
+          /* "core/server_client.py":269
+ * 
+ *                     # Parse BSSID
+ *                     bssid_match = re.search(r'^\s*BSSID:\s*([0-9a-fA-F:]+)', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                     if bssid_match:
+ *                         wifi_info['bssid'] = bssid_match.group(1).strip().upper()
+*/
+          __pyx_t_7 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 269, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_5);
+          __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 269, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_6);
+          __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_GetModuleGlobalName(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 269, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_5);
+          __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 269, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __pyx_t_8 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_6))) {
+            __pyx_t_7 = PyMethod_GET_SELF(__pyx_t_6);
+            assert(__pyx_t_7);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_6);
+            __Pyx_INCREF(__pyx_t_7);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_6, __pyx__function);
+            __pyx_t_8 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[4] = {__pyx_t_7, __pyx_mstate_global->__pyx_kp_u_s_BSSID_s_0_9a_fA_F, __pyx_v_output, __pyx_t_10};
+            __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_6, __pyx_callargs+__pyx_t_8, (4-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+            __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 269, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_v_bssid_match = __pyx_t_1;
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":270
+ *                     # Parse BSSID
+ *                     bssid_match = re.search(r'^\s*BSSID:\s*([0-9a-fA-F:]+)', output, re.MULTILINE)
+ *                     if bssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['bssid'] = bssid_match.group(1).strip().upper()
+ * 
+*/
+          __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_v_bssid_match); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 270, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":271
+ *                     bssid_match = re.search(r'^\s*BSSID:\s*([0-9a-fA-F:]+)', output, re.MULTILINE)
+ *                     if bssid_match:
+ *                         wifi_info['bssid'] = bssid_match.group(1).strip().upper()             # <<<<<<<<<<<<<<
+ * 
+ *                     # Parse Signal (agrCtlRSSI is in dBm)
+*/
+            __pyx_t_11 = __pyx_v_bssid_match;
+            __Pyx_INCREF(__pyx_t_11);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_11, __pyx_mstate_global->__pyx_int_1};
+              __pyx_t_5 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+              if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 271, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_5);
+            }
+            __pyx_t_7 = __pyx_t_5;
+            __Pyx_INCREF(__pyx_t_7);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
+              __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+              __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+              if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 271, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_10);
+            }
+            __pyx_t_6 = __pyx_t_10;
+            __Pyx_INCREF(__pyx_t_6);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_6, NULL};
+              __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_upper, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+              __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+              if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 271, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+            }
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_bssid, __pyx_t_1) < 0))) __PYX_ERR(0, 271, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+            /* "core/server_client.py":270
+ *                     # Parse BSSID
+ *                     bssid_match = re.search(r'^\s*BSSID:\s*([0-9a-fA-F:]+)', output, re.MULTILINE)
+ *                     if bssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['bssid'] = bssid_match.group(1).strip().upper()
+ * 
+*/
+          }
+
+          /* "core/server_client.py":274
+ * 
+ *                     # Parse Signal (agrCtlRSSI is in dBm)
+ *                     signal_match = re.search(r'^\s*agrCtlRSSI:\s*(-?\d+)', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                     if signal_match:
+ *                         wifi_info['signal_dbm'] = int(signal_match.group(1))
+*/
+          __pyx_t_10 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 274, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_6);
+          __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 274, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_5);
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 274, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_6);
+          __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 274, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __pyx_t_8 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_5))) {
+            __pyx_t_10 = PyMethod_GET_SELF(__pyx_t_5);
+            assert(__pyx_t_10);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_5);
+            __Pyx_INCREF(__pyx_t_10);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_5, __pyx__function);
+            __pyx_t_8 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[4] = {__pyx_t_10, __pyx_mstate_global->__pyx_kp_u_s_agrCtlRSSI_s_d, __pyx_v_output, __pyx_t_7};
+            __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_5, __pyx_callargs+__pyx_t_8, (4-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+            __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+            if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 274, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_1);
+          }
+          __pyx_v_signal_match = __pyx_t_1;
+          __pyx_t_1 = 0;
+
+          /* "core/server_client.py":275
+ *                     # Parse Signal (agrCtlRSSI is in dBm)
+ *                     signal_match = re.search(r'^\s*agrCtlRSSI:\s*(-?\d+)', output, re.MULTILINE)
+ *                     if signal_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['signal_dbm'] = int(signal_match.group(1))
+ * 
+*/
+          __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_v_signal_match); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 275, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":276
+ *                     signal_match = re.search(r'^\s*agrCtlRSSI:\s*(-?\d+)', output, re.MULTILINE)
+ *                     if signal_match:
+ *                         wifi_info['signal_dbm'] = int(signal_match.group(1))             # <<<<<<<<<<<<<<
+ * 
+ *                     # Parse Channel
+*/
+            __pyx_t_5 = __pyx_v_signal_match;
+            __Pyx_INCREF(__pyx_t_5);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_5, __pyx_mstate_global->__pyx_int_1};
+              __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+              if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 276, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_1);
+            }
+            __pyx_t_5 = __Pyx_PyNumber_Int(__pyx_t_1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 276, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_5);
+            __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_signal_dbm, __pyx_t_5) < 0))) __PYX_ERR(0, 276, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+
+            /* "core/server_client.py":275
+ *                     # Parse Signal (agrCtlRSSI is in dBm)
+ *                     signal_match = re.search(r'^\s*agrCtlRSSI:\s*(-?\d+)', output, re.MULTILINE)
+ *                     if signal_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['signal_dbm'] = int(signal_match.group(1))
+ * 
+*/
+          }
+
+          /* "core/server_client.py":279
+ * 
+ *                     # Parse Channel
+ *                     channel_match = re.search(r'^\s*channel:\s*(\d+)', output, re.MULTILINE)             # <<<<<<<<<<<<<<
+ *                     if channel_match:
+ *                         channel = int(channel_match.group(1))
+*/
+          __pyx_t_1 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 279, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 279, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 279, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_MULTILINE); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 279, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_6);
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __pyx_t_8 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_10))) {
+            __pyx_t_1 = PyMethod_GET_SELF(__pyx_t_10);
+            assert(__pyx_t_1);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_10);
+            __Pyx_INCREF(__pyx_t_1);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_10, __pyx__function);
+            __pyx_t_8 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[4] = {__pyx_t_1, __pyx_mstate_global->__pyx_kp_u_s_channel_s_d, __pyx_v_output, __pyx_t_6};
+            __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_10, __pyx_callargs+__pyx_t_8, (4-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+            __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+            __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+            if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 279, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_5);
+          }
+          __pyx_v_channel_match = __pyx_t_5;
+          __pyx_t_5 = 0;
+
+          /* "core/server_client.py":280
+ *                     # Parse Channel
+ *                     channel_match = re.search(r'^\s*channel:\s*(\d+)', output, re.MULTILINE)
+ *                     if channel_match:             # <<<<<<<<<<<<<<
+ *                         channel = int(channel_match.group(1))
+ *                         wifi_info['channel'] = channel
+*/
+          __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_v_channel_match); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 280, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":281
+ *                     channel_match = re.search(r'^\s*channel:\s*(\d+)', output, re.MULTILINE)
+ *                     if channel_match:
+ *                         channel = int(channel_match.group(1))             # <<<<<<<<<<<<<<
+ *                         wifi_info['channel'] = channel
+ * 
+*/
+            __pyx_t_10 = __pyx_v_channel_match;
+            __Pyx_INCREF(__pyx_t_10);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_10, __pyx_mstate_global->__pyx_int_1};
+              __pyx_t_5 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+              if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 281, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_5);
+            }
+            __pyx_t_10 = __Pyx_PyNumber_Int(__pyx_t_5); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 281, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_10);
+            __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+            __pyx_v_channel = ((PyObject*)__pyx_t_10);
+            __pyx_t_10 = 0;
+
+            /* "core/server_client.py":282
+ *                     if channel_match:
+ *                         channel = int(channel_match.group(1))
+ *                         wifi_info['channel'] = channel             # <<<<<<<<<<<<<<
+ * 
+ *                         # Determine band and frequency from channel
+*/
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_channel, __pyx_v_channel) < 0))) __PYX_ERR(0, 282, __pyx_L3_error)
+
+            /* "core/server_client.py":285
+ * 
+ *                         # Determine band and frequency from channel
+ *                         if channel <= 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['band'] = '2.4 GHz'
+ *                             if channel == 14:
+*/
+            __pyx_t_10 = PyObject_RichCompare(__pyx_v_channel, __pyx_mstate_global->__pyx_int_14, Py_LE); __Pyx_XGOTREF(__pyx_t_10); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 285, __pyx_L3_error)
+            __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_t_10); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 285, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+            if (__pyx_t_9) {
+
+              /* "core/server_client.py":286
+ *                         # Determine band and frequency from channel
+ *                         if channel <= 14:
+ *                             wifi_info['band'] = '2.4 GHz'             # <<<<<<<<<<<<<<
+ *                             if channel == 14:
+ *                                 wifi_info['frequency'] = 2484
+*/
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_2_4_GHz) < 0))) __PYX_ERR(0, 286, __pyx_L3_error)
+
+              /* "core/server_client.py":287
+ *                         if channel <= 14:
+ *                             wifi_info['band'] = '2.4 GHz'
+ *                             if channel == 14:             # <<<<<<<<<<<<<<
+ *                                 wifi_info['frequency'] = 2484
+ *                             else:
+*/
+              __pyx_t_9 = (__Pyx_PyLong_BoolEqObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_14, 14, 0)); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 287, __pyx_L3_error)
+              if (__pyx_t_9) {
+
+                /* "core/server_client.py":288
+ *                             wifi_info['band'] = '2.4 GHz'
+ *                             if channel == 14:
+ *                                 wifi_info['frequency'] = 2484             # <<<<<<<<<<<<<<
+ *                             else:
+ *                                 wifi_info['frequency'] = 2407 + (channel * 5)
+*/
+                if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_mstate_global->__pyx_int_2484) < 0))) __PYX_ERR(0, 288, __pyx_L3_error)
+
+                /* "core/server_client.py":287
+ *                         if channel <= 14:
+ *                             wifi_info['band'] = '2.4 GHz'
+ *                             if channel == 14:             # <<<<<<<<<<<<<<
+ *                                 wifi_info['frequency'] = 2484
+ *                             else:
+*/
+                goto __pyx_L16;
+              }
+
+              /* "core/server_client.py":290
+ *                                 wifi_info['frequency'] = 2484
+ *                             else:
+ *                                 wifi_info['frequency'] = 2407 + (channel * 5)             # <<<<<<<<<<<<<<
+ *                         else:
+ *                             wifi_info['band'] = '5 GHz'
+*/
+              /*else*/ {
+                __pyx_t_10 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 290, __pyx_L3_error)
+                __Pyx_GOTREF(__pyx_t_10);
+                __pyx_t_5 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_2407, __pyx_t_10, 0x967, 0, 0); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 290, __pyx_L3_error)
+                __Pyx_GOTREF(__pyx_t_5);
+                __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+                if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_5) < 0))) __PYX_ERR(0, 290, __pyx_L3_error)
+                __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+              }
+              __pyx_L16:;
+
+              /* "core/server_client.py":285
+ * 
+ *                         # Determine band and frequency from channel
+ *                         if channel <= 14:             # <<<<<<<<<<<<<<
+ *                             wifi_info['band'] = '2.4 GHz'
+ *                             if channel == 14:
+*/
+              goto __pyx_L15;
+            }
+
+            /* "core/server_client.py":292
+ *                                 wifi_info['frequency'] = 2407 + (channel * 5)
+ *                         else:
+ *                             wifi_info['band'] = '5 GHz'             # <<<<<<<<<<<<<<
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)
+ * 
+*/
+            /*else*/ {
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_kp_u_5_GHz) < 0))) __PYX_ERR(0, 292, __pyx_L3_error)
+
+              /* "core/server_client.py":293
+ *                         else:
+ *                             wifi_info['band'] = '5 GHz'
+ *                             wifi_info['frequency'] = 5000 + (channel * 5)             # <<<<<<<<<<<<<<
+ * 
+ *                     # Default interface on macOS
+*/
+              __pyx_t_5 = __Pyx_PyLong_MultiplyObjC(__pyx_v_channel, __pyx_mstate_global->__pyx_int_5, 5, 0, 0); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 293, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_5);
+              __pyx_t_10 = __Pyx_PyLong_AddCObj(__pyx_mstate_global->__pyx_int_5000, __pyx_t_5, 0x1388, 0, 0); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 293, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_10);
+              __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+              if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_t_10) < 0))) __PYX_ERR(0, 293, __pyx_L3_error)
+              __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+            }
+            __pyx_L15:;
+
+            /* "core/server_client.py":280
+ *                     # Parse Channel
+ *                     channel_match = re.search(r'^\s*channel:\s*(\d+)', output, re.MULTILINE)
+ *                     if channel_match:             # <<<<<<<<<<<<<<
+ *                         channel = int(channel_match.group(1))
+ *                         wifi_info['channel'] = channel
+*/
+          }
+
+          /* "core/server_client.py":296
+ * 
+ *                     # Default interface on macOS
+ *                     wifi_info['interface'] = 'en0'             # <<<<<<<<<<<<<<
+ *             else:
+ *                 # Fallback: use networksetup
+*/
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_interface, __pyx_mstate_global->__pyx_n_u_en0) < 0))) __PYX_ERR(0, 296, __pyx_L3_error)
+
+          /* "core/server_client.py":260
+ *                 )
+ * 
+ *                 if result.returncode == 0:             # <<<<<<<<<<<<<<
+ *                     output = result.stdout
+ * 
+*/
+        }
+
+        /* "core/server_client.py":252
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'
+ * 
+ *             if os.path.exists(airport_path):             # <<<<<<<<<<<<<<
+ *                 result = subprocess.run(
+ *                     [airport_path, '-I'],
+*/
+        goto __pyx_L9;
+      }
+
+      /* "core/server_client.py":299
+ *             else:
+ *                 # Fallback: use networksetup
+ *                 result = subprocess.run(             # <<<<<<<<<<<<<<
+ *                     ['networksetup', '-getairportnetwork', 'en0'],
+ *                     capture_output=True,
+*/
+      /*else*/ {
+        __pyx_t_5 = NULL;
+        __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 299, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_1 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_run); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 299, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_1);
+        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+
+        /* "core/server_client.py":300
+ *                 # Fallback: use networksetup
+ *                 result = subprocess.run(
+ *                     ['networksetup', '-getairportnetwork', 'en0'],             # <<<<<<<<<<<<<<
+ *                     capture_output=True,
+ *                     text=True,
+*/
+        __pyx_t_6 = PyList_New(3); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 300, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_6);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_networksetup);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_networksetup);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 0, __pyx_mstate_global->__pyx_n_u_networksetup) != (0)) __PYX_ERR(0, 300, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_kp_u_getairportnetwork);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_kp_u_getairportnetwork);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 1, __pyx_mstate_global->__pyx_kp_u_getairportnetwork) != (0)) __PYX_ERR(0, 300, __pyx_L3_error);
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_n_u_en0);
+        __Pyx_GIVEREF(__pyx_mstate_global->__pyx_n_u_en0);
+        if (__Pyx_PyList_SET_ITEM(__pyx_t_6, 2, __pyx_mstate_global->__pyx_n_u_en0) != (0)) __PYX_ERR(0, 300, __pyx_L3_error);
+
+        /* "core/server_client.py":302
+ *                     ['networksetup', '-getairportnetwork', 'en0'],
+ *                     capture_output=True,
+ *                     text=True,             # <<<<<<<<<<<<<<
+ *                     timeout=10
+ *                 )
+*/
+        __pyx_t_8 = 1;
+        #if CYTHON_UNPACK_METHODS
+        if (unlikely(PyMethod_Check(__pyx_t_1))) {
+          __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_1);
+          assert(__pyx_t_5);
+          PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_1);
+          __Pyx_INCREF(__pyx_t_5);
+          __Pyx_INCREF(__pyx__function);
+          __Pyx_DECREF_SET(__pyx_t_1, __pyx__function);
+          __pyx_t_8 = 0;
+        }
+        #endif
+        {
+          PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 3 : 0)] = {__pyx_t_5, __pyx_t_6};
+          __pyx_t_7 = __Pyx_MakeVectorcallBuilderKwds(3); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 299, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_capture_output, Py_True, __pyx_t_7, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 299, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_text, Py_True, __pyx_t_7, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 299, __pyx_L3_error)
+          if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_10, __pyx_t_7, __pyx_callargs+2, 2) < (0)) __PYX_ERR(0, 299, __pyx_L3_error)
+          __pyx_t_10 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_1, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_7);
+          __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+          __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 299, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_10);
+        }
+        __pyx_v_result = __pyx_t_10;
+        __pyx_t_10 = 0;
+
+        /* "core/server_client.py":306
+ *                 )
+ * 
+ *                 if result.returncode == 0 and 'Current Wi-Fi Network' in result.stdout:             # <<<<<<<<<<<<<<
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)
+ *                     if ssid_match:
+*/
+        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_returncode); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 306, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_10);
+        __pyx_t_12 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_10, __pyx_mstate_global->__pyx_int_0, 0, 0)); if (unlikely((__pyx_t_12 < 0))) __PYX_ERR(0, 306, __pyx_L3_error)
+        __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+        if (__pyx_t_12) {
+        } else {
+          __pyx_t_9 = __pyx_t_12;
+          goto __pyx_L18_bool_binop_done;
+        }
+        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 306, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_10);
+        __pyx_t_12 = (__Pyx_PySequence_ContainsTF(__pyx_mstate_global->__pyx_kp_u_Current_Wi_Fi_Network, __pyx_t_10, Py_EQ)); if (unlikely((__pyx_t_12 < 0))) __PYX_ERR(0, 306, __pyx_L3_error)
+        __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+        __pyx_t_9 = __pyx_t_12;
+        __pyx_L18_bool_binop_done:;
+        if (__pyx_t_9) {
+
+          /* "core/server_client.py":307
+ * 
+ *                 if result.returncode == 0 and 'Current Wi-Fi Network' in result.stdout:
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)             # <<<<<<<<<<<<<<
+ *                     if ssid_match:
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+*/
+          __pyx_t_1 = NULL;
+          __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_re); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 307, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_search); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 307, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_6);
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_result, __pyx_mstate_global->__pyx_n_u_stdout); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 307, __pyx_L3_error)
+          __Pyx_GOTREF(__pyx_t_7);
+          __pyx_t_8 = 1;
+          #if CYTHON_UNPACK_METHODS
+          if (unlikely(PyMethod_Check(__pyx_t_6))) {
+            __pyx_t_1 = PyMethod_GET_SELF(__pyx_t_6);
+            assert(__pyx_t_1);
+            PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_6);
+            __Pyx_INCREF(__pyx_t_1);
+            __Pyx_INCREF(__pyx__function);
+            __Pyx_DECREF_SET(__pyx_t_6, __pyx__function);
+            __pyx_t_8 = 0;
+          }
+          #endif
+          {
+            PyObject *__pyx_callargs[3] = {__pyx_t_1, __pyx_mstate_global->__pyx_kp_u_Current_Wi_Fi_Network_s, __pyx_t_7};
+            __pyx_t_10 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_6, __pyx_callargs+__pyx_t_8, (3-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+            __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+            __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+            __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+            if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 307, __pyx_L3_error)
+            __Pyx_GOTREF(__pyx_t_10);
+          }
+          __pyx_v_ssid_match = __pyx_t_10;
+          __pyx_t_10 = 0;
+
+          /* "core/server_client.py":308
+ *                 if result.returncode == 0 and 'Current Wi-Fi Network' in result.stdout:
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)
+ *                     if ssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+ *                     wifi_info['interface'] = 'en0'
+*/
+          __pyx_t_9 = __Pyx_PyObject_IsTrue(__pyx_v_ssid_match); if (unlikely((__pyx_t_9 < 0))) __PYX_ERR(0, 308, __pyx_L3_error)
+          if (__pyx_t_9) {
+
+            /* "core/server_client.py":309
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)
+ *                     if ssid_match:
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()             # <<<<<<<<<<<<<<
+ *                     wifi_info['interface'] = 'en0'
+ * 
+*/
+            __pyx_t_1 = __pyx_v_ssid_match;
+            __Pyx_INCREF(__pyx_t_1);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_1, __pyx_mstate_global->__pyx_int_1};
+              __pyx_t_7 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_group, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+              if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 309, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_7);
+            }
+            __pyx_t_6 = __pyx_t_7;
+            __Pyx_INCREF(__pyx_t_6);
+            __pyx_t_8 = 0;
+            {
+              PyObject *__pyx_callargs[2] = {__pyx_t_6, NULL};
+              __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_strip, __pyx_callargs+__pyx_t_8, (1-__pyx_t_8) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+              __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+              __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+              if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 309, __pyx_L3_error)
+              __Pyx_GOTREF(__pyx_t_10);
+            }
+            if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_ssid, __pyx_t_10) < 0))) __PYX_ERR(0, 309, __pyx_L3_error)
+            __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
+
+            /* "core/server_client.py":308
+ *                 if result.returncode == 0 and 'Current Wi-Fi Network' in result.stdout:
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)
+ *                     if ssid_match:             # <<<<<<<<<<<<<<
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+ *                     wifi_info['interface'] = 'en0'
+*/
+          }
+
+          /* "core/server_client.py":310
+ *                     if ssid_match:
+ *                         wifi_info['ssid'] = ssid_match.group(1).strip()
+ *                     wifi_info['interface'] = 'en0'             # <<<<<<<<<<<<<<
+ * 
+ *         except subprocess.TimeoutExpired:
+*/
+          if (unlikely((PyDict_SetItem(__pyx_v_wifi_info, __pyx_mstate_global->__pyx_n_u_interface, __pyx_mstate_global->__pyx_n_u_en0) < 0))) __PYX_ERR(0, 310, __pyx_L3_error)
+
+          /* "core/server_client.py":306
+ *                 )
+ * 
+ *                 if result.returncode == 0 and 'Current Wi-Fi Network' in result.stdout:             # <<<<<<<<<<<<<<
+ *                     ssid_match = re.search(r'Current Wi-Fi Network:\s*(.+)', result.stdout)
+ *                     if ssid_match:
+*/
+        }
+      }
+      __pyx_L9:;
+
+      /* "core/server_client.py":248
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Try using airport command
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'
+*/
+    }
+    __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
+    goto __pyx_L8_try_end;
+    __pyx_L3_error:;
+    __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+    __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+    __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+    __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+    __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+
+    /* "core/server_client.py":312
+ *                     wifi_info['interface'] = 'en0'
+ * 
+ *         except subprocess.TimeoutExpired:             # <<<<<<<<<<<<<<
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:
+*/
+    __Pyx_ErrFetch(&__pyx_t_10, &__pyx_t_7, &__pyx_t_6);
+    __Pyx_GetModuleGlobalName(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_subprocess); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 312, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_1);
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_TimeoutExpired); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 312, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_5);
+    __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+    __pyx_t_13 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_10, __pyx_t_5);
+    __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+    __Pyx_ErrRestore(__pyx_t_10, __pyx_t_7, __pyx_t_6);
+    __pyx_t_10 = 0; __pyx_t_7 = 0; __pyx_t_6 = 0;
+    if (__pyx_t_13) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_macos", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_6, &__pyx_t_7, &__pyx_t_10) < 0) __PYX_ERR(0, 312, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_6);
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_XGOTREF(__pyx_t_10);
+
+      /* "core/server_client.py":313
+ * 
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error getting WiFi info on macOS: {e}")
+*/
+      __pyx_t_1 = NULL;
+      __pyx_t_8 = 1;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_1, __pyx_mstate_global->__pyx_kp_u_Timeout_getting_WiFi_info};
+        __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+        if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 313, __pyx_L5_except_error)
+        __Pyx_GOTREF(__pyx_t_5);
+      }
+      __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+      __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+      __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+
+    /* "core/server_client.py":314
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting WiFi info on macOS: {e}")
+ * 
+*/
+    __pyx_t_13 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
+    if (__pyx_t_13) {
+      __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_macos", __pyx_clineno, __pyx_lineno, __pyx_filename);
+      if (__Pyx_GetException(&__pyx_t_10, &__pyx_t_7, &__pyx_t_6) < 0) __PYX_ERR(0, 314, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_XGOTREF(__pyx_t_6);
+      __Pyx_INCREF(__pyx_t_7);
+      __pyx_v_e = __pyx_t_7;
+      /*try:*/ {
+
+        /* "core/server_client.py":315
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:
+ *             print(f"Error getting WiFi info on macOS: {e}")             # <<<<<<<<<<<<<<
+ * 
+ *         return wifi_info
+*/
+        __pyx_t_1 = NULL;
+        __pyx_t_11 = __Pyx_PyObject_FormatSimple(__pyx_v_e, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 315, __pyx_L28_error)
+        __Pyx_GOTREF(__pyx_t_11);
+        __pyx_t_14 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_getting_WiFi_info_on_macOS, __pyx_t_11); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 315, __pyx_L28_error)
+        __Pyx_GOTREF(__pyx_t_14);
+        __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
+        __pyx_t_8 = 1;
+        {
+          PyObject *__pyx_callargs[2] = {__pyx_t_1, __pyx_t_14};
+          __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_builtin_print, __pyx_callargs+__pyx_t_8, (2-__pyx_t_8) | (__pyx_t_8*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+          __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
+          if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 315, __pyx_L28_error)
+          __Pyx_GOTREF(__pyx_t_5);
+        }
+        __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+      }
+
+      /* "core/server_client.py":314
+ *         except subprocess.TimeoutExpired:
+ *             print("Timeout getting WiFi info")
+ *         except Exception as e:             # <<<<<<<<<<<<<<
+ *             print(f"Error getting WiFi info on macOS: {e}")
+ * 
+*/
+      /*finally:*/ {
+        /*normal exit:*/{
+          __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          goto __pyx_L29;
+        }
+        __pyx_L28_error:;
+        /*exception exit:*/{
+          __Pyx_PyThreadState_declare
+          __Pyx_PyThreadState_assign
+          __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0;
+          __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
+          __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
+          __Pyx_XDECREF(__pyx_t_14); __pyx_t_14 = 0;
+          __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+           __Pyx_ExceptionSwap(&__pyx_t_20, &__pyx_t_21, &__pyx_t_22);
+          if ( unlikely(__Pyx_GetException(&__pyx_t_17, &__pyx_t_18, &__pyx_t_19) < 0)) __Pyx_ErrFetch(&__pyx_t_17, &__pyx_t_18, &__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_17);
+          __Pyx_XGOTREF(__pyx_t_18);
+          __Pyx_XGOTREF(__pyx_t_19);
+          __Pyx_XGOTREF(__pyx_t_20);
+          __Pyx_XGOTREF(__pyx_t_21);
+          __Pyx_XGOTREF(__pyx_t_22);
+          __pyx_t_13 = __pyx_lineno; __pyx_t_15 = __pyx_clineno; __pyx_t_16 = __pyx_filename;
+          {
+            __Pyx_DECREF(__pyx_v_e); __pyx_v_e = 0;
+          }
+          __Pyx_XGIVEREF(__pyx_t_20);
+          __Pyx_XGIVEREF(__pyx_t_21);
+          __Pyx_XGIVEREF(__pyx_t_22);
+          __Pyx_ExceptionReset(__pyx_t_20, __pyx_t_21, __pyx_t_22);
+          __Pyx_XGIVEREF(__pyx_t_17);
+          __Pyx_XGIVEREF(__pyx_t_18);
+          __Pyx_XGIVEREF(__pyx_t_19);
+          __Pyx_ErrRestore(__pyx_t_17, __pyx_t_18, __pyx_t_19);
+          __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0; __pyx_t_21 = 0; __pyx_t_22 = 0;
+          __pyx_lineno = __pyx_t_13; __pyx_clineno = __pyx_t_15; __pyx_filename = __pyx_t_16;
+          goto __pyx_L5_except_error;
+        }
+        __pyx_L29:;
+      }
+      __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
+      __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+      __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+      goto __pyx_L4_exception_handled;
+    }
+    goto __pyx_L5_except_error;
+
+    /* "core/server_client.py":248
+ *         }
+ * 
+ *         try:             # <<<<<<<<<<<<<<
+ *             # Try using airport command
+ *             airport_path = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport'
+*/
+    __pyx_L5_except_error:;
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_XGIVEREF(__pyx_t_4);
+    __Pyx_ExceptionReset(__pyx_t_2, __pyx_t_3, __pyx_t_4);
+    goto __pyx_L1_error;
+    __pyx_L4_exception_handled:;
+    __Pyx_XGIVEREF(__pyx_t_2);
+    __Pyx_XGIVEREF(__pyx_t_3);
+    __Pyx_XGIVEREF(__pyx_t_4);
+    __Pyx_ExceptionReset(__pyx_t_2, __pyx_t_3, __pyx_t_4);
+    __pyx_L8_try_end:;
+  }
+
+  /* "core/server_client.py":317
+ *             print(f"Error getting WiFi info on macOS: {e}")
+ * 
+ *         return wifi_info             # <<<<<<<<<<<<<<
+ * 
+ *     def get_network_details(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __Pyx_INCREF(__pyx_v_wifi_info);
+  __pyx_r = __pyx_v_wifi_info;
+  goto __pyx_L0;
+
+  /* "core/server_client.py":236
+ *         return wifi_info
+ * 
+ *     def get_wifi_info_macos(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on macOS."""
+ *         wifi_info = {
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_1);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
+  __Pyx_XDECREF(__pyx_t_10);
+  __Pyx_XDECREF(__pyx_t_11);
+  __Pyx_XDECREF(__pyx_t_14);
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_wifi_info_macos", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_wifi_info);
+  __Pyx_XDECREF(__pyx_v_airport_path);
+  __Pyx_XDECREF(__pyx_v_result);
+  __Pyx_XDECREF(__pyx_v_output);
+  __Pyx_XDECREF(__pyx_v_ssid_match);
+  __Pyx_XDECREF(__pyx_v_bssid_match);
+  __Pyx_XDECREF(__pyx_v_signal_match);
+  __Pyx_XDECREF(__pyx_v_channel_match);
+  __Pyx_XDECREF(__pyx_v_channel);
+  __Pyx_XDECREF(__pyx_v_e);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":319
+ *         return wifi_info
+ * 
+ *     def get_network_details(self):             # <<<<<<<<<<<<<<
+ *         """Get comprehensive network details for the current connection."""
+ *         network_details = {
+*/
+
+/* Python wrapper */
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_17get_network_details(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+); /*proto*/
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_16get_network_details, "Get comprehensive network details for the current connection.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_17get_network_details = {"get_network_details", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_17get_network_details, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_16get_network_details};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_17get_network_details(PyObject *__pyx_self, 
+#if CYTHON_METH_FASTCALL
+PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
+#else
+PyObject *__pyx_args, PyObject *__pyx_kwds
+#endif
+) {
+  PyObject *__pyx_v_self = 0;
+  #if !CYTHON_METH_FASTCALL
+  CYTHON_UNUSED Py_ssize_t __pyx_nargs;
+  #endif
+  CYTHON_UNUSED PyObject *const *__pyx_kwvalues;
+  PyObject* values[1] = {0};
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("get_network_details (wrapper)", 0);
+  #if !CYTHON_METH_FASTCALL
+  #if CYTHON_ASSUME_SAFE_SIZE
+  __pyx_nargs = PyTuple_GET_SIZE(__pyx_args);
+  #else
+  __pyx_nargs = PyTuple_Size(__pyx_args); if (unlikely(__pyx_nargs < 0)) return NULL;
+  #endif
+  #endif
+  __pyx_kwvalues = __Pyx_KwValues_FASTCALL(__pyx_args, __pyx_nargs);
+  {
+    PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
+    const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 319, __pyx_L3_error)
+    if (__pyx_kwds_len > 0) {
+      switch (__pyx_nargs) {
+        case  1:
+        values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 319, __pyx_L3_error)
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      const Py_ssize_t kwd_pos_args = __pyx_nargs;
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_network_details", 0) < (0)) __PYX_ERR(0, 319, __pyx_L3_error)
+      for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_network_details", 1, 1, 1, i); __PYX_ERR(0, 319, __pyx_L3_error) }
+      }
+    } else if (unlikely(__pyx_nargs != 1)) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 319, __pyx_L3_error)
+    }
+    __pyx_v_self = values[0];
+  }
+  goto __pyx_L6_skip;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("get_network_details", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 319, __pyx_L3_error)
+  __pyx_L6_skip:;
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L3_error:;
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_network_details", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_16get_network_details(__pyx_self, __pyx_v_self);
+
+  /* function exit code */
+  for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
+    Py_XDECREF(values[__pyx_temp]);
+  }
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_16get_network_details(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self) {
+  PyObject *__pyx_v_network_details = NULL;
+  PyObject *__pyx_v_current_platform = NULL;
+  PyObject *__pyx_v_wifi_info = NULL;
+  PyObject *__pyx_v_key = NULL;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  size_t __pyx_t_4;
+  PyObject *__pyx_t_5 = NULL;
+  int __pyx_t_6;
+  Py_ssize_t __pyx_t_7;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("get_network_details", 0);
+
+  /* "core/server_client.py":322
+ *         """Get comprehensive network details for the current connection."""
+ *         network_details = {
+ *             'ssid': None,             # <<<<<<<<<<<<<<
+ *             'bssid': None,
+ *             'signal_dbm': None,
+*/
+  __pyx_t_1 = __Pyx_PyDict_NewPresized(11); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_1);
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_ssid, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":323
+ *         network_details = {
+ *             'ssid': None,
+ *             'bssid': None,             # <<<<<<<<<<<<<<
+ *             'signal_dbm': None,
+ *             'interface': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_bssid, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":324
+ *             'ssid': None,
+ *             'bssid': None,
+ *             'signal_dbm': None,             # <<<<<<<<<<<<<<
+ *             'interface': None,
+ *             'band': None,
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_signal_dbm, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":325
+ *             'bssid': None,
+ *             'signal_dbm': None,
+ *             'interface': None,             # <<<<<<<<<<<<<<
+ *             'band': None,
+ *             'localIp': self.get_local_ip(),
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_interface, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":326
+ *             'signal_dbm': None,
+ *             'interface': None,
+ *             'band': None,             # <<<<<<<<<<<<<<
+ *             'localIp': self.get_local_ip(),
+ *             'default_gateway_ip': self.get_default_gateway(),
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_band, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":327
+ *             'interface': None,
+ *             'band': None,
+ *             'localIp': self.get_local_ip(),             # <<<<<<<<<<<<<<
+ *             'default_gateway_ip': self.get_default_gateway(),
+ *             'device_fingerprint': self.generate_device_fingerprint(),
+*/
+  __pyx_t_3 = __pyx_v_self;
+  __Pyx_INCREF(__pyx_t_3);
+  __pyx_t_4 = 0;
+  {
+    PyObject *__pyx_callargs[2] = {__pyx_t_3, NULL};
+    __pyx_t_2 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_local_ip, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 327, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+  }
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_localIp, __pyx_t_2) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":328
+ *             'band': None,
+ *             'localIp': self.get_local_ip(),
+ *             'default_gateway_ip': self.get_default_gateway(),             # <<<<<<<<<<<<<<
+ *             'device_fingerprint': self.generate_device_fingerprint(),
+ *             'mac_address': self.get_mac_address(),
+*/
+  __pyx_t_3 = __pyx_v_self;
+  __Pyx_INCREF(__pyx_t_3);
+  __pyx_t_4 = 0;
+  {
+    PyObject *__pyx_callargs[2] = {__pyx_t_3, NULL};
+    __pyx_t_2 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_default_gateway, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 328, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+  }
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_default_gateway_ip, __pyx_t_2) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":329
+ *             'localIp': self.get_local_ip(),
+ *             'default_gateway_ip': self.get_default_gateway(),
+ *             'device_fingerprint': self.generate_device_fingerprint(),             # <<<<<<<<<<<<<<
+ *             'mac_address': self.get_mac_address(),
+ *             'channel': None,
+*/
+  __pyx_t_3 = __pyx_v_self;
+  __Pyx_INCREF(__pyx_t_3);
+  __pyx_t_4 = 0;
+  {
+    PyObject *__pyx_callargs[2] = {__pyx_t_3, NULL};
+    __pyx_t_2 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_generate_device_fingerprint, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 329, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+  }
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_device_fingerprint, __pyx_t_2) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":330
+ *             'default_gateway_ip': self.get_default_gateway(),
+ *             'device_fingerprint': self.generate_device_fingerprint(),
+ *             'mac_address': self.get_mac_address(),             # <<<<<<<<<<<<<<
+ *             'channel': None,
+ *             'frequency': None
+*/
+  __pyx_t_3 = __pyx_v_self;
+  __Pyx_INCREF(__pyx_t_3);
+  __pyx_t_4 = 0;
+  {
+    PyObject *__pyx_callargs[2] = {__pyx_t_3, NULL};
+    __pyx_t_2 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_mac_address, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+    __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
+    if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 330, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+  }
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_mac_address, __pyx_t_2) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":331
+ *             'device_fingerprint': self.generate_device_fingerprint(),
+ *             'mac_address': self.get_mac_address(),
+ *             'channel': None,             # <<<<<<<<<<<<<<
+ *             'frequency': None
+ *         }
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_channel, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+
+  /* "core/server_client.py":332
+ *             'mac_address': self.get_mac_address(),
+ *             'channel': None,
+ *             'frequency': None             # <<<<<<<<<<<<<<
+ *         }
+ * 
+*/
+  if (PyDict_SetItem(__pyx_t_1, __pyx_mstate_global->__pyx_n_u_frequency, Py_None) < (0)) __PYX_ERR(0, 322, __pyx_L1_error)
+  __pyx_v_network_details = ((PyObject*)__pyx_t_1);
+  __pyx_t_1 = 0;
+
+  /* "core/server_client.py":336
+ * 
+ *         # Get WiFi-specific info based on platform
+ *         current_platform = platform.system()             # <<<<<<<<<<<<<<
+ * 
+ *         if current_platform == 'Windows':
+*/
+  __pyx_t_2 = NULL;
+  __Pyx_GetModuleGlobalName(__pyx_t_3, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 336, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_3);
+  __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_3, __pyx_mstate_global->__pyx_n_u_system); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 336, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_5);
+  __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
+  __pyx_t_4 = 1;
+  #if CYTHON_UNPACK_METHODS
+  if (unlikely(PyMethod_Check(__pyx_t_5))) {
+    __pyx_t_2 = PyMethod_GET_SELF(__pyx_t_5);
+    assert(__pyx_t_2);
+    PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_5);
+    __Pyx_INCREF(__pyx_t_2);
+    __Pyx_INCREF(__pyx__function);
+    __Pyx_DECREF_SET(__pyx_t_5, __pyx__function);
+    __pyx_t_4 = 0;
+  }
+  #endif
+  {
+    PyObject *__pyx_callargs[2] = {__pyx_t_2, NULL};
+    __pyx_t_1 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_5, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (__pyx_t_4*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+    __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
+    __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 336, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_1);
+  }
+  __pyx_v_current_platform = __pyx_t_1;
+  __pyx_t_1 = 0;
+
+  /* "core/server_client.py":338
+ *         current_platform = platform.system()
+ * 
+ *         if current_platform == 'Windows':             # <<<<<<<<<<<<<<
+ *             wifi_info = self.get_wifi_info_windows()
+ *         elif current_platform == 'Darwin':  # macOS
+*/
+  __pyx_t_6 = (__Pyx_PyUnicode_Equals(__pyx_v_current_platform, __pyx_mstate_global->__pyx_n_u_Windows, Py_EQ)); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 338, __pyx_L1_error)
+  if (__pyx_t_6) {
+
+    /* "core/server_client.py":339
+ * 
+ *         if current_platform == 'Windows':
+ *             wifi_info = self.get_wifi_info_windows()             # <<<<<<<<<<<<<<
+ *         elif current_platform == 'Darwin':  # macOS
+ *             wifi_info = self.get_wifi_info_macos()
+*/
+    __pyx_t_5 = __pyx_v_self;
+    __Pyx_INCREF(__pyx_t_5);
+    __pyx_t_4 = 0;
+    {
+      PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+      __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_wifi_info_windows, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+      __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+      if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 339, __pyx_L1_error)
+      __Pyx_GOTREF(__pyx_t_1);
+    }
+    __pyx_v_wifi_info = __pyx_t_1;
+    __pyx_t_1 = 0;
+
+    /* "core/server_client.py":338
+ *         current_platform = platform.system()
+ * 
+ *         if current_platform == 'Windows':             # <<<<<<<<<<<<<<
+ *             wifi_info = self.get_wifi_info_windows()
+ *         elif current_platform == 'Darwin':  # macOS
+*/
+    goto __pyx_L3;
+  }
+
+  /* "core/server_client.py":340
+ *         if current_platform == 'Windows':
+ *             wifi_info = self.get_wifi_info_windows()
+ *         elif current_platform == 'Darwin':  # macOS             # <<<<<<<<<<<<<<
+ *             wifi_info = self.get_wifi_info_macos()
+ *         else:
+*/
+  __pyx_t_6 = (__Pyx_PyUnicode_Equals(__pyx_v_current_platform, __pyx_mstate_global->__pyx_n_u_Darwin, Py_EQ)); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 340, __pyx_L1_error)
+  if (__pyx_t_6) {
+
+    /* "core/server_client.py":341
+ *             wifi_info = self.get_wifi_info_windows()
+ *         elif current_platform == 'Darwin':  # macOS
+ *             wifi_info = self.get_wifi_info_macos()             # <<<<<<<<<<<<<<
+ *         else:
+ *             # Linux or other - basic info only
+*/
+    __pyx_t_5 = __pyx_v_self;
+    __Pyx_INCREF(__pyx_t_5);
+    __pyx_t_4 = 0;
+    {
+      PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+      __pyx_t_1 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_wifi_info_macos, __pyx_callargs+__pyx_t_4, (1-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+      __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+      if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 341, __pyx_L1_error)
+      __Pyx_GOTREF(__pyx_t_1);
+    }
+    __pyx_v_wifi_info = __pyx_t_1;
+    __pyx_t_1 = 0;
+
+    /* "core/server_client.py":340
+ *         if current_platform == 'Windows':
+ *             wifi_info = self.get_wifi_info_windows()
+ *         elif current_platform == 'Darwin':  # macOS             # <<<<<<<<<<<<<<
+ *             wifi_info = self.get_wifi_info_macos()
+ *         else:
+*/
+    goto __pyx_L3;
+  }
+
+  /* "core/server_client.py":344
+ *         else:
+ *             # Linux or other - basic info only
+ *             wifi_info = {}             # <<<<<<<<<<<<<<
+ * 
+ *         # Merge WiFi info into network details
+*/
+  /*else*/ {
+    __pyx_t_1 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 344, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_1);
+    __pyx_v_wifi_info = __pyx_t_1;
+    __pyx_t_1 = 0;
+  }
+  __pyx_L3:;
+
+  /* "core/server_client.py":347
+ * 
+ *         # Merge WiFi info into network details
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:             # <<<<<<<<<<<<<<
+ *             if wifi_info.get(key):
+ *                 network_details[key] = wifi_info[key]
+*/
+  __pyx_t_1 = __pyx_mstate_global->__pyx_tuple[4]; __Pyx_INCREF(__pyx_t_1);
+  __pyx_t_7 = 0;
+  for (;;) {
+    if (__pyx_t_7 >= 7) break;
+    #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
+    __pyx_t_5 = __Pyx_NewRef(PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_7));
+    #else
+    __pyx_t_5 = __Pyx_PySequence_ITEM(__pyx_t_1, __pyx_t_7);
+    #endif
+    ++__pyx_t_7;
+    if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 347, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_5);
+    __Pyx_XDECREF_SET(__pyx_v_key, ((PyObject*)__pyx_t_5));
+    __pyx_t_5 = 0;
+
+    /* "core/server_client.py":348
+ *         # Merge WiFi info into network details
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:
+ *             if wifi_info.get(key):             # <<<<<<<<<<<<<<
+ *                 network_details[key] = wifi_info[key]
+ * 
+*/
+    __pyx_t_2 = __pyx_v_wifi_info;
+    __Pyx_INCREF(__pyx_t_2);
+    __pyx_t_4 = 0;
+    {
+      PyObject *__pyx_callargs[2] = {__pyx_t_2, __pyx_v_key};
+      __pyx_t_5 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_4, (2-__pyx_t_4) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+      __Pyx_XDECREF(__pyx_t_2); __pyx_t_2 = 0;
+      if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 348, __pyx_L1_error)
+      __Pyx_GOTREF(__pyx_t_5);
+    }
+    __pyx_t_6 = __Pyx_PyObject_IsTrue(__pyx_t_5); if (unlikely((__pyx_t_6 < 0))) __PYX_ERR(0, 348, __pyx_L1_error)
+    __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+    if (__pyx_t_6) {
+
+      /* "core/server_client.py":349
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:
+ *             if wifi_info.get(key):
+ *                 network_details[key] = wifi_info[key]             # <<<<<<<<<<<<<<
+ * 
+ *         return network_details
+*/
+      __pyx_t_5 = __Pyx_PyObject_Dict_GetItem(__pyx_v_wifi_info, __pyx_v_key); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 349, __pyx_L1_error)
+      __Pyx_GOTREF(__pyx_t_5);
+      if (unlikely((PyDict_SetItem(__pyx_v_network_details, __pyx_v_key, __pyx_t_5) < 0))) __PYX_ERR(0, 349, __pyx_L1_error)
+      __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+
+      /* "core/server_client.py":348
+ *         # Merge WiFi info into network details
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:
+ *             if wifi_info.get(key):             # <<<<<<<<<<<<<<
+ *                 network_details[key] = wifi_info[key]
+ * 
+*/
+    }
+
+    /* "core/server_client.py":347
+ * 
+ *         # Merge WiFi info into network details
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:             # <<<<<<<<<<<<<<
+ *             if wifi_info.get(key):
+ *                 network_details[key] = wifi_info[key]
+*/
+  }
+  __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+  /* "core/server_client.py":351
+ *                 network_details[key] = wifi_info[key]
+ * 
+ *         return network_details             # <<<<<<<<<<<<<<
+ * 
+ *     def check_connection(self):
+*/
+  __Pyx_XDECREF(__pyx_r);
+  __Pyx_INCREF(__pyx_v_network_details);
+  __pyx_r = __pyx_v_network_details;
+  goto __pyx_L0;
+
+  /* "core/server_client.py":319
+ *         return wifi_info
+ * 
+ *     def get_network_details(self):             # <<<<<<<<<<<<<<
+ *         """Get comprehensive network details for the current connection."""
+ *         network_details = {
+*/
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_1);
+  __Pyx_XDECREF(__pyx_t_2);
+  __Pyx_XDECREF(__pyx_t_3);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_AddTraceback("core.server_client.ServerClient.get_network_details", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_network_details);
+  __Pyx_XDECREF(__pyx_v_current_platform);
+  __Pyx_XDECREF(__pyx_v_wifi_info);
+  __Pyx_XDECREF(__pyx_v_key);
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "core/server_client.py":353
+ *         return network_details
  * 
  *     def check_connection(self):             # <<<<<<<<<<<<<<
  *         """Check if server is reachable."""
@@ -4124,16 +9711,16 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_4get_local_ip(CYT
 */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_7check_connection(PyObject *__pyx_self, 
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_19check_connection(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
 PyObject *__pyx_args, PyObject *__pyx_kwds
 #endif
 ); /*proto*/
-PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_6check_connection, "Check if server is reachable.");
-static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_7check_connection = {"check_connection", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_7check_connection, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_6check_connection};
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_7check_connection(PyObject *__pyx_self, 
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_18check_connection, "Check if server is reachable.");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_19check_connection = {"check_connection", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_19check_connection, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_18check_connection};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_19check_connection(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
@@ -4163,32 +9750,32 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 65, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 353, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 65, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 353, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "check_connection", 0) < (0)) __PYX_ERR(0, 65, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "check_connection", 0) < (0)) __PYX_ERR(0, 353, __pyx_L3_error)
       for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("check_connection", 1, 1, 1, i); __PYX_ERR(0, 65, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("check_connection", 1, 1, 1, i); __PYX_ERR(0, 353, __pyx_L3_error) }
       }
     } else if (unlikely(__pyx_nargs != 1)) {
       goto __pyx_L5_argtuple_error;
     } else {
       values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 65, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 353, __pyx_L3_error)
     }
     __pyx_v_self = values[0];
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("check_connection", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 65, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("check_connection", 1, 1, 1, __pyx_nargs); __PYX_ERR(0, 353, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -4199,7 +9786,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_6check_connection(__pyx_self, __pyx_v_self);
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_18check_connection(__pyx_self, __pyx_v_self);
 
   /* function exit code */
   for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
@@ -4209,7 +9796,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self) {
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_18check_connection(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self) {
   PyObject *__pyx_v_response = NULL;
   PyObject *__pyx_v_e = NULL;
   PyObject *__pyx_r = NULL;
@@ -4237,7 +9824,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("check_connection", 0);
 
-  /* "core/server_client.py":67
+  /* "core/server_client.py":355
  *     def check_connection(self):
  *         """Check if server is reachable."""
  *         try:             # <<<<<<<<<<<<<<
@@ -4253,7 +9840,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     __Pyx_XGOTREF(__pyx_t_3);
     /*try:*/ {
 
-      /* "core/server_client.py":68
+      /* "core/server_client.py":356
  *         """Check if server is reachable."""
  *         try:
  *             response = requests.get(             # <<<<<<<<<<<<<<
@@ -4261,25 +9848,25 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
  *                 timeout=5
 */
       __pyx_t_5 = NULL;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 68, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 356, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 68, __pyx_L3_error)
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 356, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
 
-      /* "core/server_client.py":69
+      /* "core/server_client.py":357
  *         try:
  *             response = requests.get(
  *                 f"{self.base_url}/api/client/ping",             # <<<<<<<<<<<<<<
  *                 timeout=5
  *             )
 */
-      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 69, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 357, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_6, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 69, __pyx_L3_error)
+      __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_6, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 357, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_8);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-      __pyx_t_6 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_8, __pyx_mstate_global->__pyx_kp_u_api_client_ping); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 69, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_8, __pyx_mstate_global->__pyx_kp_u_api_client_ping); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 357, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
       __pyx_t_9 = 1;
@@ -4296,45 +9883,45 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
       #endif
       {
         PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 1 : 0)] = {__pyx_t_5, __pyx_t_6};
-        __pyx_t_8 = __Pyx_MakeVectorcallBuilderKwds(1); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 68, __pyx_L3_error)
+        __pyx_t_8 = __Pyx_MakeVectorcallBuilderKwds(1); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 356, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
-        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_5, __pyx_t_8, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 68, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_mstate_global->__pyx_int_5, __pyx_t_8, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 356, __pyx_L3_error)
         __pyx_t_4 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_9, (2-__pyx_t_9) | (__pyx_t_9*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_8);
         __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
         __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 68, __pyx_L3_error)
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 356, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
       }
       __pyx_v_response = __pyx_t_4;
       __pyx_t_4 = 0;
 
-      /* "core/server_client.py":72
+      /* "core/server_client.py":360
  *                 timeout=5
  *             )
  *             self.is_online = response.status_code == 200             # <<<<<<<<<<<<<<
  *             self.last_error = None
  *             return self.is_online
 */
-      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 72, __pyx_L3_error)
+      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 360, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_4);
-      __pyx_t_7 = __Pyx_PyLong_EqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 72, __pyx_L3_error)
+      __pyx_t_7 = __Pyx_PyLong_EqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 360, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, __pyx_t_7) < (0)) __PYX_ERR(0, 72, __pyx_L3_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, __pyx_t_7) < (0)) __PYX_ERR(0, 360, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
 
-      /* "core/server_client.py":73
+      /* "core/server_client.py":361
  *             )
  *             self.is_online = response.status_code == 200
  *             self.last_error = None             # <<<<<<<<<<<<<<
  *             return self.is_online
  *         except requests.exceptions.ConnectionError:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 73, __pyx_L3_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 361, __pyx_L3_error)
 
-      /* "core/server_client.py":74
+      /* "core/server_client.py":362
  *             self.is_online = response.status_code == 200
  *             self.last_error = None
  *             return self.is_online             # <<<<<<<<<<<<<<
@@ -4342,13 +9929,13 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 74, __pyx_L3_error)
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 362, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_7);
       __pyx_r = __pyx_t_7;
       __pyx_t_7 = 0;
       goto __pyx_L7_try_return;
 
-      /* "core/server_client.py":67
+      /* "core/server_client.py":355
  *     def check_connection(self):
  *         """Check if server is reachable."""
  *         try:             # <<<<<<<<<<<<<<
@@ -4363,7 +9950,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
     __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
 
-    /* "core/server_client.py":75
+    /* "core/server_client.py":363
  *             self.last_error = None
  *             return self.is_online
  *         except requests.exceptions.ConnectionError:             # <<<<<<<<<<<<<<
@@ -4371,12 +9958,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
  *             self.last_error = "Cannot connect to server. Check your internet connection."
 */
     __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_4, &__pyx_t_8);
-    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 75, __pyx_L5_except_error)
+    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 363, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 75, __pyx_L5_except_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 363, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_5);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 75, __pyx_L5_except_error)
+    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 363, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_10 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_6);
@@ -4385,30 +9972,30 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     __pyx_t_7 = 0; __pyx_t_4 = 0; __pyx_t_8 = 0;
     if (__pyx_t_10) {
       __Pyx_AddTraceback("core.server_client.ServerClient.check_connection", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_7) < 0) __PYX_ERR(0, 75, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_7) < 0) __PYX_ERR(0, 363, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_8);
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":76
+      /* "core/server_client.py":364
  *             return self.is_online
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Cannot connect to server. Check your internet connection."
  *             return False
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 76, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 364, __pyx_L5_except_error)
 
-      /* "core/server_client.py":77
+      /* "core/server_client.py":365
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Check your internet connection."             # <<<<<<<<<<<<<<
  *             return False
  *         except requests.exceptions.Timeout:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Check_y) < (0)) __PYX_ERR(0, 77, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Check_y) < (0)) __PYX_ERR(0, 365, __pyx_L5_except_error)
 
-      /* "core/server_client.py":78
+      /* "core/server_client.py":366
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Check your internet connection."
  *             return False             # <<<<<<<<<<<<<<
@@ -4424,7 +10011,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":79
+    /* "core/server_client.py":367
  *             self.last_error = "Cannot connect to server. Check your internet connection."
  *             return False
  *         except requests.exceptions.Timeout:             # <<<<<<<<<<<<<<
@@ -4432,12 +10019,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
  *             self.last_error = "Server connection timed out. Please try again."
 */
     __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_4, &__pyx_t_8);
-    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 79, __pyx_L5_except_error)
+    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 367, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 79, __pyx_L5_except_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 367, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_5);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 79, __pyx_L5_except_error)
+    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 367, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_6);
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_10 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_6);
@@ -4446,30 +10033,30 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     __pyx_t_7 = 0; __pyx_t_4 = 0; __pyx_t_8 = 0;
     if (__pyx_t_10) {
       __Pyx_AddTraceback("core.server_client.ServerClient.check_connection", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_7) < 0) __PYX_ERR(0, 79, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_8, &__pyx_t_4, &__pyx_t_7) < 0) __PYX_ERR(0, 367, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_8);
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":80
+      /* "core/server_client.py":368
  *             return False
  *         except requests.exceptions.Timeout:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Server connection timed out. Please try again."
  *             return False
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 80, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 368, __pyx_L5_except_error)
 
-      /* "core/server_client.py":81
+      /* "core/server_client.py":369
  *         except requests.exceptions.Timeout:
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."             # <<<<<<<<<<<<<<
  *             return False
  *         except Exception as e:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out_Plea) < (0)) __PYX_ERR(0, 81, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out_Plea) < (0)) __PYX_ERR(0, 369, __pyx_L5_except_error)
 
-      /* "core/server_client.py":82
+      /* "core/server_client.py":370
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."
  *             return False             # <<<<<<<<<<<<<<
@@ -4485,7 +10072,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":83
+    /* "core/server_client.py":371
  *             self.last_error = "Server connection timed out. Please try again."
  *             return False
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -4495,7 +10082,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     __pyx_t_10 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
     if (__pyx_t_10) {
       __Pyx_AddTraceback("core.server_client.ServerClient.check_connection", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_4, &__pyx_t_8) < 0) __PYX_ERR(0, 83, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_4, &__pyx_t_8) < 0) __PYX_ERR(0, 371, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_7);
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_8);
@@ -4503,31 +10090,31 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
       __pyx_v_e = __pyx_t_4;
       /*try:*/ {
 
-        /* "core/server_client.py":84
+        /* "core/server_client.py":372
  *             return False
  *         except Exception as e:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = f"Connection error: {str(e)}"
  *             return False
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 84, __pyx_L18_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 372, __pyx_L18_error)
 
-        /* "core/server_client.py":85
+        /* "core/server_client.py":373
  *         except Exception as e:
  *             self.is_online = False
  *             self.last_error = f"Connection error: {str(e)}"             # <<<<<<<<<<<<<<
  *             return False
  * 
 */
-        __pyx_t_6 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 85, __pyx_L18_error)
+        __pyx_t_6 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 373, __pyx_L18_error)
         __Pyx_GOTREF(__pyx_t_6);
-        __pyx_t_5 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Connection_error, __pyx_t_6); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 85, __pyx_L18_error)
+        __pyx_t_5 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Connection_error, __pyx_t_6); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 373, __pyx_L18_error)
         __Pyx_GOTREF(__pyx_t_5);
         __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_5) < (0)) __PYX_ERR(0, 85, __pyx_L18_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_5) < (0)) __PYX_ERR(0, 373, __pyx_L18_error)
         __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
 
-        /* "core/server_client.py":86
+        /* "core/server_client.py":374
  *             self.is_online = False
  *             self.last_error = f"Connection error: {str(e)}"
  *             return False             # <<<<<<<<<<<<<<
@@ -4543,7 +10130,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
         goto __pyx_L17_return;
       }
 
-      /* "core/server_client.py":83
+      /* "core/server_client.py":371
  *             self.last_error = "Server connection timed out. Please try again."
  *             return False
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -4594,7 +10181,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     }
     goto __pyx_L5_except_error;
 
-    /* "core/server_client.py":67
+    /* "core/server_client.py":355
  *     def check_connection(self):
  *         """Check if server is reachable."""
  *         try:             # <<<<<<<<<<<<<<
@@ -4621,8 +10208,8 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
     goto __pyx_L0;
   }
 
-  /* "core/server_client.py":65
- *             return 'Unknown'
+  /* "core/server_client.py":353
+ *         return network_details
  * 
  *     def check_connection(self):             # <<<<<<<<<<<<<<
  *         """Check if server is reachable."""
@@ -4646,7 +10233,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
   return __pyx_r;
 }
 
-/* "core/server_client.py":88
+/* "core/server_client.py":376
  *             return False
  * 
  *     def get_flaglist(self, current_version=0):             # <<<<<<<<<<<<<<
@@ -4655,16 +10242,16 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_6check_connection
 */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_9get_flaglist(PyObject *__pyx_self, 
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_21get_flaglist(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
 PyObject *__pyx_args, PyObject *__pyx_kwds
 #endif
 ); /*proto*/
-PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_8get_flaglist, "\n        Fetch flaglist from server.\n        Returns (needs_update, programs, software, version, auto_report) or (False, None, None, None, None) on error.\n        ");
-static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_9get_flaglist = {"get_flaglist", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_9get_flaglist, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_8get_flaglist};
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_9get_flaglist(PyObject *__pyx_self, 
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_20get_flaglist, "\n        Fetch flaglist from server.\n        Returns (needs_update, programs, software, version, auto_report) or (False, None, None, None, None) on error.\n        ");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_21get_flaglist = {"get_flaglist", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_21get_flaglist, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_20get_flaglist};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_21get_flaglist(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
@@ -4695,35 +10282,35 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,&__pyx_mstate_global->__pyx_n_u_current_version,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 88, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 376, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  2:
         values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 88, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 376, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 88, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 376, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_flaglist", 0) < (0)) __PYX_ERR(0, 88, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "get_flaglist", 0) < (0)) __PYX_ERR(0, 376, __pyx_L3_error)
       if (!values[1]) values[1] = __Pyx_NewRef(((PyObject *)((PyObject*)__pyx_mstate_global->__pyx_int_0)));
       for (Py_ssize_t i = __pyx_nargs; i < 1; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_flaglist", 0, 1, 2, i); __PYX_ERR(0, 88, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("get_flaglist", 0, 1, 2, i); __PYX_ERR(0, 376, __pyx_L3_error) }
       }
     } else {
       switch (__pyx_nargs) {
         case  2:
         values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 88, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 376, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 88, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 376, __pyx_L3_error)
         break;
         default: goto __pyx_L5_argtuple_error;
       }
@@ -4734,7 +10321,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("get_flaglist", 0, 1, 2, __pyx_nargs); __PYX_ERR(0, 88, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("get_flaglist", 0, 1, 2, __pyx_nargs); __PYX_ERR(0, 376, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -4745,7 +10332,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(__pyx_self, __pyx_v_self, __pyx_v_current_version);
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_20get_flaglist(__pyx_self, __pyx_v_self, __pyx_v_current_version);
 
   /* function exit code */
   for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
@@ -4755,7 +10342,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_current_version) {
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_20get_flaglist(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_current_version) {
   PyObject *__pyx_v_response = NULL;
   PyObject *__pyx_v_data = NULL;
   PyObject *__pyx_v_auto_report = NULL;
@@ -4788,7 +10375,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("get_flaglist", 0);
 
-  /* "core/server_client.py":93
+  /* "core/server_client.py":381
  *         Returns (needs_update, programs, software, version, auto_report) or (False, None, None, None, None) on error.
  *         """
  *         try:             # <<<<<<<<<<<<<<
@@ -4804,7 +10391,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     __Pyx_XGOTREF(__pyx_t_3);
     /*try:*/ {
 
-      /* "core/server_client.py":94
+      /* "core/server_client.py":382
  *         """
  *         try:
  *             response = requests.get(             # <<<<<<<<<<<<<<
@@ -4812,47 +10399,47 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *                 params={"version": current_version},
 */
       __pyx_t_5 = NULL;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 94, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 382, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 94, __pyx_L3_error)
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 382, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
 
-      /* "core/server_client.py":95
+      /* "core/server_client.py":383
  *         try:
  *             response = requests.get(
  *                 f"{self.base_url}/api/client/flaglist",             # <<<<<<<<<<<<<<
  *                 params={"version": current_version},
  *                 timeout=self.timeout
 */
-      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 95, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 383, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_6, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 95, __pyx_L3_error)
+      __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_6, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 383, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_8);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-      __pyx_t_6 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_8, __pyx_mstate_global->__pyx_kp_u_api_client_flaglist); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 95, __pyx_L3_error)
+      __pyx_t_6 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_8, __pyx_mstate_global->__pyx_kp_u_api_client_flaglist); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 383, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_6);
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
 
-      /* "core/server_client.py":96
+      /* "core/server_client.py":384
  *             response = requests.get(
  *                 f"{self.base_url}/api/client/flaglist",
  *                 params={"version": current_version},             # <<<<<<<<<<<<<<
  *                 timeout=self.timeout
  *             )
 */
-      __pyx_t_8 = __Pyx_PyDict_NewPresized(1); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 96, __pyx_L3_error)
+      __pyx_t_8 = __Pyx_PyDict_NewPresized(1); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 384, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_8);
-      if (PyDict_SetItem(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_version, __pyx_v_current_version) < (0)) __PYX_ERR(0, 96, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_version, __pyx_v_current_version) < (0)) __PYX_ERR(0, 384, __pyx_L3_error)
 
-      /* "core/server_client.py":97
+      /* "core/server_client.py":385
  *                 f"{self.base_url}/api/client/flaglist",
  *                 params={"version": current_version},
  *                 timeout=self.timeout             # <<<<<<<<<<<<<<
  *             )
  * 
 */
-      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 97, __pyx_L3_error)
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 385, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_9);
       __pyx_t_10 = 1;
       #if CYTHON_UNPACK_METHODS
@@ -4868,10 +10455,10 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
       #endif
       {
         PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 2 : 0)] = {__pyx_t_5, __pyx_t_6};
-        __pyx_t_11 = __Pyx_MakeVectorcallBuilderKwds(2); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 94, __pyx_L3_error)
+        __pyx_t_11 = __Pyx_MakeVectorcallBuilderKwds(2); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 382, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_11);
-        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_params, __pyx_t_8, __pyx_t_11, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 94, __pyx_L3_error)
-        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_t_9, __pyx_t_11, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 94, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_params, __pyx_t_8, __pyx_t_11, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 382, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_t_9, __pyx_t_11, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 382, __pyx_L3_error)
         __pyx_t_4 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_7, __pyx_callargs+__pyx_t_10, (2-__pyx_t_10) | (__pyx_t_10*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_11);
         __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
         __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
@@ -4879,26 +10466,26 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 94, __pyx_L3_error)
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 382, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
       }
       __pyx_v_response = __pyx_t_4;
       __pyx_t_4 = 0;
 
-      /* "core/server_client.py":100
+      /* "core/server_client.py":388
  *             )
  * 
  *             if response.status_code == 200:             # <<<<<<<<<<<<<<
  *                 data = response.json()
  *                 self.is_online = True
 */
-      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 100, __pyx_L3_error)
+      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 388, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_4);
-      __pyx_t_12 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0)); if (unlikely((__pyx_t_12 < 0))) __PYX_ERR(0, 100, __pyx_L3_error)
+      __pyx_t_12 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0)); if (unlikely((__pyx_t_12 < 0))) __PYX_ERR(0, 388, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       if (__pyx_t_12) {
 
-        /* "core/server_client.py":101
+        /* "core/server_client.py":389
  * 
  *             if response.status_code == 200:
  *                 data = response.json()             # <<<<<<<<<<<<<<
@@ -4912,31 +10499,31 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
           PyObject *__pyx_callargs[2] = {__pyx_t_7, NULL};
           __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_json, __pyx_callargs+__pyx_t_10, (1-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
-          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 101, __pyx_L3_error)
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 389, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_4);
         }
         __pyx_v_data = __pyx_t_4;
         __pyx_t_4 = 0;
 
-        /* "core/server_client.py":102
+        /* "core/server_client.py":390
  *             if response.status_code == 200:
  *                 data = response.json()
  *                 self.is_online = True             # <<<<<<<<<<<<<<
  *                 self.last_error = None
  * 
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_True) < (0)) __PYX_ERR(0, 102, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_True) < (0)) __PYX_ERR(0, 390, __pyx_L3_error)
 
-        /* "core/server_client.py":103
+        /* "core/server_client.py":391
  *                 data = response.json()
  *                 self.is_online = True
  *                 self.last_error = None             # <<<<<<<<<<<<<<
  * 
  *                 # Extract auto-report settings
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 103, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 391, __pyx_L3_error)
 
-        /* "core/server_client.py":106
+        /* "core/server_client.py":394
  * 
  *                 # Extract auto-report settings
  *                 auto_report = data.get('autoReport', {             # <<<<<<<<<<<<<<
@@ -4946,31 +10533,31 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
         __pyx_t_7 = __pyx_v_data;
         __Pyx_INCREF(__pyx_t_7);
 
-        /* "core/server_client.py":107
+        /* "core/server_client.py":395
  *                 # Extract auto-report settings
  *                 auto_report = data.get('autoReport', {
  *                     'enabled': True,             # <<<<<<<<<<<<<<
  *                     'intervalMinutes': 30,
  *                     'frequency': 3
 */
-        __pyx_t_11 = __Pyx_PyDict_NewPresized(3); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 107, __pyx_L3_error)
+        __pyx_t_11 = __Pyx_PyDict_NewPresized(3); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 395, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_11);
-        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_enabled, Py_True) < (0)) __PYX_ERR(0, 107, __pyx_L3_error)
-        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_intervalMinutes, __pyx_mstate_global->__pyx_int_30) < (0)) __PYX_ERR(0, 107, __pyx_L3_error)
-        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_mstate_global->__pyx_int_3) < (0)) __PYX_ERR(0, 107, __pyx_L3_error)
+        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_enabled, Py_True) < (0)) __PYX_ERR(0, 395, __pyx_L3_error)
+        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_intervalMinutes, __pyx_mstate_global->__pyx_int_30) < (0)) __PYX_ERR(0, 395, __pyx_L3_error)
+        if (PyDict_SetItem(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_frequency, __pyx_mstate_global->__pyx_int_3) < (0)) __PYX_ERR(0, 395, __pyx_L3_error)
         __pyx_t_10 = 0;
         {
           PyObject *__pyx_callargs[3] = {__pyx_t_7, __pyx_mstate_global->__pyx_n_u_autoReport, __pyx_t_11};
           __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_10, (3-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
           __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
-          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 106, __pyx_L3_error)
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 394, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_4);
         }
         __pyx_v_auto_report = __pyx_t_4;
         __pyx_t_4 = 0;
 
-        /* "core/server_client.py":112
+        /* "core/server_client.py":400
  *                 })
  * 
  *                 return (             # <<<<<<<<<<<<<<
@@ -4979,20 +10566,20 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
 */
         __Pyx_XDECREF(__pyx_r);
 
-        /* "core/server_client.py":113
+        /* "core/server_client.py":401
  * 
  *                 return (
  *                     data.get('needsUpdate', False),             # <<<<<<<<<<<<<<
  *                     data.get('programs', []),
  *                     data.get('software', []),
 */
-        __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 113, __pyx_L3_error)
+        __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 401, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
-        __pyx_t_11 = __Pyx_PyObject_Call(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[3], NULL); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 113, __pyx_L3_error)
+        __pyx_t_11 = __Pyx_PyObject_Call(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[5], NULL); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 401, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_11);
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-        /* "core/server_client.py":114
+        /* "core/server_client.py":402
  *                 return (
  *                     data.get('needsUpdate', False),
  *                     data.get('programs', []),             # <<<<<<<<<<<<<<
@@ -5001,7 +10588,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
 */
         __pyx_t_7 = __pyx_v_data;
         __Pyx_INCREF(__pyx_t_7);
-        __pyx_t_9 = PyList_New(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 114, __pyx_L3_error)
+        __pyx_t_9 = PyList_New(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 402, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_9);
         __pyx_t_10 = 0;
         {
@@ -5009,11 +10596,11 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
           __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_10, (3-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
           __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 114, __pyx_L3_error)
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 402, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_4);
         }
 
-        /* "core/server_client.py":115
+        /* "core/server_client.py":403
  *                     data.get('needsUpdate', False),
  *                     data.get('programs', []),
  *                     data.get('software', []),             # <<<<<<<<<<<<<<
@@ -5022,7 +10609,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
 */
         __pyx_t_7 = __pyx_v_data;
         __Pyx_INCREF(__pyx_t_7);
-        __pyx_t_8 = PyList_New(0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 115, __pyx_L3_error)
+        __pyx_t_8 = PyList_New(0); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 403, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
         __pyx_t_10 = 0;
         {
@@ -5030,11 +10617,11 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
           __pyx_t_9 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_10, (3-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
           __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-          if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 115, __pyx_L3_error)
+          if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 403, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_9);
         }
 
-        /* "core/server_client.py":116
+        /* "core/server_client.py":404
  *                     data.get('programs', []),
  *                     data.get('software', []),
  *                     data.get('version', current_version),             # <<<<<<<<<<<<<<
@@ -5048,30 +10635,30 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
           PyObject *__pyx_callargs[3] = {__pyx_t_7, __pyx_mstate_global->__pyx_n_u_version, __pyx_v_current_version};
           __pyx_t_8 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_10, (3-__pyx_t_10) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
-          if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 116, __pyx_L3_error)
+          if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 404, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_8);
         }
 
-        /* "core/server_client.py":113
+        /* "core/server_client.py":401
  * 
  *                 return (
  *                     data.get('needsUpdate', False),             # <<<<<<<<<<<<<<
  *                     data.get('programs', []),
  *                     data.get('software', []),
 */
-        __pyx_t_7 = PyTuple_New(5); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 113, __pyx_L3_error)
+        __pyx_t_7 = PyTuple_New(5); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 401, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_7);
         __Pyx_GIVEREF(__pyx_t_11);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 0, __pyx_t_11) != (0)) __PYX_ERR(0, 113, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 0, __pyx_t_11) != (0)) __PYX_ERR(0, 401, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_4);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 1, __pyx_t_4) != (0)) __PYX_ERR(0, 113, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 1, __pyx_t_4) != (0)) __PYX_ERR(0, 401, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_9);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 2, __pyx_t_9) != (0)) __PYX_ERR(0, 113, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 2, __pyx_t_9) != (0)) __PYX_ERR(0, 401, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_8);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 3, __pyx_t_8) != (0)) __PYX_ERR(0, 113, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 3, __pyx_t_8) != (0)) __PYX_ERR(0, 401, __pyx_L3_error);
         __Pyx_INCREF(__pyx_v_auto_report);
         __Pyx_GIVEREF(__pyx_v_auto_report);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 4, __pyx_v_auto_report) != (0)) __PYX_ERR(0, 113, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 4, __pyx_v_auto_report) != (0)) __PYX_ERR(0, 401, __pyx_L3_error);
         __pyx_t_11 = 0;
         __pyx_t_4 = 0;
         __pyx_t_9 = 0;
@@ -5080,7 +10667,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
         __pyx_t_7 = 0;
         goto __pyx_L7_try_return;
 
-        /* "core/server_client.py":100
+        /* "core/server_client.py":388
  *             )
  * 
  *             if response.status_code == 200:             # <<<<<<<<<<<<<<
@@ -5089,7 +10676,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
 */
       }
 
-      /* "core/server_client.py":120
+      /* "core/server_client.py":408
  *                 )
  *             else:
  *                 self.last_error = f"Server error: {response.status_code}"             # <<<<<<<<<<<<<<
@@ -5097,18 +10684,18 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  * 
 */
       /*else*/ {
-        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 120, __pyx_L3_error)
+        __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 408, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_7);
-        __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_7, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 120, __pyx_L3_error)
+        __pyx_t_8 = __Pyx_PyObject_FormatSimple(__pyx_t_7, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 408, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
-        __pyx_t_7 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Server_error, __pyx_t_8); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 120, __pyx_L3_error)
+        __pyx_t_7 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Server_error, __pyx_t_8); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 408, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_7);
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_7) < (0)) __PYX_ERR(0, 120, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_7) < (0)) __PYX_ERR(0, 408, __pyx_L3_error)
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
 
-        /* "core/server_client.py":121
+        /* "core/server_client.py":409
  *             else:
  *                 self.last_error = f"Server error: {response.status_code}"
  *                 return (False, None, None, None, None)             # <<<<<<<<<<<<<<
@@ -5116,12 +10703,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *         except requests.exceptions.ConnectionError:
 */
         __Pyx_XDECREF(__pyx_r);
-        __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[4]);
-        __pyx_r = __pyx_mstate_global->__pyx_tuple[4];
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[6]);
+        __pyx_r = __pyx_mstate_global->__pyx_tuple[6];
         goto __pyx_L7_try_return;
       }
 
-      /* "core/server_client.py":93
+      /* "core/server_client.py":381
  *         Returns (needs_update, programs, software, version, auto_report) or (False, None, None, None, None) on error.
  *         """
  *         try:             # <<<<<<<<<<<<<<
@@ -5138,7 +10725,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
     __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "core/server_client.py":123
+    /* "core/server_client.py":411
  *                 return (False, None, None, None, None)
  * 
  *         except requests.exceptions.ConnectionError:             # <<<<<<<<<<<<<<
@@ -5146,12 +10733,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *             self.last_error = "Cannot connect to server. Running in offline mode."
 */
     __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9);
-    __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 123, __pyx_L5_except_error)
+    __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 411, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_4);
-    __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 123, __pyx_L5_except_error)
+    __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 411, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_11);
     __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-    __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 123, __pyx_L5_except_error)
+    __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 411, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_4);
     __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
     __pyx_t_13 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_4);
@@ -5160,30 +10747,30 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     __pyx_t_7 = 0; __pyx_t_8 = 0; __pyx_t_9 = 0;
     if (__pyx_t_13) {
       __Pyx_AddTraceback("core.server_client.ServerClient.get_flaglist", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_8, &__pyx_t_7) < 0) __PYX_ERR(0, 123, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_8, &__pyx_t_7) < 0) __PYX_ERR(0, 411, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_9);
       __Pyx_XGOTREF(__pyx_t_8);
       __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":124
+      /* "core/server_client.py":412
  * 
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Cannot connect to server. Running in offline mode."
  *             return (False, None, None, None, None)
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 124, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 412, __pyx_L5_except_error)
 
-      /* "core/server_client.py":125
+      /* "core/server_client.py":413
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Running in offline mode."             # <<<<<<<<<<<<<<
  *             return (False, None, None, None, None)
  *         except requests.exceptions.Timeout:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Running) < (0)) __PYX_ERR(0, 125, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Running) < (0)) __PYX_ERR(0, 413, __pyx_L5_except_error)
 
-      /* "core/server_client.py":126
+      /* "core/server_client.py":414
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Running in offline mode."
  *             return (False, None, None, None, None)             # <<<<<<<<<<<<<<
@@ -5191,15 +10778,15 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[4]);
-      __pyx_r = __pyx_mstate_global->__pyx_tuple[4];
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[6]);
+      __pyx_r = __pyx_mstate_global->__pyx_tuple[6];
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":127
+    /* "core/server_client.py":415
  *             self.last_error = "Cannot connect to server. Running in offline mode."
  *             return (False, None, None, None, None)
  *         except requests.exceptions.Timeout:             # <<<<<<<<<<<<<<
@@ -5207,12 +10794,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *             self.last_error = "Server connection timed out."
 */
     __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9);
-    __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 127, __pyx_L5_except_error)
+    __Pyx_GetModuleGlobalName(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 415, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_4);
-    __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 127, __pyx_L5_except_error)
+    __pyx_t_11 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 415, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_11);
     __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-    __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 127, __pyx_L5_except_error)
+    __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_11, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 415, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_4);
     __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
     __pyx_t_13 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_4);
@@ -5221,30 +10808,30 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     __pyx_t_7 = 0; __pyx_t_8 = 0; __pyx_t_9 = 0;
     if (__pyx_t_13) {
       __Pyx_AddTraceback("core.server_client.ServerClient.get_flaglist", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_8, &__pyx_t_7) < 0) __PYX_ERR(0, 127, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_8, &__pyx_t_7) < 0) __PYX_ERR(0, 415, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_9);
       __Pyx_XGOTREF(__pyx_t_8);
       __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":128
+      /* "core/server_client.py":416
  *             return (False, None, None, None, None)
  *         except requests.exceptions.Timeout:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Server connection timed out."
  *             return (False, None, None, None, None)
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 128, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 416, __pyx_L5_except_error)
 
-      /* "core/server_client.py":129
+      /* "core/server_client.py":417
  *         except requests.exceptions.Timeout:
  *             self.is_online = False
  *             self.last_error = "Server connection timed out."             # <<<<<<<<<<<<<<
  *             return (False, None, None, None, None)
  *         except Exception as e:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out) < (0)) __PYX_ERR(0, 129, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out) < (0)) __PYX_ERR(0, 417, __pyx_L5_except_error)
 
-      /* "core/server_client.py":130
+      /* "core/server_client.py":418
  *             self.is_online = False
  *             self.last_error = "Server connection timed out."
  *             return (False, None, None, None, None)             # <<<<<<<<<<<<<<
@@ -5252,15 +10839,15 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[4]);
-      __pyx_r = __pyx_mstate_global->__pyx_tuple[4];
+      __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[6]);
+      __pyx_r = __pyx_mstate_global->__pyx_tuple[6];
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":131
+    /* "core/server_client.py":419
  *             self.last_error = "Server connection timed out."
  *             return (False, None, None, None, None)
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -5270,7 +10857,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     __pyx_t_13 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
     if (__pyx_t_13) {
       __Pyx_AddTraceback("core.server_client.ServerClient.get_flaglist", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9) < 0) __PYX_ERR(0, 131, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9) < 0) __PYX_ERR(0, 419, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_7);
       __Pyx_XGOTREF(__pyx_t_8);
       __Pyx_XGOTREF(__pyx_t_9);
@@ -5278,31 +10865,31 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
       __pyx_v_e = __pyx_t_8;
       /*try:*/ {
 
-        /* "core/server_client.py":132
+        /* "core/server_client.py":420
  *             return (False, None, None, None, None)
  *         except Exception as e:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = f"Error fetching flaglist: {str(e)}"
  *             return (False, None, None, None, None)
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 132, __pyx_L19_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 420, __pyx_L19_error)
 
-        /* "core/server_client.py":133
+        /* "core/server_client.py":421
  *         except Exception as e:
  *             self.is_online = False
  *             self.last_error = f"Error fetching flaglist: {str(e)}"             # <<<<<<<<<<<<<<
  *             return (False, None, None, None, None)
  * 
 */
-        __pyx_t_4 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 133, __pyx_L19_error)
+        __pyx_t_4 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 421, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_4);
-        __pyx_t_11 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_fetching_flaglist, __pyx_t_4); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 133, __pyx_L19_error)
+        __pyx_t_11 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Error_fetching_flaglist, __pyx_t_4); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 421, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_11);
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_11) < (0)) __PYX_ERR(0, 133, __pyx_L19_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_11) < (0)) __PYX_ERR(0, 421, __pyx_L19_error)
         __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
 
-        /* "core/server_client.py":134
+        /* "core/server_client.py":422
  *             self.is_online = False
  *             self.last_error = f"Error fetching flaglist: {str(e)}"
  *             return (False, None, None, None, None)             # <<<<<<<<<<<<<<
@@ -5310,15 +10897,15 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
  *     def submit_data(self, name, roll_number, email, all_processes, all_software):
 */
         __Pyx_XDECREF(__pyx_r);
-        __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[4]);
-        __pyx_r = __pyx_mstate_global->__pyx_tuple[4];
+        __Pyx_INCREF(__pyx_mstate_global->__pyx_tuple[6]);
+        __pyx_r = __pyx_mstate_global->__pyx_tuple[6];
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         goto __pyx_L18_return;
       }
 
-      /* "core/server_client.py":131
+      /* "core/server_client.py":419
  *             self.last_error = "Server connection timed out."
  *             return (False, None, None, None, None)
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -5371,7 +10958,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     }
     goto __pyx_L5_except_error;
 
-    /* "core/server_client.py":93
+    /* "core/server_client.py":381
  *         Returns (needs_update, programs, software, version, auto_report) or (False, None, None, None, None) on error.
  *         """
  *         try:             # <<<<<<<<<<<<<<
@@ -5398,7 +10985,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
     goto __pyx_L0;
   }
 
-  /* "core/server_client.py":88
+  /* "core/server_client.py":376
  *             return False
  * 
  *     def get_flaglist(self, current_version=0):             # <<<<<<<<<<<<<<
@@ -5427,7 +11014,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
   return __pyx_r;
 }
 
-/* "core/server_client.py":136
+/* "core/server_client.py":424
  *             return (False, None, None, None, None)
  * 
  *     def submit_data(self, name, roll_number, email, all_processes, all_software):             # <<<<<<<<<<<<<<
@@ -5436,16 +11023,16 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_8get_flaglist(CYT
 */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_11submit_data(PyObject *__pyx_self, 
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_23submit_data(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
 PyObject *__pyx_args, PyObject *__pyx_kwds
 #endif
 ); /*proto*/
-PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_10submit_data, "\n        Submit scan data to server.\n        Returns (success, message, submission_id).\n        ");
-static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_11submit_data = {"submit_data", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_11submit_data, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_10submit_data};
-static PyObject *__pyx_pw_4core_13server_client_12ServerClient_11submit_data(PyObject *__pyx_self, 
+PyDoc_STRVAR(__pyx_doc_4core_13server_client_12ServerClient_22submit_data, "\n        Submit scan data to server.\n        Returns (success, message, submission_id).\n        ");
+static PyMethodDef __pyx_mdef_4core_13server_client_12ServerClient_23submit_data = {"submit_data", (PyCFunction)(void(*)(void))(__Pyx_PyCFunction_FastCallWithKeywords)__pyx_pw_4core_13server_client_12ServerClient_23submit_data, __Pyx_METH_FASTCALL|METH_KEYWORDS, __pyx_doc_4core_13server_client_12ServerClient_22submit_data};
+static PyObject *__pyx_pw_4core_13server_client_12ServerClient_23submit_data(PyObject *__pyx_self, 
 #if CYTHON_METH_FASTCALL
 PyObject *const *__pyx_args, Py_ssize_t __pyx_nargs, PyObject *__pyx_kwds
 #else
@@ -5480,56 +11067,56 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   {
     PyObject ** const __pyx_pyargnames[] = {&__pyx_mstate_global->__pyx_n_u_self,&__pyx_mstate_global->__pyx_n_u_name,&__pyx_mstate_global->__pyx_n_u_roll_number,&__pyx_mstate_global->__pyx_n_u_email,&__pyx_mstate_global->__pyx_n_u_all_processes,&__pyx_mstate_global->__pyx_n_u_all_software,0};
     const Py_ssize_t __pyx_kwds_len = (__pyx_kwds) ? __Pyx_NumKwargs_FASTCALL(__pyx_kwds) : 0;
-    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 136, __pyx_L3_error)
+    if (unlikely(__pyx_kwds_len) < 0) __PYX_ERR(0, 424, __pyx_L3_error)
     if (__pyx_kwds_len > 0) {
       switch (__pyx_nargs) {
         case  6:
         values[5] = __Pyx_ArgRef_FASTCALL(__pyx_args, 5);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[5])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[5])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  5:
         values[4] = __Pyx_ArgRef_FASTCALL(__pyx_args, 4);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[4])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[4])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  4:
         values[3] = __Pyx_ArgRef_FASTCALL(__pyx_args, 3);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[3])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[3])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  3:
         values[2] = __Pyx_ArgRef_FASTCALL(__pyx_args, 2);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[2])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[2])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  2:
         values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  1:
         values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 136, __pyx_L3_error)
+        if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 424, __pyx_L3_error)
         CYTHON_FALLTHROUGH;
         case  0: break;
         default: goto __pyx_L5_argtuple_error;
       }
       const Py_ssize_t kwd_pos_args = __pyx_nargs;
-      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "submit_data", 0) < (0)) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (__Pyx_ParseKeywords(__pyx_kwds, __pyx_kwvalues, __pyx_pyargnames, 0, values, kwd_pos_args, __pyx_kwds_len, "submit_data", 0) < (0)) __PYX_ERR(0, 424, __pyx_L3_error)
       for (Py_ssize_t i = __pyx_nargs; i < 6; i++) {
-        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("submit_data", 1, 6, 6, i); __PYX_ERR(0, 136, __pyx_L3_error) }
+        if (unlikely(!values[i])) { __Pyx_RaiseArgtupleInvalid("submit_data", 1, 6, 6, i); __PYX_ERR(0, 424, __pyx_L3_error) }
       }
     } else if (unlikely(__pyx_nargs != 6)) {
       goto __pyx_L5_argtuple_error;
     } else {
       values[0] = __Pyx_ArgRef_FASTCALL(__pyx_args, 0);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[0])) __PYX_ERR(0, 424, __pyx_L3_error)
       values[1] = __Pyx_ArgRef_FASTCALL(__pyx_args, 1);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[1])) __PYX_ERR(0, 424, __pyx_L3_error)
       values[2] = __Pyx_ArgRef_FASTCALL(__pyx_args, 2);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[2])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[2])) __PYX_ERR(0, 424, __pyx_L3_error)
       values[3] = __Pyx_ArgRef_FASTCALL(__pyx_args, 3);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[3])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[3])) __PYX_ERR(0, 424, __pyx_L3_error)
       values[4] = __Pyx_ArgRef_FASTCALL(__pyx_args, 4);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[4])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[4])) __PYX_ERR(0, 424, __pyx_L3_error)
       values[5] = __Pyx_ArgRef_FASTCALL(__pyx_args, 5);
-      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[5])) __PYX_ERR(0, 136, __pyx_L3_error)
+      if (!CYTHON_ASSUME_SAFE_MACROS && unlikely(!values[5])) __PYX_ERR(0, 424, __pyx_L3_error)
     }
     __pyx_v_self = values[0];
     __pyx_v_name = values[1];
@@ -5540,7 +11127,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   }
   goto __pyx_L6_skip;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("submit_data", 1, 6, 6, __pyx_nargs); __PYX_ERR(0, 136, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("submit_data", 1, 6, 6, __pyx_nargs); __PYX_ERR(0, 424, __pyx_L3_error)
   __pyx_L6_skip:;
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L3_error:;
@@ -5551,7 +11138,7 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_10submit_data(__pyx_self, __pyx_v_self, __pyx_v_name, __pyx_v_roll_number, __pyx_v_email, __pyx_v_all_processes, __pyx_v_all_software);
+  __pyx_r = __pyx_pf_4core_13server_client_12ServerClient_22submit_data(__pyx_self, __pyx_v_self, __pyx_v_name, __pyx_v_roll_number, __pyx_v_email, __pyx_v_all_processes, __pyx_v_all_software);
 
   /* function exit code */
   for (Py_ssize_t __pyx_temp=0; __pyx_temp < (Py_ssize_t)(sizeof(values)/sizeof(values[0])); ++__pyx_temp) {
@@ -5561,7 +11148,8 @@ PyObject *__pyx_args, PyObject *__pyx_kwds
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_name, PyObject *__pyx_v_roll_number, PyObject *__pyx_v_email, PyObject *__pyx_v_all_processes, PyObject *__pyx_v_all_software) {
+static PyObject *__pyx_pf_4core_13server_client_12ServerClient_22submit_data(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_self, PyObject *__pyx_v_name, PyObject *__pyx_v_roll_number, PyObject *__pyx_v_email, PyObject *__pyx_v_all_processes, PyObject *__pyx_v_all_software) {
+  PyObject *__pyx_v_network_details = NULL;
   PyObject *__pyx_v_payload = NULL;
   PyObject *__pyx_v_response = NULL;
   PyObject *__pyx_v_data = NULL;
@@ -5574,8 +11162,8 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
   PyObject *__pyx_t_3 = NULL;
   PyObject *__pyx_t_4 = NULL;
   PyObject *__pyx_t_5 = NULL;
-  PyObject *__pyx_t_6 = NULL;
-  size_t __pyx_t_7;
+  size_t __pyx_t_6;
+  PyObject *__pyx_t_7 = NULL;
   PyObject *__pyx_t_8 = NULL;
   PyObject *__pyx_t_9 = NULL;
   PyObject *__pyx_t_10 = NULL;
@@ -5594,12 +11182,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("submit_data", 0);
 
-  /* "core/server_client.py":141
+  /* "core/server_client.py":429
  *         Returns (success, message, submission_id).
  *         """
  *         try:             # <<<<<<<<<<<<<<
- *             payload = {
- *                 "name": name,
+ *             # Get comprehensive network details
+ *             network_details = self.get_network_details()
 */
   {
     __Pyx_PyThreadState_declare
@@ -5610,88 +11198,164 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
     __Pyx_XGOTREF(__pyx_t_3);
     /*try:*/ {
 
-      /* "core/server_client.py":143
+      /* "core/server_client.py":431
  *         try:
+ *             # Get comprehensive network details
+ *             network_details = self.get_network_details()             # <<<<<<<<<<<<<<
+ * 
+ *             payload = {
+*/
+      __pyx_t_5 = __pyx_v_self;
+      __Pyx_INCREF(__pyx_t_5);
+      __pyx_t_6 = 0;
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_5, NULL};
+        __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_network_details, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 431, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_4);
+      }
+      __pyx_v_network_details = __pyx_t_4;
+      __pyx_t_4 = 0;
+
+      /* "core/server_client.py":434
+ * 
  *             payload = {
  *                 "name": name,             # <<<<<<<<<<<<<<
  *                 "rollNumber": roll_number,
  *                 "email": email,
 */
-      __pyx_t_4 = __Pyx_PyDict_NewPresized(7); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 143, __pyx_L3_error)
+      __pyx_t_4 = __Pyx_PyDict_NewPresized(9); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 434, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_4);
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_name, __pyx_v_name) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_name, __pyx_v_name) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
 
-      /* "core/server_client.py":144
+      /* "core/server_client.py":435
  *             payload = {
  *                 "name": name,
  *                 "rollNumber": roll_number,             # <<<<<<<<<<<<<<
  *                 "email": email,
- *                 "ipAddress": self.get_local_ip(),
+ *                 "ipAddress": network_details.get('localIp', self.get_local_ip()),
 */
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_rollNumber, __pyx_v_roll_number) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_rollNumber, __pyx_v_roll_number) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
 
-      /* "core/server_client.py":145
+      /* "core/server_client.py":436
  *                 "name": name,
  *                 "rollNumber": roll_number,
  *                 "email": email,             # <<<<<<<<<<<<<<
- *                 "ipAddress": self.get_local_ip(),
+ *                 "ipAddress": network_details.get('localIp', self.get_local_ip()),
  *                 "buildHash": self.build_hash,
 */
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_email, __pyx_v_email) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_email, __pyx_v_email) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
 
-      /* "core/server_client.py":146
+      /* "core/server_client.py":437
  *                 "rollNumber": roll_number,
  *                 "email": email,
- *                 "ipAddress": self.get_local_ip(),             # <<<<<<<<<<<<<<
+ *                 "ipAddress": network_details.get('localIp', self.get_local_ip()),             # <<<<<<<<<<<<<<
  *                 "buildHash": self.build_hash,
- *                 "processes": all_processes,
+ *                 "platform": platform.system(),
 */
-      __pyx_t_6 = __pyx_v_self;
-      __Pyx_INCREF(__pyx_t_6);
-      __pyx_t_7 = 0;
+      __pyx_t_7 = __pyx_v_network_details;
+      __Pyx_INCREF(__pyx_t_7);
+      __pyx_t_9 = __pyx_v_self;
+      __Pyx_INCREF(__pyx_t_9);
+      __pyx_t_6 = 0;
       {
-        PyObject *__pyx_callargs[2] = {__pyx_t_6, NULL};
-        __pyx_t_5 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_local_ip, __pyx_callargs+__pyx_t_7, (1-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
-        __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
-        if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 146, __pyx_L3_error)
+        PyObject *__pyx_callargs[2] = {__pyx_t_9, NULL};
+        __pyx_t_8 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get_local_ip, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
+        if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 437, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_8);
+      }
+      __pyx_t_6 = 0;
+      {
+        PyObject *__pyx_callargs[3] = {__pyx_t_7, __pyx_mstate_global->__pyx_n_u_localIp, __pyx_t_8};
+        __pyx_t_5 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_6, (3-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
+        __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
+        if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 437, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_5);
       }
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_ipAddress, __pyx_t_5) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_ipAddress, __pyx_t_5) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
 
-      /* "core/server_client.py":147
+      /* "core/server_client.py":438
  *                 "email": email,
- *                 "ipAddress": self.get_local_ip(),
+ *                 "ipAddress": network_details.get('localIp', self.get_local_ip()),
  *                 "buildHash": self.build_hash,             # <<<<<<<<<<<<<<
+ *                 "platform": platform.system(),
  *                 "processes": all_processes,
- *                 "software": all_software
 */
-      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_build_hash); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 147, __pyx_L3_error)
+      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_build_hash); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 438, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_5);
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_buildHash, __pyx_t_5) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_buildHash, __pyx_t_5) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
 
-      /* "core/server_client.py":148
- *                 "ipAddress": self.get_local_ip(),
+      /* "core/server_client.py":439
+ *                 "ipAddress": network_details.get('localIp', self.get_local_ip()),
  *                 "buildHash": self.build_hash,
+ *                 "platform": platform.system(),             # <<<<<<<<<<<<<<
+ *                 "processes": all_processes,
+ *                 "software": all_software,
+*/
+      __pyx_t_8 = NULL;
+      __Pyx_GetModuleGlobalName(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_platform); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 439, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_7, __pyx_mstate_global->__pyx_n_u_system); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 439, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+      __pyx_t_6 = 1;
+      #if CYTHON_UNPACK_METHODS
+      if (unlikely(PyMethod_Check(__pyx_t_9))) {
+        __pyx_t_8 = PyMethod_GET_SELF(__pyx_t_9);
+        assert(__pyx_t_8);
+        PyObject* __pyx__function = PyMethod_GET_FUNCTION(__pyx_t_9);
+        __Pyx_INCREF(__pyx_t_8);
+        __Pyx_INCREF(__pyx__function);
+        __Pyx_DECREF_SET(__pyx_t_9, __pyx__function);
+        __pyx_t_6 = 0;
+      }
+      #endif
+      {
+        PyObject *__pyx_callargs[2] = {__pyx_t_8, NULL};
+        __pyx_t_5 = __Pyx_PyObject_FastCall((PyObject*)__pyx_t_9, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+        __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 439, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_5);
+      }
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_platform, __pyx_t_5) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
+      __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
+
+      /* "core/server_client.py":440
+ *                 "buildHash": self.build_hash,
+ *                 "platform": platform.system(),
  *                 "processes": all_processes,             # <<<<<<<<<<<<<<
- *                 "software": all_software
+ *                 "software": all_software,
+ *                 "networkDetails": network_details
+*/
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_processes, __pyx_v_all_processes) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
+
+      /* "core/server_client.py":441
+ *                 "platform": platform.system(),
+ *                 "processes": all_processes,
+ *                 "software": all_software,             # <<<<<<<<<<<<<<
+ *                 "networkDetails": network_details
  *             }
 */
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_processes, __pyx_v_all_processes) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_software, __pyx_v_all_software) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
 
-      /* "core/server_client.py":149
- *                 "buildHash": self.build_hash,
+      /* "core/server_client.py":442
  *                 "processes": all_processes,
- *                 "software": all_software             # <<<<<<<<<<<<<<
+ *                 "software": all_software,
+ *                 "networkDetails": network_details             # <<<<<<<<<<<<<<
  *             }
  * 
 */
-      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_software, __pyx_v_all_software) < (0)) __PYX_ERR(0, 143, __pyx_L3_error)
+      if (PyDict_SetItem(__pyx_t_4, __pyx_mstate_global->__pyx_n_u_networkDetails, __pyx_v_network_details) < (0)) __PYX_ERR(0, 434, __pyx_L3_error)
       __pyx_v_payload = ((PyObject*)__pyx_t_4);
       __pyx_t_4 = 0;
 
-      /* "core/server_client.py":152
+      /* "core/server_client.py":445
  *             }
  * 
  *             response = requests.post(             # <<<<<<<<<<<<<<
@@ -5699,38 +11363,38 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *                 json=payload,
 */
       __pyx_t_5 = NULL;
-      __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 152, __pyx_L3_error)
-      __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_post); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 152, __pyx_L3_error)
+      __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 445, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_post); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 445, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_8);
-      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-      /* "core/server_client.py":153
+      /* "core/server_client.py":446
  * 
  *             response = requests.post(
  *                 f"{self.base_url}/api/client/submit",             # <<<<<<<<<<<<<<
  *                 json=payload,
  *                 timeout=self.timeout
 */
-      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 153, __pyx_L3_error)
-      __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_9 = __Pyx_PyObject_FormatSimple(__pyx_t_6, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 153, __pyx_L3_error)
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_base_url); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 446, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_9);
-      __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-      __pyx_t_6 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_9, __pyx_mstate_global->__pyx_kp_u_api_client_submit); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 153, __pyx_L3_error)
-      __Pyx_GOTREF(__pyx_t_6);
+      __pyx_t_7 = __Pyx_PyObject_FormatSimple(__pyx_t_9, __pyx_mstate_global->__pyx_empty_unicode); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 446, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      __pyx_t_9 = __Pyx_PyUnicode_Concat__Pyx_ReferenceSharing_OwnStrongReferenceInPlace(__pyx_t_7, __pyx_mstate_global->__pyx_kp_u_api_client_submit); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 446, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
 
-      /* "core/server_client.py":155
+      /* "core/server_client.py":448
  *                 f"{self.base_url}/api/client/submit",
  *                 json=payload,
  *                 timeout=self.timeout             # <<<<<<<<<<<<<<
  *             )
  * 
 */
-      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 155, __pyx_L3_error)
-      __Pyx_GOTREF(__pyx_t_9);
-      __pyx_t_7 = 1;
+      __pyx_t_7 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_timeout); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 448, __pyx_L3_error)
+      __Pyx_GOTREF(__pyx_t_7);
+      __pyx_t_6 = 1;
       #if CYTHON_UNPACK_METHODS
       if (unlikely(PyMethod_Check(__pyx_t_8))) {
         __pyx_t_5 = PyMethod_GET_SELF(__pyx_t_8);
@@ -5739,41 +11403,41 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
         __Pyx_INCREF(__pyx_t_5);
         __Pyx_INCREF(__pyx__function);
         __Pyx_DECREF_SET(__pyx_t_8, __pyx__function);
-        __pyx_t_7 = 0;
+        __pyx_t_6 = 0;
       }
       #endif
       {
-        PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 2 : 0)] = {__pyx_t_5, __pyx_t_6};
-        __pyx_t_10 = __Pyx_MakeVectorcallBuilderKwds(2); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 152, __pyx_L3_error)
+        PyObject *__pyx_callargs[2 + ((CYTHON_VECTORCALL) ? 2 : 0)] = {__pyx_t_5, __pyx_t_9};
+        __pyx_t_10 = __Pyx_MakeVectorcallBuilderKwds(2); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 445, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_10);
-        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_json, __pyx_v_payload, __pyx_t_10, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 152, __pyx_L3_error)
-        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_t_9, __pyx_t_10, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 152, __pyx_L3_error)
-        __pyx_t_4 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_8, __pyx_callargs+__pyx_t_7, (2-__pyx_t_7) | (__pyx_t_7*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_10);
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_json, __pyx_v_payload, __pyx_t_10, __pyx_callargs+2, 0) < (0)) __PYX_ERR(0, 445, __pyx_L3_error)
+        if (__Pyx_VectorcallBuilder_AddArg(__pyx_mstate_global->__pyx_n_u_timeout, __pyx_t_7, __pyx_t_10, __pyx_callargs+2, 1) < (0)) __PYX_ERR(0, 445, __pyx_L3_error)
+        __pyx_t_4 = __Pyx_Object_Vectorcall_CallFromBuilder((PyObject*)__pyx_t_8, __pyx_callargs+__pyx_t_6, (2-__pyx_t_6) | (__pyx_t_6*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET), __pyx_t_10);
         __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
-        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 152, __pyx_L3_error)
+        if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 445, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
       }
       __pyx_v_response = __pyx_t_4;
       __pyx_t_4 = 0;
 
-      /* "core/server_client.py":158
+      /* "core/server_client.py":451
  *             )
  * 
  *             if response.status_code == 200:             # <<<<<<<<<<<<<<
  *                 data = response.json()
  *                 self.is_online = True
 */
-      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 158, __pyx_L3_error)
+      __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_response, __pyx_mstate_global->__pyx_n_u_status_code); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 451, __pyx_L3_error)
       __Pyx_GOTREF(__pyx_t_4);
-      __pyx_t_11 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0)); if (unlikely((__pyx_t_11 < 0))) __PYX_ERR(0, 158, __pyx_L3_error)
+      __pyx_t_11 = (__Pyx_PyLong_BoolEqObjC(__pyx_t_4, __pyx_mstate_global->__pyx_int_200, 0xC8, 0)); if (unlikely((__pyx_t_11 < 0))) __PYX_ERR(0, 451, __pyx_L3_error)
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       if (__pyx_t_11) {
 
-        /* "core/server_client.py":159
+        /* "core/server_client.py":452
  * 
  *             if response.status_code == 200:
  *                 data = response.json()             # <<<<<<<<<<<<<<
@@ -5782,36 +11446,36 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
 */
         __pyx_t_8 = __pyx_v_response;
         __Pyx_INCREF(__pyx_t_8);
-        __pyx_t_7 = 0;
+        __pyx_t_6 = 0;
         {
           PyObject *__pyx_callargs[2] = {__pyx_t_8, NULL};
-          __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_json, __pyx_callargs+__pyx_t_7, (1-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_json, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
-          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 159, __pyx_L3_error)
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 452, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_4);
         }
         __pyx_v_data = __pyx_t_4;
         __pyx_t_4 = 0;
 
-        /* "core/server_client.py":160
+        /* "core/server_client.py":453
  *             if response.status_code == 200:
  *                 data = response.json()
  *                 self.is_online = True             # <<<<<<<<<<<<<<
  *                 self.last_error = None
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_True) < (0)) __PYX_ERR(0, 160, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_True) < (0)) __PYX_ERR(0, 453, __pyx_L3_error)
 
-        /* "core/server_client.py":161
+        /* "core/server_client.py":454
  *                 data = response.json()
  *                 self.is_online = True
  *                 self.last_error = None             # <<<<<<<<<<<<<<
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))
  *             else:
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 161, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, Py_None) < (0)) __PYX_ERR(0, 454, __pyx_L3_error)
 
-        /* "core/server_client.py":162
+        /* "core/server_client.py":455
  *                 self.is_online = True
  *                 self.last_error = None
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))             # <<<<<<<<<<<<<<
@@ -5819,37 +11483,37 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *                 error_data = response.json()
 */
         __Pyx_XDECREF(__pyx_r);
-        __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 162, __pyx_L3_error)
+        __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_v_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 455, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_4);
-        __pyx_t_8 = __Pyx_PyObject_Call(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[5], NULL); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 162, __pyx_L3_error)
+        __pyx_t_8 = __Pyx_PyObject_Call(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[7], NULL); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 455, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
         __pyx_t_10 = __pyx_v_data;
         __Pyx_INCREF(__pyx_t_10);
-        __pyx_t_7 = 0;
+        __pyx_t_6 = 0;
         {
           PyObject *__pyx_callargs[2] = {__pyx_t_10, __pyx_mstate_global->__pyx_n_u_submissionId};
-          __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_7, (2-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __pyx_t_4 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_6, (2-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
-          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 162, __pyx_L3_error)
+          if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 455, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_4);
         }
-        __pyx_t_10 = PyTuple_New(3); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 162, __pyx_L3_error)
+        __pyx_t_10 = PyTuple_New(3); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 455, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_10);
         __Pyx_INCREF(Py_True);
         __Pyx_GIVEREF(Py_True);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 0, Py_True) != (0)) __PYX_ERR(0, 162, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 0, Py_True) != (0)) __PYX_ERR(0, 455, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_8);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 1, __pyx_t_8) != (0)) __PYX_ERR(0, 162, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 1, __pyx_t_8) != (0)) __PYX_ERR(0, 455, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_4);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 2, __pyx_t_4) != (0)) __PYX_ERR(0, 162, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_10, 2, __pyx_t_4) != (0)) __PYX_ERR(0, 455, __pyx_L3_error);
         __pyx_t_8 = 0;
         __pyx_t_4 = 0;
         __pyx_r = __pyx_t_10;
         __pyx_t_10 = 0;
         goto __pyx_L7_try_return;
 
-        /* "core/server_client.py":158
+        /* "core/server_client.py":451
  *             )
  * 
  *             if response.status_code == 200:             # <<<<<<<<<<<<<<
@@ -5858,7 +11522,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
 */
       }
 
-      /* "core/server_client.py":164
+      /* "core/server_client.py":457
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))
  *             else:
  *                 error_data = response.json()             # <<<<<<<<<<<<<<
@@ -5868,18 +11532,18 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
       /*else*/ {
         __pyx_t_4 = __pyx_v_response;
         __Pyx_INCREF(__pyx_t_4);
-        __pyx_t_7 = 0;
+        __pyx_t_6 = 0;
         {
           PyObject *__pyx_callargs[2] = {__pyx_t_4, NULL};
-          __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_json, __pyx_callargs+__pyx_t_7, (1-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_json, __pyx_callargs+__pyx_t_6, (1-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
-          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 164, __pyx_L3_error)
+          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 457, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_10);
         }
         __pyx_v_error_data = __pyx_t_10;
         __pyx_t_10 = 0;
 
-        /* "core/server_client.py":165
+        /* "core/server_client.py":458
  *             else:
  *                 error_data = response.json()
  *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))             # <<<<<<<<<<<<<<
@@ -5888,24 +11552,24 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
 */
         __pyx_t_4 = __pyx_v_error_data;
         __Pyx_INCREF(__pyx_t_4);
-        __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_error_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 165, __pyx_L3_error)
+        __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_error_data, __pyx_mstate_global->__pyx_n_u_get); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 458, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_8);
-        __pyx_t_9 = __Pyx_PyObject_Call(__pyx_t_8, __pyx_mstate_global->__pyx_tuple[6], NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 165, __pyx_L3_error)
-        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_7 = __Pyx_PyObject_Call(__pyx_t_8, __pyx_mstate_global->__pyx_tuple[8], NULL); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 458, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-        __pyx_t_7 = 0;
+        __pyx_t_6 = 0;
         {
-          PyObject *__pyx_callargs[3] = {__pyx_t_4, __pyx_mstate_global->__pyx_n_u_message, __pyx_t_9};
-          __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_7, (3-__pyx_t_7) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
+          PyObject *__pyx_callargs[3] = {__pyx_t_4, __pyx_mstate_global->__pyx_n_u_message, __pyx_t_7};
+          __pyx_t_10 = __Pyx_PyObject_FastCallMethod((PyObject*)__pyx_mstate_global->__pyx_n_u_get, __pyx_callargs+__pyx_t_6, (3-__pyx_t_6) | (1*__Pyx_PY_VECTORCALL_ARGUMENTS_OFFSET));
           __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
-          __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
-          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 165, __pyx_L3_error)
+          __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
+          if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 458, __pyx_L3_error)
           __Pyx_GOTREF(__pyx_t_10);
         }
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_10) < (0)) __PYX_ERR(0, 165, __pyx_L3_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_10) < (0)) __PYX_ERR(0, 458, __pyx_L3_error)
         __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
 
-        /* "core/server_client.py":166
+        /* "core/server_client.py":459
  *                 error_data = response.json()
  *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))
  *                 return (False, self.last_error, None)             # <<<<<<<<<<<<<<
@@ -5913,86 +11577,86 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *         except requests.exceptions.ConnectionError:
 */
         __Pyx_XDECREF(__pyx_r);
-        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 166, __pyx_L3_error)
+        __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 459, __pyx_L3_error)
         __Pyx_GOTREF(__pyx_t_10);
-        __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 166, __pyx_L3_error)
-        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_7 = PyTuple_New(3); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 459, __pyx_L3_error)
+        __Pyx_GOTREF(__pyx_t_7);
         __Pyx_INCREF(Py_False);
         __Pyx_GIVEREF(Py_False);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 0, Py_False) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 0, Py_False) != (0)) __PYX_ERR(0, 459, __pyx_L3_error);
         __Pyx_GIVEREF(__pyx_t_10);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_10) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 1, __pyx_t_10) != (0)) __PYX_ERR(0, 459, __pyx_L3_error);
         __Pyx_INCREF(Py_None);
         __Pyx_GIVEREF(Py_None);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 2, Py_None) != (0)) __PYX_ERR(0, 166, __pyx_L3_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_7, 2, Py_None) != (0)) __PYX_ERR(0, 459, __pyx_L3_error);
         __pyx_t_10 = 0;
-        __pyx_r = __pyx_t_9;
-        __pyx_t_9 = 0;
+        __pyx_r = __pyx_t_7;
+        __pyx_t_7 = 0;
         goto __pyx_L7_try_return;
       }
 
-      /* "core/server_client.py":141
+      /* "core/server_client.py":429
  *         Returns (success, message, submission_id).
  *         """
  *         try:             # <<<<<<<<<<<<<<
- *             payload = {
- *                 "name": name,
+ *             # Get comprehensive network details
+ *             network_details = self.get_network_details()
 */
     }
     __pyx_L3_error:;
     __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
     __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
     __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
-    __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
+    __Pyx_XDECREF(__pyx_t_7); __pyx_t_7 = 0;
     __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
     __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "core/server_client.py":168
+    /* "core/server_client.py":461
  *                 return (False, self.last_error, None)
  * 
  *         except requests.exceptions.ConnectionError:             # <<<<<<<<<<<<<<
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."
 */
-    __Pyx_ErrFetch(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4);
-    __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 168, __pyx_L5_except_error)
+    __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_10, &__pyx_t_4);
+    __Pyx_GetModuleGlobalName(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 461, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_8);
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 168, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_6);
+    __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 461, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_9);
     __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 168, __pyx_L5_except_error)
+    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_ConnectionError); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 461, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_8);
-    __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_9, __pyx_t_8);
+    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_8);
     __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-    __Pyx_ErrRestore(__pyx_t_9, __pyx_t_10, __pyx_t_4);
-    __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
+    __Pyx_ErrRestore(__pyx_t_7, __pyx_t_10, __pyx_t_4);
+    __pyx_t_7 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_9) < 0) __PYX_ERR(0, 168, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_7) < 0) __PYX_ERR(0, 461, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_10);
-      __Pyx_XGOTREF(__pyx_t_9);
+      __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":169
+      /* "core/server_client.py":462
  * 
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."
  *             return (False, self.last_error, None)
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 169, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 462, __pyx_L5_except_error)
 
-      /* "core/server_client.py":170
+      /* "core/server_client.py":463
  *         except requests.exceptions.ConnectionError:
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."             # <<<<<<<<<<<<<<
  *             return (False, self.last_error, None)
  *         except requests.exceptions.Timeout:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Please) < (0)) __PYX_ERR(0, 170, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Cannot_connect_to_server_Please) < (0)) __PYX_ERR(0, 463, __pyx_L5_except_error)
 
-      /* "core/server_client.py":171
+      /* "core/server_client.py":464
  *             self.is_online = False
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."
  *             return (False, self.last_error, None)             # <<<<<<<<<<<<<<
@@ -6000,73 +11664,73 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 171, __pyx_L5_except_error)
+      __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 464, __pyx_L5_except_error)
       __Pyx_GOTREF(__pyx_t_8);
-      __pyx_t_6 = PyTuple_New(3); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 171, __pyx_L5_except_error)
-      __Pyx_GOTREF(__pyx_t_6);
+      __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 464, __pyx_L5_except_error)
+      __Pyx_GOTREF(__pyx_t_9);
       __Pyx_INCREF(Py_False);
       __Pyx_GIVEREF(Py_False);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 0, Py_False) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 0, Py_False) != (0)) __PYX_ERR(0, 464, __pyx_L5_except_error);
       __Pyx_GIVEREF(__pyx_t_8);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 1, __pyx_t_8) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_8) != (0)) __PYX_ERR(0, 464, __pyx_L5_except_error);
       __Pyx_INCREF(Py_None);
       __Pyx_GIVEREF(Py_None);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_6, 2, Py_None) != (0)) __PYX_ERR(0, 171, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_9, 2, Py_None) != (0)) __PYX_ERR(0, 464, __pyx_L5_except_error);
       __pyx_t_8 = 0;
-      __pyx_r = __pyx_t_6;
-      __pyx_t_6 = 0;
+      __pyx_r = __pyx_t_9;
+      __pyx_t_9 = 0;
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":172
+    /* "core/server_client.py":465
  *             self.last_error = "Cannot connect to server. Please check your internet connection and try again."
  *             return (False, self.last_error, None)
  *         except requests.exceptions.Timeout:             # <<<<<<<<<<<<<<
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."
 */
-    __Pyx_ErrFetch(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4);
-    __Pyx_GetModuleGlobalName(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_6, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 172, __pyx_L5_except_error)
+    __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_10, &__pyx_t_4);
+    __Pyx_GetModuleGlobalName(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_requests); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 465, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_9);
+    __pyx_t_8 = __Pyx_PyObject_GetAttrStr(__pyx_t_9, __pyx_mstate_global->__pyx_n_u_exceptions); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 465, __pyx_L5_except_error)
     __Pyx_GOTREF(__pyx_t_8);
-    __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 172, __pyx_L5_except_error)
-    __Pyx_GOTREF(__pyx_t_6);
+    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+    __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_t_8, __pyx_mstate_global->__pyx_n_u_Timeout); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 465, __pyx_L5_except_error)
+    __Pyx_GOTREF(__pyx_t_9);
     __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_9, __pyx_t_6);
-    __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
-    __Pyx_ErrRestore(__pyx_t_9, __pyx_t_10, __pyx_t_4);
-    __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
+    __pyx_t_12 = __Pyx_PyErr_GivenExceptionMatches(__pyx_t_7, __pyx_t_9);
+    __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+    __Pyx_ErrRestore(__pyx_t_7, __pyx_t_10, __pyx_t_4);
+    __pyx_t_7 = 0; __pyx_t_10 = 0; __pyx_t_4 = 0;
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_9) < 0) __PYX_ERR(0, 172, __pyx_L5_except_error)
+      if (__Pyx_GetException(&__pyx_t_4, &__pyx_t_10, &__pyx_t_7) < 0) __PYX_ERR(0, 465, __pyx_L5_except_error)
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_XGOTREF(__pyx_t_10);
-      __Pyx_XGOTREF(__pyx_t_9);
+      __Pyx_XGOTREF(__pyx_t_7);
 
-      /* "core/server_client.py":173
+      /* "core/server_client.py":466
  *             return (False, self.last_error, None)
  *         except requests.exceptions.Timeout:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = "Server connection timed out. Please try again."
  *             return (False, self.last_error, None)
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 173, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 466, __pyx_L5_except_error)
 
-      /* "core/server_client.py":174
+      /* "core/server_client.py":467
  *         except requests.exceptions.Timeout:
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."             # <<<<<<<<<<<<<<
  *             return (False, self.last_error, None)
  *         except Exception as e:
 */
-      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out_Plea) < (0)) __PYX_ERR(0, 174, __pyx_L5_except_error)
+      if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_mstate_global->__pyx_kp_u_Server_connection_timed_out_Plea) < (0)) __PYX_ERR(0, 467, __pyx_L5_except_error)
 
-      /* "core/server_client.py":175
+      /* "core/server_client.py":468
  *             self.is_online = False
  *             self.last_error = "Server connection timed out. Please try again."
  *             return (False, self.last_error, None)             # <<<<<<<<<<<<<<
@@ -6074,28 +11738,28 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
  *             self.is_online = False
 */
       __Pyx_XDECREF(__pyx_r);
-      __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 175, __pyx_L5_except_error)
-      __Pyx_GOTREF(__pyx_t_6);
-      __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 175, __pyx_L5_except_error)
+      __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 468, __pyx_L5_except_error)
+      __Pyx_GOTREF(__pyx_t_9);
+      __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 468, __pyx_L5_except_error)
       __Pyx_GOTREF(__pyx_t_8);
       __Pyx_INCREF(Py_False);
       __Pyx_GIVEREF(Py_False);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
-      __Pyx_GIVEREF(__pyx_t_6);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 468, __pyx_L5_except_error);
+      __Pyx_GIVEREF(__pyx_t_9);
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_9) != (0)) __PYX_ERR(0, 468, __pyx_L5_except_error);
       __Pyx_INCREF(Py_None);
       __Pyx_GIVEREF(Py_None);
-      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 175, __pyx_L5_except_error);
-      __pyx_t_6 = 0;
+      if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 468, __pyx_L5_except_error);
+      __pyx_t_9 = 0;
       __pyx_r = __pyx_t_8;
       __pyx_t_8 = 0;
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-      __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+      __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       goto __pyx_L6_except_return;
     }
 
-    /* "core/server_client.py":176
+    /* "core/server_client.py":469
  *             self.last_error = "Server connection timed out. Please try again."
  *             return (False, self.last_error, None)
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -6105,65 +11769,65 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
     __pyx_t_12 = __Pyx_PyErr_ExceptionMatches(((PyObject *)(((PyTypeObject*)PyExc_Exception))));
     if (__pyx_t_12) {
       __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
-      if (__Pyx_GetException(&__pyx_t_9, &__pyx_t_10, &__pyx_t_4) < 0) __PYX_ERR(0, 176, __pyx_L5_except_error)
-      __Pyx_XGOTREF(__pyx_t_9);
+      if (__Pyx_GetException(&__pyx_t_7, &__pyx_t_10, &__pyx_t_4) < 0) __PYX_ERR(0, 469, __pyx_L5_except_error)
+      __Pyx_XGOTREF(__pyx_t_7);
       __Pyx_XGOTREF(__pyx_t_10);
       __Pyx_XGOTREF(__pyx_t_4);
       __Pyx_INCREF(__pyx_t_10);
       __pyx_v_e = __pyx_t_10;
       /*try:*/ {
 
-        /* "core/server_client.py":177
+        /* "core/server_client.py":470
  *             return (False, self.last_error, None)
  *         except Exception as e:
  *             self.is_online = False             # <<<<<<<<<<<<<<
  *             self.last_error = f"Submission error: {str(e)}"
  *             return (False, self.last_error, None)
 */
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 177, __pyx_L19_error)
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_is_online, Py_False) < (0)) __PYX_ERR(0, 470, __pyx_L19_error)
 
-        /* "core/server_client.py":178
+        /* "core/server_client.py":471
  *         except Exception as e:
  *             self.is_online = False
  *             self.last_error = f"Submission error: {str(e)}"             # <<<<<<<<<<<<<<
  *             return (False, self.last_error, None)
 */
-        __pyx_t_8 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 178, __pyx_L19_error)
+        __pyx_t_8 = __Pyx_PyObject_Unicode(__pyx_v_e); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 471, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_8);
-        __pyx_t_6 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Submission_error, __pyx_t_8); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 178, __pyx_L19_error)
-        __Pyx_GOTREF(__pyx_t_6);
+        __pyx_t_9 = __Pyx_PyUnicode_Concat(__pyx_mstate_global->__pyx_kp_u_Submission_error, __pyx_t_8); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 471, __pyx_L19_error)
+        __Pyx_GOTREF(__pyx_t_9);
         __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_6) < (0)) __PYX_ERR(0, 178, __pyx_L19_error)
-        __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
+        if (__Pyx_PyObject_SetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error, __pyx_t_9) < (0)) __PYX_ERR(0, 471, __pyx_L19_error)
+        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-        /* "core/server_client.py":179
+        /* "core/server_client.py":472
  *             self.is_online = False
  *             self.last_error = f"Submission error: {str(e)}"
  *             return (False, self.last_error, None)             # <<<<<<<<<<<<<<
 */
         __Pyx_XDECREF(__pyx_r);
-        __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 179, __pyx_L19_error)
-        __Pyx_GOTREF(__pyx_t_6);
-        __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 179, __pyx_L19_error)
+        __pyx_t_9 = __Pyx_PyObject_GetAttrStr(__pyx_v_self, __pyx_mstate_global->__pyx_n_u_last_error); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 472, __pyx_L19_error)
+        __Pyx_GOTREF(__pyx_t_9);
+        __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 472, __pyx_L19_error)
         __Pyx_GOTREF(__pyx_t_8);
         __Pyx_INCREF(Py_False);
         __Pyx_GIVEREF(Py_False);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
-        __Pyx_GIVEREF(__pyx_t_6);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_6) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 0, Py_False) != (0)) __PYX_ERR(0, 472, __pyx_L19_error);
+        __Pyx_GIVEREF(__pyx_t_9);
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_9) != (0)) __PYX_ERR(0, 472, __pyx_L19_error);
         __Pyx_INCREF(Py_None);
         __Pyx_GIVEREF(Py_None);
-        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 179, __pyx_L19_error);
-        __pyx_t_6 = 0;
+        if (__Pyx_PyTuple_SET_ITEM(__pyx_t_8, 2, Py_None) != (0)) __PYX_ERR(0, 472, __pyx_L19_error);
+        __pyx_t_9 = 0;
         __pyx_r = __pyx_t_8;
         __pyx_t_8 = 0;
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-        __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+        __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
         goto __pyx_L18_return;
       }
 
-      /* "core/server_client.py":176
+      /* "core/server_client.py":469
  *             self.last_error = "Server connection timed out. Please try again."
  *             return (False, self.last_error, None)
  *         except Exception as e:             # <<<<<<<<<<<<<<
@@ -6177,8 +11841,8 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
           __Pyx_PyThreadState_assign
           __pyx_t_15 = 0; __pyx_t_16 = 0; __pyx_t_17 = 0; __pyx_t_18 = 0; __pyx_t_19 = 0; __pyx_t_20 = 0;
           __Pyx_XDECREF(__pyx_t_5); __pyx_t_5 = 0;
-          __Pyx_XDECREF(__pyx_t_6); __pyx_t_6 = 0;
           __Pyx_XDECREF(__pyx_t_8); __pyx_t_8 = 0;
+          __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
            __Pyx_ExceptionSwap(&__pyx_t_18, &__pyx_t_19, &__pyx_t_20);
           if ( unlikely(__Pyx_GetException(&__pyx_t_15, &__pyx_t_16, &__pyx_t_17) < 0)) __Pyx_ErrFetch(&__pyx_t_15, &__pyx_t_16, &__pyx_t_17);
           __Pyx_XGOTREF(__pyx_t_15);
@@ -6215,12 +11879,12 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
     }
     goto __pyx_L5_except_error;
 
-    /* "core/server_client.py":141
+    /* "core/server_client.py":429
  *         Returns (success, message, submission_id).
  *         """
  *         try:             # <<<<<<<<<<<<<<
- *             payload = {
- *                 "name": name,
+ *             # Get comprehensive network details
+ *             network_details = self.get_network_details()
 */
     __pyx_L5_except_error:;
     __Pyx_XGIVEREF(__pyx_t_1);
@@ -6242,7 +11906,7 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
     goto __pyx_L0;
   }
 
-  /* "core/server_client.py":136
+  /* "core/server_client.py":424
  *             return (False, None, None, None, None)
  * 
  *     def submit_data(self, name, roll_number, email, all_processes, all_software):             # <<<<<<<<<<<<<<
@@ -6254,13 +11918,14 @@ static PyObject *__pyx_pf_4core_13server_client_12ServerClient_10submit_data(CYT
   __pyx_L1_error:;
   __Pyx_XDECREF(__pyx_t_4);
   __Pyx_XDECREF(__pyx_t_5);
-  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
   __Pyx_XDECREF(__pyx_t_8);
   __Pyx_XDECREF(__pyx_t_9);
   __Pyx_XDECREF(__pyx_t_10);
   __Pyx_AddTraceback("core.server_client.ServerClient.submit_data", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __pyx_r = NULL;
   __pyx_L0:;
+  __Pyx_XDECREF(__pyx_v_network_details);
   __Pyx_XDECREF(__pyx_v_payload);
   __Pyx_XDECREF(__pyx_v_response);
   __Pyx_XDECREF(__pyx_v_data);
@@ -6665,7 +12330,7 @@ __Pyx_RefNannySetupContext("PyInit_server_client", 0);
  * import json
  * import os             # <<<<<<<<<<<<<<
  * import sys
- * from pathlib import Path
+ * import subprocess
 */
   __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_os, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 9, __pyx_L1_error)
   __pyx_t_2 = __pyx_t_1;
@@ -6677,8 +12342,8 @@ __Pyx_RefNannySetupContext("PyInit_server_client", 0);
  * import json
  * import os
  * import sys             # <<<<<<<<<<<<<<
- * from pathlib import Path
- * from datetime import datetime
+ * import subprocess
+ * import platform
 */
   __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_sys, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 10, __pyx_L1_error)
   __pyx_t_2 = __pyx_t_1;
@@ -6689,29 +12354,94 @@ __Pyx_RefNannySetupContext("PyInit_server_client", 0);
   /* "core/server_client.py":11
  * import os
  * import sys
+ * import subprocess             # <<<<<<<<<<<<<<
+ * import platform
+ * import re
+*/
+  __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_subprocess, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 11, __pyx_L1_error)
+  __pyx_t_2 = __pyx_t_1;
+  __Pyx_GOTREF(__pyx_t_2);
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_subprocess, __pyx_t_2) < (0)) __PYX_ERR(0, 11, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":12
+ * import sys
+ * import subprocess
+ * import platform             # <<<<<<<<<<<<<<
+ * import re
+ * import hashlib
+*/
+  __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_platform, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 12, __pyx_L1_error)
+  __pyx_t_2 = __pyx_t_1;
+  __Pyx_GOTREF(__pyx_t_2);
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_platform, __pyx_t_2) < (0)) __PYX_ERR(0, 12, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":13
+ * import subprocess
+ * import platform
+ * import re             # <<<<<<<<<<<<<<
+ * import hashlib
+ * import uuid
+*/
+  __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_re, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 13, __pyx_L1_error)
+  __pyx_t_2 = __pyx_t_1;
+  __Pyx_GOTREF(__pyx_t_2);
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_re, __pyx_t_2) < (0)) __PYX_ERR(0, 13, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":14
+ * import platform
+ * import re
+ * import hashlib             # <<<<<<<<<<<<<<
+ * import uuid
+ * from pathlib import Path
+*/
+  __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_hashlib, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14, __pyx_L1_error)
+  __pyx_t_2 = __pyx_t_1;
+  __Pyx_GOTREF(__pyx_t_2);
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_hashlib, __pyx_t_2) < (0)) __PYX_ERR(0, 14, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":15
+ * import re
+ * import hashlib
+ * import uuid             # <<<<<<<<<<<<<<
+ * from pathlib import Path
+ * from datetime import datetime
+*/
+  __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_uuid, 0, 0, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 15, __pyx_L1_error)
+  __pyx_t_2 = __pyx_t_1;
+  __Pyx_GOTREF(__pyx_t_2);
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_uuid, __pyx_t_2) < (0)) __PYX_ERR(0, 15, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+  /* "core/server_client.py":16
+ * import hashlib
+ * import uuid
  * from pathlib import Path             # <<<<<<<<<<<<<<
  * from datetime import datetime
  * 
 */
   {
     PyObject* const __pyx_imported_names[] = {__pyx_mstate_global->__pyx_n_u_Path};
-    __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_pathlib, __pyx_imported_names, 1, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 11, __pyx_L1_error)
+    __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_pathlib, __pyx_imported_names, 1, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 16, __pyx_L1_error)
   }
   __pyx_t_2 = __pyx_t_1;
   __Pyx_GOTREF(__pyx_t_2);
   {
     PyObject* const __pyx_imported_names[] = {__pyx_mstate_global->__pyx_n_u_Path};
     __pyx_t_3 = 0; {
-      __pyx_t_4 = __Pyx_ImportFrom(__pyx_t_2, __pyx_imported_names[__pyx_t_3]); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 11, __pyx_L1_error)
+      __pyx_t_4 = __Pyx_ImportFrom(__pyx_t_2, __pyx_imported_names[__pyx_t_3]); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 16, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_4);
-      if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_imported_names[__pyx_t_3], __pyx_t_4) < (0)) __PYX_ERR(0, 11, __pyx_L1_error)
+      if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_imported_names[__pyx_t_3], __pyx_t_4) < (0)) __PYX_ERR(0, 16, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
     }
   }
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-  /* "core/server_client.py":12
- * import sys
+  /* "core/server_client.py":17
+ * import uuid
  * from pathlib import Path
  * from datetime import datetime             # <<<<<<<<<<<<<<
  * 
@@ -6719,136 +12449,226 @@ __Pyx_RefNannySetupContext("PyInit_server_client", 0);
 */
   {
     PyObject* const __pyx_imported_names[] = {__pyx_mstate_global->__pyx_n_u_datetime};
-    __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_datetime, __pyx_imported_names, 1, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 12, __pyx_L1_error)
+    __pyx_t_1 = __Pyx_Import(__pyx_mstate_global->__pyx_n_u_datetime, __pyx_imported_names, 1, NULL, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 17, __pyx_L1_error)
   }
   __pyx_t_2 = __pyx_t_1;
   __Pyx_GOTREF(__pyx_t_2);
   {
     PyObject* const __pyx_imported_names[] = {__pyx_mstate_global->__pyx_n_u_datetime};
     __pyx_t_3 = 0; {
-      __pyx_t_4 = __Pyx_ImportFrom(__pyx_t_2, __pyx_imported_names[__pyx_t_3]); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 12, __pyx_L1_error)
+      __pyx_t_4 = __Pyx_ImportFrom(__pyx_t_2, __pyx_imported_names[__pyx_t_3]); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 17, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_4);
-      if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_imported_names[__pyx_t_3], __pyx_t_4) < (0)) __PYX_ERR(0, 12, __pyx_L1_error)
+      if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_imported_names[__pyx_t_3], __pyx_t_4) < (0)) __PYX_ERR(0, 17, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
     }
   }
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-  /* "core/server_client.py":15
+  /* "core/server_client.py":20
  * 
  * 
  * class ServerClient:             # <<<<<<<<<<<<<<
  *     """Client for communicating with the exam monitor server."""
  * 
 */
-  __pyx_t_2 = __Pyx_Py3MetaclassPrepare((PyObject *) NULL, __pyx_mstate_global->__pyx_empty_tuple, __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_mstate_global->__pyx_n_u_ServerClient, (PyObject *) NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_kp_u_Client_for_communicating_with_th); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 15, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_Py3MetaclassPrepare((PyObject *) NULL, __pyx_mstate_global->__pyx_empty_tuple, __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_mstate_global->__pyx_n_u_ServerClient, (PyObject *) NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_kp_u_Client_for_communicating_with_th); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 20, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
 
-  /* "core/server_client.py":18
+  /* "core/server_client.py":23
  *     """Client for communicating with the exam monitor server."""
  * 
  *     def __init__(self, base_url="http://localhost:5000"):             # <<<<<<<<<<<<<<
  *         self.base_url = base_url.rstrip('/')
  *         self.timeout = 10  # seconds
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_1__init__, 0, __pyx_mstate_global->__pyx_n_u_ServerClient___init, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[0])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 18, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_1__init__, 0, __pyx_mstate_global->__pyx_n_u_ServerClient___init, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[0])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 23, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[7]);
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_init, __pyx_t_4) < (0)) __PYX_ERR(0, 18, __pyx_L1_error)
+  __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[9]);
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_init, __pyx_t_4) < (0)) __PYX_ERR(0, 23, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":25
+  /* "core/server_client.py":30
  *         self.build_hash = self._load_build_hash()
  * 
  *     def _load_build_hash(self):             # <<<<<<<<<<<<<<
  *         """Load the build hash from build_info.json."""
  *         try:
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_3_load_build_hash, 0, __pyx_mstate_global->__pyx_n_u_ServerClient__load_build_hash, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[1])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 25, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_3_load_build_hash, 0, __pyx_mstate_global->__pyx_n_u_ServerClient__load_build_hash, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[1])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 30, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_load_build_hash, __pyx_t_4) < (0)) __PYX_ERR(0, 25, __pyx_L1_error)
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_load_build_hash, __pyx_t_4) < (0)) __PYX_ERR(0, 30, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":46
+  /* "core/server_client.py":51
  *         return 'DEVELOPMENT'
  * 
  *     def get_local_ip(self):             # <<<<<<<<<<<<<<
  *         """Get the local IP address of this machine."""
  *         try:
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_5get_local_ip, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_local_ip, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[2])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 46, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_5get_local_ip, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_local_ip, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[2])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 51, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_local_ip, __pyx_t_4) < (0)) __PYX_ERR(0, 46, __pyx_L1_error)
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_local_ip, __pyx_t_4) < (0)) __PYX_ERR(0, 51, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":65
+  /* "core/server_client.py":70
  *             return 'Unknown'
+ * 
+ *     def get_default_gateway(self):             # <<<<<<<<<<<<<<
+ *         """Get the default gateway IP address."""
+ *         try:
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_7get_default_gateway, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_default_gateway, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[3])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 70, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_default_gateway, __pyx_t_4) < (0)) __PYX_ERR(0, 70, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":108
+ *         return None
+ * 
+ *     def get_mac_address(self):             # <<<<<<<<<<<<<<
+ *         """Get the MAC address of the active network interface."""
+ *         try:
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_9get_mac_address, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_mac_address, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[4])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 108, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_mac_address, __pyx_t_4) < (0)) __PYX_ERR(0, 108, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":119
+ *         return None
+ * 
+ *     def generate_device_fingerprint(self):             # <<<<<<<<<<<<<<
+ *         """Generate a unique device fingerprint."""
+ *         try:
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_11generate_device_fingerprint, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_generate_device_fin, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[5])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 119, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_generate_device_fingerprint, __pyx_t_4) < (0)) __PYX_ERR(0, 119, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":146
+ *         return None
+ * 
+ *     def get_wifi_info_windows(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on Windows using netsh."""
+ *         wifi_info = {
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_13get_wifi_info_windows, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_wifi_info_windo, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[6])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 146, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_wifi_info_windows, __pyx_t_4) < (0)) __PYX_ERR(0, 146, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":236
+ *         return wifi_info
+ * 
+ *     def get_wifi_info_macos(self):             # <<<<<<<<<<<<<<
+ *         """Get WiFi information on macOS."""
+ *         wifi_info = {
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_15get_wifi_info_macos, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_wifi_info_macos, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[7])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 236, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_wifi_info_macos, __pyx_t_4) < (0)) __PYX_ERR(0, 236, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":319
+ *         return wifi_info
+ * 
+ *     def get_network_details(self):             # <<<<<<<<<<<<<<
+ *         """Get comprehensive network details for the current connection."""
+ *         network_details = {
+*/
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_17get_network_details, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_network_details, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[8])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 319, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
+  PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
+  #endif
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_network_details, __pyx_t_4) < (0)) __PYX_ERR(0, 319, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
+
+  /* "core/server_client.py":353
+ *         return network_details
  * 
  *     def check_connection(self):             # <<<<<<<<<<<<<<
  *         """Check if server is reachable."""
  *         try:
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_7check_connection, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_check_connection, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[3])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 65, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_19check_connection, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_check_connection, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[9])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 353, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_check_connection, __pyx_t_4) < (0)) __PYX_ERR(0, 65, __pyx_L1_error)
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_check_connection, __pyx_t_4) < (0)) __PYX_ERR(0, 353, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":88
+  /* "core/server_client.py":376
  *             return False
  * 
  *     def get_flaglist(self, current_version=0):             # <<<<<<<<<<<<<<
  *         """
  *         Fetch flaglist from server.
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_9get_flaglist, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_flaglist, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[4])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 88, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_21get_flaglist, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_get_flaglist, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[10])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 376, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[8]);
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_flaglist, __pyx_t_4) < (0)) __PYX_ERR(0, 88, __pyx_L1_error)
+  __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_4, __pyx_mstate_global->__pyx_tuple[10]);
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_get_flaglist, __pyx_t_4) < (0)) __PYX_ERR(0, 376, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":136
+  /* "core/server_client.py":424
  *             return (False, None, None, None, None)
  * 
  *     def submit_data(self, name, roll_number, email, all_processes, all_software):             # <<<<<<<<<<<<<<
  *         """
  *         Submit scan data to server.
 */
-  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_11submit_data, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_submit_data, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[5])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 136, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_CyFunction_New(&__pyx_mdef_4core_13server_client_12ServerClient_23submit_data, 0, __pyx_mstate_global->__pyx_n_u_ServerClient_submit_data, NULL, __pyx_mstate_global->__pyx_n_u_core_server_client, __pyx_mstate_global->__pyx_d, ((PyObject *)__pyx_mstate_global->__pyx_codeobj_tab[11])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 424, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_submit_data, __pyx_t_4) < (0)) __PYX_ERR(0, 136, __pyx_L1_error)
+  if (__Pyx_SetNameInClass(__pyx_t_2, __pyx_mstate_global->__pyx_n_u_submit_data, __pyx_t_4) < (0)) __PYX_ERR(0, 424, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "core/server_client.py":15
+  /* "core/server_client.py":20
  * 
  * 
  * class ServerClient:             # <<<<<<<<<<<<<<
  *     """Client for communicating with the exam monitor server."""
  * 
 */
-  __pyx_t_4 = __Pyx_Py3ClassCreate(((PyObject*)&PyType_Type), __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_mstate_global->__pyx_empty_tuple, __pyx_t_2, NULL, 0, 0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 15, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_Py3ClassCreate(((PyObject*)&PyType_Type), __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_mstate_global->__pyx_empty_tuple, __pyx_t_2, NULL, 0, 0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 20, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   #if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX >= 0x030E0000
   PyUnstable_Object_EnableDeferredRefcount(__pyx_t_4);
   #endif
-  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_t_4) < (0)) __PYX_ERR(0, 15, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_mstate_global->__pyx_d, __pyx_mstate_global->__pyx_n_u_ServerClient, __pyx_t_4) < (0)) __PYX_ERR(0, 20, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
@@ -6899,8 +12719,8 @@ __Pyx_RefNannySetupContext("PyInit_server_client", 0);
 
 static int __Pyx_InitCachedBuiltins(__pyx_mstatetype *__pyx_mstate) {
   CYTHON_UNUSED_VAR(__pyx_mstate);
-  __pyx_builtin_open = __Pyx_GetBuiltinName(__pyx_mstate->__pyx_n_u_open); if (!__pyx_builtin_open) __PYX_ERR(0, 39, __pyx_L1_error)
-  __pyx_builtin_print = __Pyx_GetBuiltinName(__pyx_mstate->__pyx_n_u_print); if (!__pyx_builtin_print) __PYX_ERR(0, 43, __pyx_L1_error)
+  __pyx_builtin_open = __Pyx_GetBuiltinName(__pyx_mstate->__pyx_n_u_open); if (!__pyx_builtin_open) __PYX_ERR(0, 44, __pyx_L1_error)
+  __pyx_builtin_print = __Pyx_GetBuiltinName(__pyx_mstate->__pyx_n_u_print); if (!__pyx_builtin_print) __PYX_ERR(0, 48, __pyx_L1_error)
 
   /* Cached unbound methods */
   __pyx_mstate->__pyx_umethod_PyDict_Type_items.type = (PyObject*)&PyDict_Type;
@@ -6920,108 +12740,171 @@ static int __Pyx_InitCachedConstants(__pyx_mstatetype *__pyx_mstate) {
   CYTHON_UNUSED_VAR(__pyx_mstate);
   __Pyx_RefNannySetupContext("__Pyx_InitCachedConstants", 0);
 
-  /* "core/server_client.py":41
+  /* "core/server_client.py":46
  *                 with open(config_path, 'r') as f:
  *                     build_info = json.load(f)
  *                     return build_info.get('build_hash', 'DEVELOPMENT')             # <<<<<<<<<<<<<<
  *         except Exception as e:
  *             print(f"Error loading build hash: {e}")
 */
-  __pyx_mstate_global->__pyx_tuple[0] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_build_hash, __pyx_mstate_global->__pyx_n_u_DEVELOPMENT); if (unlikely(!__pyx_mstate_global->__pyx_tuple[0])) __PYX_ERR(0, 41, __pyx_L1_error)
+  __pyx_mstate_global->__pyx_tuple[0] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_build_hash, __pyx_mstate_global->__pyx_n_u_DEVELOPMENT); if (unlikely(!__pyx_mstate_global->__pyx_tuple[0])) __PYX_ERR(0, 46, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[0]);
   __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[0]);
 
-  /* "core/server_client.py":39
+  /* "core/server_client.py":44
  * 
  *             if config_path.exists():
  *                 with open(config_path, 'r') as f:             # <<<<<<<<<<<<<<
  *                     build_info = json.load(f)
  *                     return build_info.get('build_hash', 'DEVELOPMENT')
 */
-  __pyx_mstate_global->__pyx_tuple[1] = PyTuple_Pack(3, Py_None, Py_None, Py_None); if (unlikely(!__pyx_mstate_global->__pyx_tuple[1])) __PYX_ERR(0, 39, __pyx_L1_error)
+  __pyx_mstate_global->__pyx_tuple[1] = PyTuple_Pack(3, Py_None, Py_None, Py_None); if (unlikely(!__pyx_mstate_global->__pyx_tuple[1])) __PYX_ERR(0, 44, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[1]);
   __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[1]);
 
-  /* "core/server_client.py":55
+  /* "core/server_client.py":60
  *             try:
  *                 # Connect to a remote address (doesn't need to be reachable)
  *                 s.connect(('10.254.254.254', 1))             # <<<<<<<<<<<<<<
  *                 ip_address = s.getsockname()[0]
  *             except Exception:
 */
-  __pyx_mstate_global->__pyx_tuple[2] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_kp_u_10_254_254_254, __pyx_mstate_global->__pyx_int_1); if (unlikely(!__pyx_mstate_global->__pyx_tuple[2])) __PYX_ERR(0, 55, __pyx_L1_error)
+  __pyx_mstate_global->__pyx_tuple[2] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_kp_u_10_254_254_254, __pyx_mstate_global->__pyx_int_1); if (unlikely(!__pyx_mstate_global->__pyx_tuple[2])) __PYX_ERR(0, 60, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[2]);
   __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[2]);
 
   /* "core/server_client.py":113
+ *             # Get MAC address using uuid
+ *             mac = ':'.join(['{:02X}'.format((uuid.getnode() >> elements) & 0xff)
+ *                           for elements in range(0, 48, 8)][::-1])             # <<<<<<<<<<<<<<
+ *             return mac
+ *         except Exception as e:
+*/
+  __pyx_mstate_global->__pyx_slice[0] = PySlice_New(Py_None, Py_None, __pyx_mstate_global->__pyx_int_neg_1); if (unlikely(!__pyx_mstate_global->__pyx_slice[0])) __PYX_ERR(0, 113, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_slice[0]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_slice[0]);
+
+  /* "core/server_client.py":141
+ *             # Create hash
+ *             fingerprint_string = '|'.join(fingerprint_data)
+ *             return hashlib.sha256(fingerprint_string.encode()).hexdigest()[:32]             # <<<<<<<<<<<<<<
+ *         except Exception as e:
+ *             print(f"Error generating device fingerprint: {e}")
+*/
+  __pyx_mstate_global->__pyx_slice[1] = PySlice_New(Py_None, __pyx_mstate_global->__pyx_int_32, Py_None); if (unlikely(!__pyx_mstate_global->__pyx_slice[1])) __PYX_ERR(0, 141, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_slice[1]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_slice[1]);
+
+  /* "core/server_client.py":180
+ *                 if bssid_match:
+ *                     # Convert hyphens to colons and uppercase
+ *                     wifi_info['bssid'] = bssid_match.group(1).strip().upper().replace('-', ':')             # <<<<<<<<<<<<<<
+ * 
+ *                 # Parse Signal (percentage)
+*/
+  __pyx_mstate_global->__pyx_tuple[3] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_kp_u__5, __pyx_mstate_global->__pyx_kp_u__3); if (unlikely(!__pyx_mstate_global->__pyx_tuple[3])) __PYX_ERR(0, 180, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[3]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[3]);
+
+  /* "core/server_client.py":347
+ * 
+ *         # Merge WiFi info into network details
+ *         for key in ['ssid', 'bssid', 'signal_dbm', 'interface', 'band', 'channel', 'frequency']:             # <<<<<<<<<<<<<<
+ *             if wifi_info.get(key):
+ *                 network_details[key] = wifi_info[key]
+*/
+  __pyx_mstate_global->__pyx_tuple[4] = PyTuple_Pack(7, __pyx_mstate_global->__pyx_n_u_ssid, __pyx_mstate_global->__pyx_n_u_bssid, __pyx_mstate_global->__pyx_n_u_signal_dbm, __pyx_mstate_global->__pyx_n_u_interface, __pyx_mstate_global->__pyx_n_u_band, __pyx_mstate_global->__pyx_n_u_channel, __pyx_mstate_global->__pyx_n_u_frequency); if (unlikely(!__pyx_mstate_global->__pyx_tuple[4])) __PYX_ERR(0, 347, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[4]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[4]);
+
+  /* "core/server_client.py":401
  * 
  *                 return (
  *                     data.get('needsUpdate', False),             # <<<<<<<<<<<<<<
  *                     data.get('programs', []),
  *                     data.get('software', []),
 */
-  __pyx_mstate_global->__pyx_tuple[3] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_needsUpdate, Py_False); if (unlikely(!__pyx_mstate_global->__pyx_tuple[3])) __PYX_ERR(0, 113, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[3]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[3]);
+  __pyx_mstate_global->__pyx_tuple[5] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_needsUpdate, Py_False); if (unlikely(!__pyx_mstate_global->__pyx_tuple[5])) __PYX_ERR(0, 401, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[5]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[5]);
 
-  /* "core/server_client.py":121
+  /* "core/server_client.py":409
  *             else:
  *                 self.last_error = f"Server error: {response.status_code}"
  *                 return (False, None, None, None, None)             # <<<<<<<<<<<<<<
  * 
  *         except requests.exceptions.ConnectionError:
 */
-  __pyx_mstate_global->__pyx_tuple[4] = PyTuple_Pack(5, Py_False, Py_None, Py_None, Py_None, Py_None); if (unlikely(!__pyx_mstate_global->__pyx_tuple[4])) __PYX_ERR(0, 121, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[4]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[4]);
+  __pyx_mstate_global->__pyx_tuple[6] = PyTuple_Pack(5, Py_False, Py_None, Py_None, Py_None, Py_None); if (unlikely(!__pyx_mstate_global->__pyx_tuple[6])) __PYX_ERR(0, 409, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[6]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[6]);
 
-  /* "core/server_client.py":162
+  /* "core/server_client.py":455
  *                 self.is_online = True
  *                 self.last_error = None
  *                 return (True, data.get('message', 'Submitted successfully'), data.get('submissionId'))             # <<<<<<<<<<<<<<
  *             else:
  *                 error_data = response.json()
 */
-  __pyx_mstate_global->__pyx_tuple[5] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_message, __pyx_mstate_global->__pyx_kp_u_Submitted_successfully); if (unlikely(!__pyx_mstate_global->__pyx_tuple[5])) __PYX_ERR(0, 162, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[5]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[5]);
+  __pyx_mstate_global->__pyx_tuple[7] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_message, __pyx_mstate_global->__pyx_kp_u_Submitted_successfully); if (unlikely(!__pyx_mstate_global->__pyx_tuple[7])) __PYX_ERR(0, 455, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[7]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[7]);
 
-  /* "core/server_client.py":165
+  /* "core/server_client.py":458
  *             else:
  *                 error_data = response.json()
  *                 self.last_error = error_data.get('message', error_data.get('error', 'Submission failed'))             # <<<<<<<<<<<<<<
  *                 return (False, self.last_error, None)
  * 
 */
-  __pyx_mstate_global->__pyx_tuple[6] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_error, __pyx_mstate_global->__pyx_kp_u_Submission_failed); if (unlikely(!__pyx_mstate_global->__pyx_tuple[6])) __PYX_ERR(0, 165, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[6]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[6]);
+  __pyx_mstate_global->__pyx_tuple[8] = PyTuple_Pack(2, __pyx_mstate_global->__pyx_n_u_error, __pyx_mstate_global->__pyx_kp_u_Submission_failed); if (unlikely(!__pyx_mstate_global->__pyx_tuple[8])) __PYX_ERR(0, 458, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[8]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[8]);
 
-  /* "core/server_client.py":18
+  /* "core/server_client.py":23
  *     """Client for communicating with the exam monitor server."""
  * 
  *     def __init__(self, base_url="http://localhost:5000"):             # <<<<<<<<<<<<<<
  *         self.base_url = base_url.rstrip('/')
  *         self.timeout = 10  # seconds
 */
-  __pyx_mstate_global->__pyx_tuple[7] = PyTuple_Pack(1, ((PyObject*)__pyx_mstate_global->__pyx_kp_u_http_localhost_5000)); if (unlikely(!__pyx_mstate_global->__pyx_tuple[7])) __PYX_ERR(0, 18, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[7]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[7]);
+  __pyx_mstate_global->__pyx_tuple[9] = PyTuple_Pack(1, ((PyObject*)__pyx_mstate_global->__pyx_kp_u_http_localhost_5000)); if (unlikely(!__pyx_mstate_global->__pyx_tuple[9])) __PYX_ERR(0, 23, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[9]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[9]);
 
-  /* "core/server_client.py":88
+  /* "core/server_client.py":376
  *             return False
  * 
  *     def get_flaglist(self, current_version=0):             # <<<<<<<<<<<<<<
  *         """
  *         Fetch flaglist from server.
 */
-  __pyx_mstate_global->__pyx_tuple[8] = PyTuple_Pack(1, ((PyObject*)__pyx_mstate_global->__pyx_int_0)); if (unlikely(!__pyx_mstate_global->__pyx_tuple[8])) __PYX_ERR(0, 88, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[8]);
-  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[8]);
+  __pyx_mstate_global->__pyx_tuple[10] = PyTuple_Pack(1, ((PyObject*)__pyx_mstate_global->__pyx_int_0)); if (unlikely(!__pyx_mstate_global->__pyx_tuple[10])) __PYX_ERR(0, 376, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_mstate_global->__pyx_tuple[10]);
+  __Pyx_GIVEREF(__pyx_mstate_global->__pyx_tuple[10]);
   #if CYTHON_IMMORTAL_CONSTANTS
   {
     PyObject **table = __pyx_mstate->__pyx_tuple;
-    for (Py_ssize_t i=0; i<9; ++i) {
+    for (Py_ssize_t i=0; i<11; ++i) {
+      #if CYTHON_COMPILING_IN_CPYTHON_FREETHREADING
+      #if PY_VERSION_HEX < 0x030E0000
+      if (_Py_IsOwnedByCurrentThread(table[i]) && Py_REFCNT(table[i]) == 1)
+      #else
+      if (PyUnstable_Object_IsUniquelyReferenced(table[i]))
+      #endif
+      {
+        Py_SET_REFCNT(table[i], _Py_IMMORTAL_REFCNT_LOCAL);
+      }
+      #else
+      Py_SET_REFCNT(table[i], _Py_IMMORTAL_INITIAL_REFCNT);
+      #endif
+    }
+  }
+  #endif
+  #if CYTHON_IMMORTAL_CONSTANTS
+  {
+    PyObject **table = __pyx_mstate->__pyx_slice;
+    for (Py_ssize_t i=0; i<2; ++i) {
       #if CYTHON_COMPILING_IN_CPYTHON_FREETHREADING
       #if PY_VERSION_HEX < 0x030E0000
       if (_Py_IsOwnedByCurrentThread(table[i]) && Py_REFCNT(table[i]) == 1)
@@ -7048,34 +12931,34 @@ static int __Pyx_InitCachedConstants(__pyx_mstatetype *__pyx_mstate) {
 static int __Pyx_InitConstants(__pyx_mstatetype *__pyx_mstate) {
   CYTHON_UNUSED_VAR(__pyx_mstate);
   {
-    const struct { const unsigned int length: 9; } index[] = {{1},{14},{9},{57},{78},{50},{54},{18},{25},{26},{28},{46},{14},{18},{17},{22},{1},{1},{20},{16},{18},{15},{21},{21},{7},{15},{11},{8},{4},{20},{10},{12},{21},{29},{29},{25},{25},{24},{7},{7},{13},{12},{18},{10},{11},{9},{8},{9},{10},{10},{16},{18},{5},{6},{11},{7},{18},{15},{4},{8},{7},{1},{5},{7},{9},{5},{10},{10},{6},{8},{1},{8},{9},{6},{8},{3},{12},{12},{11},{8},{15},{9},{10},{13},{9},{5},{4},{10},{4},{16},{8},{7},{13},{10},{4},{8},{11},{4},{2},{6},{6},{7},{7},{3},{4},{11},{5},{9},{8},{12},{1},{8},{8},{10},{11},{6},{1},{4},{12},{10},{10},{6},{8},{11},{12},{11},{3},{8},{7},{6},{7},{296},{293},{89},{125},{140},{51}};
-    #if (CYTHON_COMPRESS_STRINGS) == 2 /* compression: bz2 (1484 bytes) */
-const char* const cstring = "BZh91AY&SY\376R\321U\000\000\336\177\377\345\377\377\377\374\223\377\362\277\377\377\316\277\377\377\372@@@@@@@@@@@@@\000@\000P\005^9j3\004\200\025F\0304Di)\370\2056\021\3444\325=M=5=#\36524LG\244\320z\230\231\r4\r\246\221\203M\0315\030\t\346\240\340\000\000\000\000\000\014\200\000\000\000\000\000\000\000\310\0004\320\215)\3512\232\232di\262F\200\000\000\032\000\000\000\000\000\001\240\000\3208\000\000\000\000\000\003 \000\000\000\000\000\000\0002\000\t\024\020LM\001\252y4\324b54\323\004\304\320\001\240\0004\304\0002\000\006\206\2154\365)$\007_\370\376N\367{\373\224\034\177\322\002\342\003\277\005O\022\342\021\033\214\252\2231)\252\006\201\264\t\315\024\006\212\3041\210\230M\271\310a\002(ChoI G\032\220\214u\025\337\212\005\311\304\205\351\337B\236\273k\025\020\021\001M\003ay>+&\231T\022\030\301.Q\000\020\221\230\264\213oE\323\026\020\2210\025\245\270\341\202\205?\003\337\351\364|\276\200\020]K\025w\365+$\263\347!\361I/\271\305\021\242\231\343\005\214\335\321\305\267\001I\230B|\231\023)\234\"\372YK\337\255\326^\241\306\320g\242\230\265\203\031\254u\"\273\317\260\273\227\311\026\017\300~\247\307\303ZHbJ\357\020p\246b:\2713;\333\024<#\023@DZ}u\005d(\344l\317\301\003\273\032\255\315\227Oo\352\253\035@\313\240\020\251?\002\212\214\037o\013\rC\216D|J\t\321\242\310k\177\214\370w\033\024\366\322\360*\215\332Sq\361\355B\243bc}+6<|\021\")A@\\\343brd\210\202\233\222\006\"\020\0372$4\204\003\341\243Y\236\206\345PX\325\033\31314_`<\354\247\377\322\003\371+\265\324\260\273I\225-{!\221@\311iW\271Y\213\377\\\261\222\210\376\216\251p,\251\352\233\030\232U\223\000\306\014\025lU\025\017\307\006Lo\200J\020RI\004*lD\357\274\304\220\023)O9\303\235QE\"\331FIk>\355D0\241sE\225\003\007&\320\177Z\025\324\377\222\302H\274\263\244\274\345\306;\355\3514\032\327u\347%\243P\274j\326ya\242\022\350o\035\016\211\265\036+Q\225\325_\260\346\356\245\326\327\243x\246\247\275\265\252j\257\217#\0137\343\212\274aT\207n\324\347\301\n\370*\202\275\204\214T\302\312\025\355\004\347\222*\020\201i\004:d\315Q:7""\324\3437\264\257\251=G\026\334\267B\256Q\257#\321\010\021e\024\022%\306\250%0T\031)1\313'\231lJ\247O\202\255\232p\005{\266\024\334\241s\275\234\261)\261\227p\356)\3264\304\367\211\000\024B\232&\2066U\025\315\330\346\006@\024\246\261Z\2071\261\260\256\r\336\225t\223c\206\321-C\250\265\3036t\305[3W\0102\356\004\352q\311\214N\005u\322\260\023l$b3_\210\3243\344\261C\037\227\004,\306\264\235\345K\234\314qX\351$\334\r\234\026J\331\225\017o\217\222\2030\301\261\266M\271\275\316:\2709v\267\025.|c\314\334\305jS\315\211\215h\tJ\355\200a\316!\302\357\305\206\301bm7c\263\222\034r\222\327\244\307\253lM\374T\323\233~\031)\231\226Hh\211\231+\255\354\272*z\246\0254\306\245\001\353\345b.v\344\250\247\024+3\202\246\0131\"\tU8\021\3521)R\252\241Y2)*Su\270\355P\302\005\310\336j\342[\014\270<\361&\245ZD\\\t\306\310\243[M\233\324\030\341\212\262\346\212\0062E\2716F\013Iy\212\241\222\205v,sx\311j\303=:V\345Zq\027\323b\262\212\350\333\312\242'O{\204\237F\r\221\030\310\357[J|q\220\006\232M\247v\376h\214\322\362\343\335\224\363g)\246\273(\260\222u\010\211\\\361O\2524\330\250\240\202\002\243\035\226\307\221\262\314&\335E\341\212;\233\003^\271\031K\250\215H)\200Un\230\203\240/\274\303\321FAK\220\2212U\313T\250\277\242\273\031\340Q\024\277\220\262\220K+L\341\204#+TF:\021:\240\324n'*(\205\362\246AVf\235\351\262_.\242\223\201+\300\014\023G\024\212\212V`\346\305\201\250\271\267\345\2242\323\233\263+\006\340b\340K\nk\346\344\216\276~\243>\032b\251ec7\362\255T0\n\262\313}L\325W'\221\255\020,E6\032y\2317r_p\347u\226\n\310\004\013\326\257?\247\345{\310\367\373\007\\h\353\300\020\327\270\273B\374\027a#\264u~^\347\247\334\354\206\354\217\255\201\322;\361H\367]\277g\002\023TCs\027wh\021\376\300\356\000\307(\273^\302(\020\006@\374\200]\"\335\274\365 \207E\323#x\266E\311\243\353\375\245<\372I\013N\004\360\260\017L_7K\317\317<j[\251\207l\372\006\014\023,\214\2673\013\2555\353;\010\264>9\325\250[r\371\215\231\256\027\206\245\234\307l\313\202\314\030v\247A\005\356\354\001\312x\022#\t\0318t\325\241.\263Y\337-""\314}z\276\262\320\321\202\030<\323j\206\243\2426D\225\"\026\030\004\222\\\020>\2450\222\tA\241J\207\234\026\004^\027\244\234\2439\275\252\365\220\214\346[\\\250\256M(\003\272Z\263$\305\373\337\350\020g\326[\215\237\361w$S\205\t\017\345-\025P";
-    PyObject *data = __Pyx_DecompressString(cstring, 1484, 2);
+    const struct { const unsigned int length: 10; } index[] = {{1},{6},{7},{14},{9},{7},{5},{7},{8},{8},{7},{7},{57},{78},{50},{54},{18},{21},{29},{25},{37},{27},{36},{34},{31},{26},{2},{28},{46},{14},{18},{17},{22},{89},{25},{1},{1},{1},{1},{1},{1},{20},{16},{18},{15},{21},{36},{18},{21},{3},{137},{28},{23},{20},{26},{17},{20},{23},{25},{20},{7},{16},{15},{11},{6},{8},{9},{4},{20},{10},{12},{21},{29},{29},{40},{32},{25},{25},{28},{32},{32},{34},{24},{7},{14},{7},{7},{12},{13},{12},{18},{10},{11},{4},{9},{8},{5},{11},{9},{10},{10},{14},{7},{13},{16},{17},{18},{5},{6},{11},{7},{18},{13},{16},{15},{4},{8},{7},{18},{18},{7},{1},{8},{5},{3},{7},{9},{5},{10},{10},{6},{8},{1},{8},{16},{18},{6},{9},{6},{8},{27},{3},{19},{12},{12},{15},{19},{19},{21},{11},{7},{11},{5},{7},{9},{8},{9},{10},{15},{9},{10},{13},{9},{5},{4},{3},{10},{4},{4},{16},{7},{5},{3},{11},{7},{8},{5},{7},{13},{10},{4},{8},{10},{11},{5},{7},{14},{15},{12},{4},{2},{6},{6},{6},{4},{5},{4},{7},{7},{8},{3},{4},{11},{5},{9},{9},{8},{12},{1},{11},{10},{2},{7},{8},{8},{6},{10},{10},{11},{5},{6},{3},{1},{6},{4},{12},{10},{10},{6},{4},{10},{12},{14},{6},{8},{5},{4},{10},{10},{11},{6},{5},{12},{11},{10},{3},{6},{8},{4},{7},{5},{4},{6},{7},{9},{4},{296},{544},{723},{187},{84},{325},{89},{155},{125},{140},{266},{51}};
+    #if (CYTHON_COMPRESS_STRINGS) == 2 /* compression: bz2 (3303 bytes) */
+const char* const cstring = "BZh91AY&SYY\222\346B\000\002\222\177\377\375\377\377\377\377\377\377\372\377\377\377\377\277\377\377\376\300@@@@@@@@@@@@\000@\000`\014]\337\n{u\303\333\315\354\007\273\275<\275\235\214\343L\265f6\255\313\034\363\240\001\346\203D!*z\233iG\246\247\231\244\236\212f\033E<O@\247\212zf\223\021<\241\261G\252{\3225C\322yM\352j6\230I\372)\351\265\r5?Ji\352\tD \310\320M4\000\024\364)\275F\nyS\324?*`&z\243O@\004\000\000\030\020\014\2311\240#\t$\302\022\223\324\323\322OQ\247\250\036\246\214A\351\000\000\000h\000\000\000\000\000\0004\000i\240\224\321\t1\000\2324\t\351F\324\366\246j\2154\311\352d4\320\017P=@\001\240\000\000\000\007\250z\206\201\352 \300\023\t\2010\230M0LF\000\230\00242`\023\000\000\000#\0010\000\000$PF\200!(4\332\236\223\324\362\004\311\246L\206\203M=@h\304\000d\320\000\000\000d\001\241\241\310\026T%Z\030\t\036\272?\177\340\376N\263\177G\370A\020\363\024\nnII&\217\347\223Ot\361\340\305`\360\243\224h\226\205\313\271\300B\017\366\331\345X\272'\226#\226\2061\264\211P\251f-H+:\227\356\303\033)^\253\257c\030\332\006\304\r\244\206\320\014cj(\270D\035;<\304R\004\004L+mV\224\204\320@\210\206\301\r\215\241\264\266\024\201\035\245\211(\304\r\225B\375 d\032\211\n$d\330\240\016\003\010a\031\352\0072s\316:\305\225\245\030\305\321~\036\316\254\013\"c\"\316i!p\031\001\202\201\\U\341\267\235lX\320\242\241\275\2034_\002\250\345x^h\320l\332\254\023W\0205\n\225\345\240bl[\355j*\003,\030c\255a\252\312Yyb\262\320\202\202\266\372j$\013C\003,\336\305HOu\246\033\251\005TU w2Y\000\342db\312\310\343\240\266\365\241vL\231\215H\333$x\235\207\351\357I\312\2369\223_\211\3352\\\217\003\353\373IRq\222n/?\254<}\374t\004(%\nI\336$@\223~\021cCR\237\253\350*\022\233~Pe=\353<\223\232\350\016\027\031n\304\001\270\033\274C\211\303r\357\203\212(\205\323M\356N\246\234\240@\331\r\275\274p\3321\256\226\343d\303\177\267\271L\226B\336\365\271\241mD\356\326\211\216\252\353\275\006;\205R\250\345\343\327\304\270\245\312\234\341M\261\242r\347\201,\340\270\332\217\340\0216\225u\245\333\006\314\234?\030\025\034""\332\263\364BF]oI/?\300K\210g_M\037\222XSO;#\212q\036\010\253\244\327E\014\344\220\350q\316=3-\226j\013\217\330@\010:\336\315\247\363\363\204\331\314\037\211^\245N\202H\334<s\353\307{s J\351\"\201\341\206\006Z\\N\350,\306e\375@\3067p.\206\021\331.7\0248\372\366\244v \";^\276\001\344-6\222\304^!\325du(=hN6\361:\261&\237\362Z\265\324WW\351\n\336\031\263\223\223\315nD\270\036\217\ng\033\365d\306\022\223\316J\226\325\010E\363=(\305\362}^\016\325A\032pr\2429\315\373\334\334$1\321\025C\2639x\260\210rQ\034&\332\020;\017\217\364\356\3734\221\354<\357\0330\221_7\200V\336\304E\316\276\030\374_nn\357\237\215\214o\332\035\257\217\333\022\324Z\036\343\007@iV\020\351\377\346\010\210q942\022\177M\234R\032\373\377\017\305\331\264\237\317g*\010\276\006w]\222\330\226\361\223{\037\023J\241\320\363\030?n\357\002\300\347\207\r\242vt\340w\032&e;\351\327i*[\2676x\225\377\375\302<\036\217\177<=o\204\235'I\322~\264/\333\362l\345\277/U\026\2554\243u\376\3542?u\037/\024\271k\350\325}\262\342;<>\212\222\025k\210\330@\200Q\223\313\331\303O'\177\005u\030k$C>\204\014\242\032\r\010\327nV\016TK\221\271\2305\275,g\330\025\222\261\273\266f\317\277\325\301u\005\204\020\217\312\230\364\211\325\315\037uW>T\356\351\\\032<\315\355\350^\2770:c\214\347\313\271\r\231\2708p\366\357\254\363u\303\202\215zL\017\013\026\356\027\223\241\262\177\017\004\346\032\247\234\302v\253\346M\332\241\224M0|\335\356x\230\344B1:)\274\227\217\363!\372\010\237\032\253\262\246<\264QR\305\312\340/\362\2416\216I\3108\304\220r2\310\326\376\374\233g\220\256\013+m\267)\027\346\005t=cC\0266\203M\332\\4sT\215F/*\234\234\225\325G=\343\037\212\301R@\352\212\212\271U\323E\205\266\212\276\001U$r\321&\260\240Bg\022q\3315]Cw\340\315\n\373\215[5\200\356\313\275[0\361\nY\207\275;r!\344uRg\2071J\222a\315\263\215\233'Vu>@\307\247uG\235S\265\254\375+\341\034\025\2172f+\003\300V\331@\306?N\251krb\034B\307>I\346\340\251\233\020a\311Xx\215mI\035y\227\336UR\336\212d((>\205J\022i5!z%\317\032b\t\211:\"\204\265\276\006A23N\000\237~\315\351\325\344\247""\216\324s\024\025A\255\025T\357>4a\305q\333\354\345\263N\035>]\252\263\245[\3400\367\266\231\366\335\235\213\267\220A\261\270\356\246l\243>\033\355\237\007:H,f\032\301+G\244\336\246p\243Tn\355i\005s\t\026\325\013\350J\265\241\240l\311>4\320i\312h\275\3517H5\251\021\210-%r\252lsZ\346\207\337\\wI\201`\307#Q\312\365\31702X\003u\010\372<\332\031P\\X\267\343\323Kh\320a\257%\315\233r\320S\024eS\306U\026'@\212\005E\357v}s\301\336\324)f\330\221Ul-P\262\017\241\353l\344\247\236F\260\223`\307\2341\305\242\006n,\340\202(\314\225\222\2342\250\337\263N\002\341k\2531#~\343\245\317\230\257\006\204\314\0360\226W\023k9\250&cVZf\354&\005\030\251Q\304q\341\316\005\214\255\357\241(\241\333\305\034$\3410@\303\267C\361>jz\3214\311\246\242\207\010\273t!a3\225*]\355`\353\225\001\267T7{:h0?\265\277\224z!\313e\205S\243[\026\272Q$tV*\305\326\261I-9=zE\214YhZ\013\014\337\234sl\260Imt\021m\323\002\234\250'\025\021\270\211I8\265\341\324\002\330\336\350\261\300Z\311\266X\254\341\323\335\r\313\301\236\214\301\241\213\2073z\215Fij\215\211\274VFX+Yp\302WwUHU5\031\234/\"y\303M\342\337\3264={\014\344sn\3352\322c\006\306\333e\033*-\315\242\315\r\2009\370\022\206\262x\211Rvn\355pn`\224\233}\370t\213\200\204\310\265\335\334\225)\322\344\301\244`\304\360\231(H\311\252\306\225\363D\213\3677\231\241f\356\007\346M\325\334\306\350%\n\250\253\025\276\236`\217tyR\352)\333mN9\343\013\002\010\220\303\230\346lR4\020\323kI\024\006@Y\204\241\024\221\210U+\213\321-\243\327W\311#\331\266\275O\022\225DQ\333^\036\034Z\201x\322F\3077\036\256\033+\300\352\326m`l\2168)\262\240\362\266\343\256\203\261V\t]d\010\234\366\205pM\252\355\255a\265\305\242\245@\213[I&C$\213\257+-\3455\326\230\356\207t\346&3\240|A\204\313\213`}y\023R\215\200\332Rq\034\343\214\221\274i\262{\014e\266%\203D\307\272\020\256F\217\225\006Ec\215\312\304\233!6\033\005\034\225\271\266\255\024\275\301\t\363\246q$\262\324XP\302\224{t_5\230\346f\007d\310\232\370\252\236\351\343\324\257\317y8\262\273\256\270H\"\227W\216XK0\320\335\337\256g\010\332\332\304\302""\034\337#;\247\234\006\363\274\304Q\306\224\336sc|\251JC\224\246*\331\r\244!\3012a\271\217\232\031\360c\315\265\277s&\245alX'[ymb5\352\313u\312\347\255\312\032XP\2563#EC\027\224\323;\223C\271%\223\231v\nb\216\024D|$\232l\t#\025l@P\274{\274\206.L\271O\020\0218\363\321\217z\366\354nWY\273\016'\n\262\274\313\204\035\rP\216\360\360\270&7eZk\221\246\334o+`\372\265\004\264\343\234\226\302\204$\355(`\373\202U_\\\342\233)\024\212\207k\022\311z8\037\334i\005s\025\365\314\255\224\226X\3273\245\327\2067\323\212Rx\276f\334\332\316d15c\345\331\334d@\315bd\223\350\2022Jy&\246\220\235\\\035\214&J\362\254\033\366d\310\2331\005b\tdb\370\214J\331\266\031\236\221\206m\267C2\275M@kigq\360`dI\240\r\267;\332F\250\312\254\262\307\266\211\313\267\254k\202\234N\270ES\256'(\213\351\215U;\357{8\340]\275\274\304\037\267\274V\n\243\013i\322\211\236\230\2412\365\341v\277\271\2136AQp.T\3141\310cX)H\326!=\367\243,\314\301\020\246\334\201\334\233Rj\325\334:|\273\207\205\224\205\3250\327\\\204\263\"*\261\n\360X\230x&C\221IRQ%\273\220\2516C\225r\256e\241l\264\320Ci\323,7\rZ\016\307\\<\261p)1P\346u|\337\365\242\n\244\025\033\245\274\350\370\234>S \316\365\375\177J\037M\007\330\3064\217\266\000\206\006\323^\352c\352.\223H\352\227\030A\220.W\250 \200X\214\266M\303\352\305w\002\013\214\003\"\213S\241 \314\020@\375R]\023PD\0354\334\353A\002I\214&~qr\272H\371\371WT\034\337\354\240\221\231s \031\212\003\346\307\312\301&q\007\027t!\3226\343\315\364\211\261\367%\3310?9@\232 \037\243\210\211i\035!\001\244BJ\270M\006\014\300W\244\311\243\330\323\3551\330d{C\302\274R\276\"\347\343\017\360\357\n\n\"\262\177\004j\016\004\253\t\357\360\261)d\255JQ\032\311l\024\237C\304j\242\3101Z\370\3010\2300\261\224\300%\227^0\0308\260|\311T\0001\\%\347\3654\254\024\363\346\300\340K\202\226S\001\005\374\254\360\236\231\0250a\335\227l\273U<\217\277\323\2500\353\216\324\243\244U$\031\023\205R\250\244\0059\274K\325`\271\222\270\372_v\237\375\256\244\232\3069\275\325y\007\334\345aX$s\253olj\242\223\202\242\334U\017qg\205Pluus\252""\265\035\\(\030)\221\2351\273\254I\023\367LC\237\310(j\243'\340'q\211\002\234\204\312\356K\276\213\367\204\242\220S>)\361,#m6\354\2313\027\021sK\226\357\\\275h\315\2407rB\266\255\333\215\036\253v\365-\210\366P\202\026\3632Gz\301\375\033$\307'\243y\333R\354z\204Gq\364\246\037\360\206\232\252\351\237\224\203C_\357\332\206\023\n$HA\255(CGM\335aOLN\\\205\373\272b\027\266\"a\372\305\335\376\321\334\207F\203Tr\202oz3\3036\2400sH3uL\304d\362\310y\264\004\275\311c`\345J\337\254\211\217\331_}\322\216B\006\366\314\207}\275\357X\202\177(\320 \013\202\326\027\256\002\223+\273`KO\ty8\036\006n\256'\r\034\201\005\210\002\365(\337fG\247\307\240\023\344\375\237h\353\330\257\242gea:?\233\031\367}\363\360\375\372\r9\217\217))]`\260C?\\\271\024\254\010\242\302\317\323\202\314V\025(\204R,\321\347\314Re\205m+a\307'\024\366b\007\351'\305\243%@u\027\263b8V\215Xj\303O\255g\337\026\3160\356\022\303s[W\004\311XW\273\014@+\326\275\025\240\252x\206z]\352\252\252\224M\222/v\213`{\r\006\225\027Ah\271y\332|[\202\354=\264\313mX\306\346\\\321\255W\216c\255\034\323\234\301\252\373\3717\322\327\261\347oj\325\031v\254\363\271\231\253]\356\314\361\377\213\271\"\234(H,\311s!\000";
+    PyObject *data = __Pyx_DecompressString(cstring, 3303, 2);
     if (unlikely(!data)) __PYX_ERR(0, 1, __pyx_L1_error)
     const char* const bytes = __Pyx_PyBytes_AsString(data);
     #if !CYTHON_ASSUME_SAFE_MACROS
     if (likely(bytes)); else { Py_DECREF(data); __PYX_ERR(0, 1, __pyx_L1_error) }
     #endif
-    #elif (CYTHON_COMPRESS_STRINGS) != 0 /* compression: zlib (1351 bytes) */
-const char* const cstring = "x\332\225\224\315o\023G\024\300\261\204 P\247\261\023\007BS`\rHHH\254\223\360\3216RU\271IJ\2418\344\273H\264\032Mvg\355i\3263\233\235\331\304.B\342\230\343\036\347\270\307=\372\230c\217\034}\364\321\177\002\177B\337\314:\211CCP\225\354\314\233y\037\373\336\357\275uev\306\236{\362\370\350\231\235\373\316\236\201\277\331\005\314\030\227\226\303\031#\216\264$\267\004\t\367Hh[\013\r\342\354Xm\036\205\026e\222\204\214\034\233Q\316\354\317;\256\370\004\013b9\347\372[\230\271\226\014\333\026\256cz^\264\265\2101\312\352\020\303\342\236\347SF\254&w\211\275\340S\302\244\345\361\020\274\232\315\210Q\007Km\270Oe\303\222\rb\221\026n\202-\243\022l\006\341\026N\022 a\310\303ykIo\226G\244\323\320\336\236\217\353>\025\362H\341s\354\352\373\355\210\372\256\325\300\2421o\255\233X\303\305H\332$\256\305#i\237\247;\"sR\366\300z\220\312z\264\335\244B\014%7t\343a\352\023\327\\H\t\001E\3448D\010/\362\375\266\375S\005\007\264\342\030$\225\243\022\206\357\002\250a\370,L\034S\024\242\314\343\366_\2023\207\207\244\222\201B\231\235\035\264\033R\006\363\225\212\317\035\35478\200y233S\375\005=_^\3328\241i`-.m-\275|\265R[Z\336@\265\245\347+\325\365\365\025,\033\010\255\264[\360,RG\242e\322\222k\304[\177\265\360\033Z|\266V\255e\010\262n\016\3136\202\304\250D\350\364\245\356\007\312\362\326\3158\2454\023\207N\320\237R\326\211DGd\376\2430\325!\032\234Rd\214\220\213%\336\200\036B\0077\331\016\343\373\014\373>\nB\256\361\023\241\017\202{r\037\207\320\3346s(\267\001$X\303\250\n\034I\276F\002\036J-\241\320\210\3330\004(\0002F\210B\337\324\363+\224sR\330Ik>\255\312\321\337\000h\220\014\261C\266\261\263\343\370\\\0200\360h=[M\360\201\207n\252}\252\251N\024\206\260!\270\321\223\245\353\203\207\3509E\310\345\016B\2044\365\2641\274\r#\007G\375\371\302\246{l\026\303\204\264\034\022\350\204\004i\001S\001\006-\335/\017\376\301\031\326\220\354F\2049m/\344\177\023\006\027\021\203\340\300{\270\027\303\370A\026\334\331aXg\222u\337\374t\354a\277FY$\211\240A\325uC\000O\003\2043\tQ\201\216\201\203\314\231\006D%i\n=\324>""\0262K\335\214\316'\363\203\020T\n\2515!\020\256\023-H\354\200\017\224\003\007\356F\272\222,\241\301J\210+6\003M\214\007\204q\021\340\0207\365\n\2304w\237n\007\270\255\337\023\360 \200/\006\301\260\020\255\327\002\324s<: \324\265/B\273\021\366\263\360\241\201\0068\241\264@\263\r\271\357/G\315m]\002\214\032\313D!C\032@\014\037h\013 \2309\203\344\022\017G\276\004If3\253\201j\254\331\204\n\211e\244y\271D\034\377\266<w\207F]\264!\037 \ri\017\"\000}\310h0-\335\213\323j\366\343\325\013W\256\366\362\327\343\226\222\311l\2570\036\227\343\307\361n\2570\245\276\322\347)uQU?^\2720Z8h\305\357\222\205\004T\3328J\252\275B)\256%E\275-'e\260)\336Vnr/\301`S\272\255`\271\257\245rR\324\272\361^\311\304R(\255\036\211\177\244\3053\3047i\256W\232\324>\223\361r\367\316\\\247\334\371\376\320\244rY\355%[\351\323N\261?v=~\233\224{\371B<\252V\365\366\265\302\275|)~\246\236&\327\222\275t\265\367e\213\221\261\203w\252:l\321\2755\177x\367p\365\360\264\341\373\352\000\322\250\316!\327+\334\202H\205\033\n*\277\2516\222\233)\316\004s^\355\025\276\315\200M\035Q:F:\031\257\376\017\240\332\364\322\000\350\333\356\\\355\303Fwu\263\273\271\325\335\372\275\017/z\235l\246\345\314\364A\272\330\311u\246\017_\374\343~(\177\370\241\273\261\231\301\222\311\217\235\3349\250\036\253w\320\213/\351\317\302\364\250\363\250\203;\273Cf\357\253\375\221+\272\254b|)\256\253U\345%/R\257\003~\243\007oT\016`\345G\373\205b<\245\306\273\323\017\201\276f\245\374\364NZ\205\303D\311\234\265\3015 \225\237\210g{c\005\263\233\300\375\374\330\301~\214\343H\275Hp\037\010/&\271d\"\321\034\2137\315\341Fz\037\306\"\377\215z\220\374\234\3204\324\207\261\203\267\352>\360\234\204^\251\207I+5\323X\322\340\322\331^iZ\315'\033i1\265\017s\307E\026\343bw\334N1\230\302\325\256y\371\331_G\256o\210\274N\376\354\334\355\234p\2330\372\263\231\232\252>\2539\2273\030t/^\207\310#\371\203\227j$\271\234\354\302W\002\207\337\262\273\032\000\206mY\225\263\355^\367V%\335\375\0275\303\364\247";
-    PyObject *data = __Pyx_DecompressString(cstring, 1351, 1);
+    #elif (CYTHON_COMPRESS_STRINGS) != 0 /* compression: zlib (3149 bytes) */
+const char* const cstring = "x\332\265V\315W\323\332\026\267\352\362\242\302\203\"(\010b\n\370---\350U\356r\371*_\242\202\224\357{A\263\322\364\264\215\244IHRJ\365\271\356\0332\3140\303\0143\3140\303\016;\314\260\303\376\t\376\to\357\223\264\224\017\271\367\016\236\322\234}\316\331\347\234}\366\376\355\337>\261oS\343\211\255\357\343Q\372?>\036M<\233l\374\342\211_\351p<\021\235d\346\337~}\206\237\027\343\211h<\316\005\r\037\264\007~\233\366\233\3344'I\262\316\360\262$\021^gt\231\321\210\272O\324(3\235'\374.S\226\213*#H:Q%\322T\023d)\372\363\205\313\"\3414\302\360\347\256g8)\303\350j\231\341r\234p\336n+EI\022\244\034\354\301\310\331\254(H\204)\310\031\022\235\026\005\"\351LVVaU\241P\224\004\236\323Q\261$\350yF\317\023\206\034p\005\320\225\004\035t\202\355\246\217\014 \252*\253S\314tQUq\243MalN`\226\210^\222\325\3353\007\247v\264\307\017\243O\036\315\342B&Kt>\217\347eE.'\n\232>\305\370\0239\"\021\3257%C\366\005\2360Y\220\211\252\250\340\206#%\235j,&\247\031.\223Q\211\246\235\234\332\024\340hA\312\312\014\030\273)H\031\271t\276N\201\343?\256\236\324\310\220,W\024u&\307\351\244\304\225\033\323\242\314ep:]\024\304\014\223\347\264\374\0243\266\260J\235\324\032%](\220\014#\027\365\350ys\215\220\037\3053\320\016|\274ZL\027\004Mk\361z\313H\226\023D\222\241\003\272\016\033jE\236\007wd\213\242X\216\255\2265\235\024b\037\204\264\312\251\345\330\262*\354\303E\346T\256@0$Z,\251(\"\001,\307\343\321lc4\266AT\334Z\213\005q\214\255\020\rp\010\333\3068AUdU_\003\333\301\362\323\216\2746\365\237\261\350\353\030\247\0101\236\",\326\210o\353\230\002kZ\373\032\265\236:\223\305]\242_4Y\342e\225\304|\334\261\276^T)\177\336\311|\213?\235\370\276\023\375\2510:\006V\005vJ>\364\362\272\256L\305b\242\314sb^\006\254=\033\037\037\037\223\324\317\010\311\327S\311\345\035\355\311\243\327oVW\027f`\204\002u{|\354%7\226M\216\315}\372\226\370\276=\2653\366\351\3777\364\010\r\241\307\2378{\352\323\023:7\235\207\004'b\303\270\235\214?\274\004\021k\214Af\215\342\330\n Sf\364\262rj\246\271\177\353\300)%!'q\307\016\272\207\303\\N\235\326""\305\025XA\307\307^7L\340}\313\232\332\3119vaivmze6\2716\313.}d7\027\226f>n\036\021\007M\240\231\331\215\331\017\037\227\027g\227\326f8\265$H\354\342\354\302rruuq\375\303\332\302\007\330a\231\323\363,\273\\>\200\337\214\300\353\354\0229\320WHv\365\343\364{vf~%\271\350\347\210\317c\255r\224\005\014\t:\313\036\037\304\224e}\210a\276\036\233\244\\\313\036\345\346\261\311\200\220\010\353\323\021\333BG'\364t6\240\0136\240\213S\363\215d85A\241\311\n\312\251\t`%6`\270Ss\001\272\341T\300\273xz\276$d\005\232O\270\213|\336|\311\347\307c\032~R\262\031N\347\202t\017\232\331\003EPIf]\332\225\344\222\024Pk\220p\254\002q\343D\221UT\031i\210h\330\321\344\254^\342T \271\262\304\013r\024R\033\366\201Z\244qE]^!\270\022%V\245b\032\212[\032\010\221nF\205\242*\246\201\3562\364\003\267\201\332AC\371\026\"y\024\323#\002\3419E/\252\204\205S\224\242\036`4h\374\345'C\316\002\307p\232\306\202_\004\240L\354\202}\260\031\253\253\034O\322\034\277\313\213\262F`EV\310\371_j_\260\005\262U\364\030[\361p_\334\031c\256\361>\223\262\212\310\351Ps\013\215\376\276O\265\350d\370\021Z\023|\014\235\200\022`\3434\376X6#\363,K\210H\n\260\233F\nX\014\244q\"qi(\n0\203/\007h0\347\350\207\206\223\034\360DA\3234r\000`\324@\341\000\023&\013\177\260\236=v\004.h\355k:49\274\003\334D%{E\"\361\345\254*\177%\340\303lQ\002{\316\311\030p\357\031y\322\232\032\255\331p\"\001\316\300\374\0310?\023\3310\210\304/\001a\202(\301\013\010\032M\346w\351\010\240QA\000\211B:O\0162B\216hz\203E\350\343+\013\020h\n\032\225\3669qQ\220\212:t\225\244o\237\2404,e\005\215m\202\034dYB4!\2604,m\273\244\014`\323\375\270\340\014%\247\023\014E\235\260\240\210r\211\200\257\371\026?\200\230Gp\302}\001\237>\236\0130\316\345p\014\034\343C\031\376\301S\257\210\001\305[\036\373\3225\022!\031m]A\340\201[\265<~t\256Q4g|\017\237px\320\325\210^Td\205H\262\346\347\230\302\301\363A\203/@\016\276\364\247a~\340\017\374\252pe\274_\003\377\260V\221\321\311\n\244<,B\001\334\332d\215@\220\0015r\016wf\331\275\"'\3727PU\254q\376\035|\021\313\035\000\234\300\366<\241""\240\004X\203\253\024\3048\264\2005\025,V\341Q\221!\252,\212K\305B\032\275\017\344$\005\"\204REp+jQ\002\0238\225\317kD\204\234\320\020v\364`\220\002\344j\370\360\241l\250\345\271\304\263\347Z\036@FK'\233I\027\002\211\032\030\310`\037\217)\n\220C\340\371|\250)\242\240#\245\035\321\032\004\000\034\207\217p\014E\021a\224\201\313d\360$4Nk\276\374\0262-\014\rb\3402\255\214\177\224\302t\nc\035\ng`kQ\0013\212E!\003\340\005\027\005\344\323L\226\222\310I\336\345\0013\376\343\332\205\253\327j\355\267\214\003S\267\342\265\256n#bL\032{\265\256>\363:\366\373\314\313f\362\307\225\013\035]\207\007\306wk\332\202)T.Z\311ZW\217\261h\205\261Y\262\"\240\023\276kf\254Q\213\003\235\236\273&|\036\240\024\261\3028\327]\353\241{\231\254\235l\210;v\370\014q\333\016\325zzqM\257\261\344\r'\234\210\363\302\245\246\374b\356[\033\366s'\\\357\274e|\263\"\265\366.\243\303La\363/\223\253\265\367\030\363\346s\353\246\265o\247j\177\255\321\326y\370\335L\266jxCS\356\210\233r\217+\3767Yo\273\212#\240\333k\200\346m\023\366\3557\303\301\330-p\027v\301\342\253\327\352\355\340\324z{\347\241j\364\03293\005\207v\365\233\267\255ItE\257\361\031|\3323\202\037\\\3373H}\033\3561\236\233\203\326*\336\373\216\271a\305a\254w\330\352\266~\265#\336\223d\245\257\332]\205\025xN\037x\323zl\277s\262n\322]q\367+)\324\035\261\206\255y;\356=]\254ny\353\233\336\346V\213\366\023{\333\275\342r\256Z\271YQ\2537\253{\270b\324JX\233v\322\033{_}\341\255\256{\353\033G+\320\345#N\312\021+\367\253\241*^\253\367\236\365\306\312\331)/:_9\250\252^j%\320\036\266F\254\224Up\236\273a7\342\0377f\343\001\375\203\346\013k\302\342j\203\367@\341\213\023\252\r\3365\017,\315\216\324\230Gv\330\216\271\341z \364\272\274\177\303\372\221.\n\262\263\016\301\330\252\254T\250\305C\340K\331\306\353\206o7\375\351\365\336\363\356\375\346\236\347\323\213\366\250\027\235\253\360xs\004c\340\325\305\352\206\267\272\3663\247b\034\350q\365N\032\347\260\0216\"M\300@\317\353~\356p\316^\035\206\366\376!>z\215?\374T\013\033\375\346C\353!\270\244\013\263\245\013\327""\002\310C\265\256!\363\213\367\360\225\273YIVv\274\324\027\357\313\256\237\201\373\306\216u\003\023\257\337\274i\242W\302C\346\212Y\2628\357\301\277+m\325\213U\330\352\206\021\367\255\377b_s\356\273!\267\333}^\t\373\331\231\266~\261\366~\\\270\360\250t\021\276\245\213\177b\363\347\305\344%h\222\227\336\\\242\253\353t\365\256=\340\314\271\0217\341nT\022\225\215j\002\221\265\341ml{\333;\270\031c\252\326-;\344=\232\255lUW\300\265\376\301\367\020\305\366\240\263\341\306\335d\0206o(j\363N\2673\351hn\014\003\375\027\206\313\366\037\316>da\272r\245\302\241n\304\272h=\260\303\336\343\271J\276\232\366\226S\201\362\220\311S\300\355\003X9\177m\301\246\311\323\007\014\245Y\221Fd\223\365\276\201V<\312N\252~\022c\365\223\272\274\335co9\253\356i8\326\356\3405/\3333N\233{\t\300\367O\347[\202\341=lf\224\177\247\2105`\317\001\343%\300\205\350{\232\367_!\352\357m\315y\342\256V\256W'\252\273\336\357;\336\316\247\032X\372\322JZ\333\316eg\001\034\266Ky\242\231E\375#p\213]\347\206\363\0162,|\344\213\237B\372\005\240%\3747!\255\233\257\200\256\332\207\255Q\357\376\024\344\276/\275\251\2004`Nzwc\366^\013\362\333.\\EB\200\314\253\267]\367\256\017\232\323\000\370v\240{o\020\350\275\326A#\031\014\214;!D{\277\211\315\325\216\303y#n\2745\027\254\317\316+\200\312u\314Z\240\3272-\025)\232:\340\310\262\023rZL\257\267w\033#\306\272\0311\343\346[\240\306\204\275\346\364\2717\334i\367+\365\321\355!S\264\357\331{\316%\212\312Qd|t\3771w\300\025\300\213\376\236\264L\326\333\207\314\2147\014\231_o\357h\246*%x\250\202w\240\262\315\200\031\003\356L\245\243\232\302\2015\254\216\203\324\2028\366S\330\203\364\035\246\345\262\243\257QG\233E7\240\200\277YrQ\365JPr\277y\211\305\352\232\227Z\247Y\272Y\207\323\266\254u\344\026T}\034X\366\256\222\251F\252/\275\265u\277\234\352\326+'tN1\2354\277C\265\376\253\371\263\n\351\2043\201\004\331\242F\003\203\327\n\033Whe\314Z\357\354\254\003\353:\016\267\315\020b\253\243\016\244\330gv{\003c6u`\n\3024l'\241s\243\207\366Q\341&\242\n\243\325\331E\333\000\254w)#v\3340F\275\233""\367!\323\001$\3408\006\263\314\246\210\272c\316[qk\316~\352pG\335\267\366\274\023\257\265\017\006\235\267N\262u\356\235\257:\014\3717\013\305*\202\347\375j>\300\0329\351\314\273\023\356\027\340\256\341j\3628p^\322j\330\002\306\316\303\222\301\031E\363\235\305\325\001\0013V\010i\034i\340\016\355\364\333\017\000\275\220d\217\241\316\n\266\212\235\316\303oxP\255\027\300e\216Y\0076\255^=\030S\000S\317\2009e\255\201IQ7t\374\360\250\315\201jK\022\237\365\264\013\325i\260\266\254OX\351\233!\275A\347\317\0167u\370Og\316\205\300Q\214:\001\321%\310u\270}\275\365Y\364\273)\240p\254\210\327z\206\255\307\336\323d\345\026\274B\006\275u\311\223d\377Q\370\326\234\203zp\223\246g\300\216\311Z\037c]\206\340\002\347c\302%\353\360\336P\341\375\006\014\233BveF\254g\366%\360\334\350\023Z\"Z\036\021\306\266\025:qv\035\262\346\304)\272\371\033\246\031\370k\315\035\200\302\234j9q\300\23409(g<<b\007\361\240\020\010\307\2422\341\304\035\212\222=\3572\262b[\373\341\007\263\315\307&v\336\373c\213p>4K\300\266\264\031\365\206\200\205\376\007\262\343\235\265";
+    PyObject *data = __Pyx_DecompressString(cstring, 3149, 1);
     if (unlikely(!data)) __PYX_ERR(0, 1, __pyx_L1_error)
     const char* const bytes = __Pyx_PyBytes_AsString(data);
     #if !CYTHON_ASSUME_SAFE_MACROS
     if (likely(bytes)); else { Py_DECREF(data); __PYX_ERR(0, 1, __pyx_L1_error) }
     #endif
-    #else /* compression: none (2602 bytes) */
-const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Check your internet connection.Cannot connect to server. Please check your internet connection and try again.Cannot connect to server. Running in offline mode.Client for communicating with the exam monitor server.Connection error: Error fetching flaglist: Error loading build hash: Server connection timed out.Server connection timed out. Please try again.Server error: Submission error: Submission failedSubmitted successfully.?/api/client/flaglist/api/client/ping/api/client/submitbuild_info.jsoncore/server_client.pyhttp://localhost:5000AF_INETConnectionErrorDEVELOPMENT_MEIPASSPath__Pyx_PyDict_NextRefSOCK_DGRAMServerClientServerClient.__init__ServerClient._load_build_hashServerClient.check_connectionServerClient.get_flaglistServerClient.get_local_ipServerClient.submit_dataTimeoutUnknownall_processesall_softwareasyncio.coroutinesautoReportauto_reportbase_pathbase_urlbuildHashbuild_hashbuild_infocheck_connectioncline_in_tracebackcloseconfigconfig_pathconnectcore.server_clientcurrent_versiondatadatetime__doc__eemailenabled__enter__errorerror_dataexceptionsexists__exit__f__file__frequencyfrozen__func__getget_flaglistget_local_ipgetsockname__init__intervalMinutesipAddressip_address_is_coroutineis_onlineitemsjsonlast_errorload_load_build_hash__main__message__metaclass____module__name__name__needsUpdateopenosparamsparentpathlibpayloadpoppost__prepare__printprocessesprograms__qualname__rrequestsresponserollNumberroll_numberrstripsself__set_name__setdefaultsettimeoutsocketsoftwarestatus_codesubmissionIdsubmit_datasys__test__timeoutvaluesversion\320\004\033\2301\360\n\000\t\n\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\013\2401\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\360\006\000\021\037\230d\240$\240a\240q\330\024\037\230q\330\024'\240q\330\024!\240\021\360\006\000\021\022\330\024\030\230\004\230A\230_\250A""\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230[\250\001\330\024\025\360\006\000\021\025\220N\320\"2\260!\2608\2701\330\020\030\230\007\230v\240V\2506\260\021\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\036:\270#\270Q\270a\330\014\024\220G\2306\240\026\240v\250Q\200A\360\n\000\t\n\330\014\r\330\020\030\230\001\330\020\036\230a\330\020\031\230\021\330\020\035\230T\240\035\250a\330\020\035\230T\240\021\330\020\035\230Q\330\020\034\230A\360\006\000\r\030\220x\230u\240A\330\020\022\220!\2204\220q\330\020\025\220Q\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\330\020\030\230\006\230d\240$\240a\240{\3202M\310T\320QU\320UV\320VW\340\020\035\230X\240U\250!\330\020\024\220N\240*\250D\260\001\260\033\270J\300d\310!\3109\320TU\330\020\030\230\007\230t\240=\260\001\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\024\220G\2304\230}\250A\200A\340\010\t\360\006\000\r\021\220\006\220g\230Q\230f\240J\250f\260A\330\014\r\210[\230\001\230\021\330\014\r\340\020\021\220\030\230\022\320\033-\250Q\330\020\035\230Q\230l\250\"\250A\250Q\330\023\024\330\020\035\230Q\340\020\021\220\026\220q\330\014\023\2201\330\017\020\330\014\023\2201\200A\340\010\t\340\014\017\210w\220a\220u\230J\240a\340\020\034\230D\240\001\240\023\240A\360\006\000\021\035\230D\240\001\240\031\250'\260\021\340\014\032\230*\240B\240i\250r\260\021\340\014\017\210{\230'\240\021\330\025""\031\230\021\230-\240x\250q\330\024!\240\024\240U\250!\2501\330\024\033\230:\240T\250\021\250.\270\001\330\010\017\210}\230A\330\014\021\220\021\320\022.\250a\250q\330\010\017\210q\200A\340\010\t\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\001\340\014\020\220\r\230X\240]\260#\260Q\330\014\020\220\016\230a\330\014\023\2204\220q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\023\2201\320\004\027\220q\330\010\014\210L\230\010\240\007\240q\250\001\330\010\014\210K\220q\330\010\014\210M\230\021\330\010\014\210N\230!\330\010\014\210N\230$\320\036/\250q";
+    #else /* compression: none (6352 bytes) */
+const char* const bytes = "/{:02X}0.0.0.010.254.254.254127.0.0.12.4 GHz5 GHz802.11a802.11ac802.11ax802.11b802.11gCannot connect to server. Check your internet connection.Cannot connect to server. Please check your internet connection and try again.Cannot connect to server. Running in offline mode.Client for communicating with the exam monitor server.Connection error: Current Wi-Fi NetworkCurrent Wi-Fi Network:\\s*(.+)Error fetching flaglist: Error generating device fingerprint: Error getting MAC address: Error getting WiFi info on Windows: Error getting WiFi info on macOS: Error getting default gateway: Error loading build hash: -IServer connection timed out.Server connection timed out. Please try again.Server error: Submission error: Submission failedSubmitted successfully/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airportTimeout getting WiFi info\n:|-.?/api/client/flaglist/api/client/ping/api/client/submitbuild_info.jsoncore/server_client.py^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$-getairportnetworkhttp://localhost:5000-nr^\\s*(?:AP\\s+)?BSSID\\s*:\\s*([0-9a-fA-F]{2}[:\\-][0-9a-fA-F]{2}[:\\-][0-9a-fA-F]{2}[:\\-][0-9a-fA-F]{2}[:\\-][0-9a-fA-F]{2}[:\\-][0-9a-fA-F]{2})^\\s*BSSID:\\s*([0-9a-fA-F:]+)^\\s*Channel\\s*:\\s*(\\d+)^\\s*Name\\s*:\\s*(.+)$^\\s*Radio type\\s*:\\s*(.+)$^\\s*SSID:\\s*(.+)$^\\s*SSID\\s*:\\s*(.+)$^\\s*Signal\\s*:\\s*(\\d+)%^\\s*agrCtlRSSI:\\s*(-?\\d+)^\\s*channel:\\s*(\\d+)AF_INETCREATE_NO_WINDOWConnectionErrorDEVELOPMENTDarwin_MEIPASSMULTILINEPath__Pyx_PyDict_NextRefSOCK_DGRAMServerClientServerClient.__init__ServerClient._load_build_hashServerClient.check_connectionServerClient.generate_device_fingerprintServerClient.get_default_gatewayServerClient.get_flaglistServerClient.get_local_ipServerClient.get_mac_addressServerClient.get_network_detailsServerClient.get_wifi_info_macosServerClient.get_wifi_info_windowsServerClient.submit_dataTimeoutTimeoutExpiredUnknownWindowsairport_pathall_processesall_softwareasyncio.coroutinesautoReportaut""o_reportbandbase_pathbase_urlbssidbssid_matchbuildHashbuild_hashbuild_infocapture_outputchannelchannel_matchcheck_connection__class_getitem__cline_in_tracebackcloseconfigconfig_pathconnectcore.server_clientcreationflagscurrent_platformcurrent_versiondatadatetimedefaultdefault_gateway_ipdevice_fingerprint__doc__eelementsemailen0enabled__enter__errorerror_dataexceptionsexists__exit__f__file__fingerprint_datafingerprint_stringformatfrequencyfrozen__func__generate_device_fingerprintgetget_default_gatewayget_flaglistget_local_ipget_mac_addressget_network_detailsget_wifi_info_macosget_wifi_info_windowsgethostnamegetnodegetsocknamegrouphashlibhexdigest__init__interfaceinterfacesintervalMinutesipAddressip_address_is_coroutineis_onlineitemsjsonkeylast_errorlineload_load_build_hashlocalIplowermacmac_addressmachine__main__matchmessage__metaclass____module__name__name__name_matchneedsUpdatenetshnetstatnetworkDetailsnetwork_detailsnetworksetupopenosoutputparamsparentpartpartspathpathlibpayloadplatformpoppost__prepare__printprocessesprocessorprograms__qualname__rradio_matchradio_typerereplacerequestsresponseresultreturncoderollNumberroll_numberrouterstriprunssearchself__set_name__setdefaultsettimeoutsha256showsignal_dbmsignal_matchsignal_percentsocketsoftwaresplitssidssid_matchstartswithstatus_codestdoutstripsubmissionIdsubmit_datasubprocesssyssystem__test__texttimeoutupperuuidvaluesversionwifi_infowlan\320\004\033\2301\360\n\000\t\n\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\013\2401\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\360\006\000\021\037\230d\240$\240a\240q\330\024\037\230q\330\024'\240q\330\024!\240\021\360\006\000\021\022\330\024\030\230\004\230A\230_\250A\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230\\\250\021\330\024\030\230\004\230A\230[\250\001\330\024\025\360\006\000\021\025\220N\320\"2\260!\2608\2701\330\020\030\230\007""\230v\240V\2506\260\021\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2306\240\026\240v\250Q\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\036:\270#\270Q\270a\330\014\024\220G\2306\240\026\240v\250Q\200A\340\010\t\330\014\024\220A\330\014\025\220Q\330\014\032\230!\330\014\031\230\021\330\014\024\220A\330\014\027\220q\330\014\031\230\021\360\006\000\t\n\340\014\033\2301\340\014\017\210r\220\025\220g\230Q\230a\330\020\031\230\032\2404\240q\330\024\025\220^\2401\330\024#\2401\330\024\031\230\021\330\024\034\230A\360\006\000\021\024\2206\230\034\240S\250\001\330\024\035\230V\2401\360\006\000\025\"\240\022\2407\250!\320+A\300\030\310\022\3101\330\024\027\220q\330\030!\240\021\240*\250J\260f\270A\270R\270v\300Q\360\006\000\025#\240\"\240G\2501\320,M\310X\320UW\320WX\330\024\027\220q\330\030!\240\021\240+\250[\270\006\270a\270r\300\026\300r\310\026\310q\360\006\000\025$\2402\240W\250A\320-K\3108\320SU\320UV\330\024\027\220q\330\030!\240\021\320\"2\260#\260Q\260l\300&\310\001\310\021\360\006\000\025%\240B\240g\250Q\320.G\300x\310r\320QR\330\024\027\220q\330\030\"\240#\240Q\240m\2606\270\021\270!\330\030!\240\021\240-\250q\360\006\000\031\034\2308\2403\240a\330\034%\240Q\240j\260\001\330\034\037\230x\240s\250!\330 )\250\021\250/\270\021\340 )\250\021\250/\270\025\270c\300\030\310\022\3101\340\034%\240Q\240j\260\001\330\034%\240Q\240o\260U\270#\270X\300R\300q\360\006\000\025\036\230Q\230o\250Q\360\006\000\021\032\230\032\2404\240q\330\024\025\320\025%\320%;\2701\330\024#\2401\330\024\031\230\021\330\024\034\230A\360\006\000\021\024\2206\230\034\240S\250\002\250$\320.F\300c\310\026\310q\330\024!\240\022\2407\250!\320+M\310V\320ST\330\024\027\220q\330\030!\240\021\240*\250J\260f\270A\270R\270v\300Q\330\024\035\230Q\230o\250Q\340\017\031\230\021\330\014\021\220\021\220!\330\010\017\210}\230A\330\014\021\220""\021\320\0226\260a\260q\340\010\017\210q\200A\340\010\t\330\014\024\220A\330\014\025\220Q\330\014\032\230!\330\014\031\230\021\330\014\024\220A\330\014\027\220q\330\014\031\230\021\360\006\000\t\n\340\014\025\220Z\230t\2401\330\020\021\220\031\230(\240(\250!\330\020\037\230q\330\020\025\220Q\330\020\030\230\001\330\020\036\230j\320(=\270W\300A\300\\\320Qj\320jk\360\006\000\r\020\210v\220\\\240\023\240A\330\020\031\230\026\230q\360\006\000\021\036\230R\230w\240a\320'@\300\010\310\002\310!\330\020\023\2201\330\024\035\230Q\230j\250\n\260&\270\001\270\022\2706\300\021\360\006\000\021\037\230b\240\007\240q\360\000\000)w\002\360\000\000w\002\177\002\360\000\000\177\002A\003\360\000\000A\003B\003\330\020\023\2201\340\024\035\230Q\230k\250\033\260F\270!\2702\270V\3002\300V\3102\310X\320UV\320V[\320[\\\360\006\000\021 \230r\240\027\250\001\320)E\300X\310R\310q\330\020\023\2201\330\024%\240S\250\001\250\034\260V\2701\270A\360\006\000\025\036\230Q\320\036.\250c\260\022\2604\260s\270/\310\022\3101\360\006\000\021\036\230R\230w\240a\320'@\300\010\310\002\310!\330\020\023\2201\330\024\035\230Q\230o\250Z\260v\270Q\270b\300\006\300a\360\006\000\021!\240\002\240'\250\021\320*F\300h\310b\320PQ\330\020\023\2201\330\024\036\230c\240\021\240-\250v\260Q\260a\330\024\035\230Q\230m\2501\360\006\000\025\030\220x\230s\240!\330\030!\240\021\240*\250A\340\030\033\2308\2403\240a\330\034%\240Q\240o\260Q\340\034%\240Q\240o\260U\270#\270X\300R\300q\340\030!\240\021\240*\250A\340\030\033\2308\2403\240c\250\024\250X\260S\270\001\330\034%\240Q\240o\260U\270#\270X\300R\300q\330\035%\240S\250\004\250D\260\010\270\003\2701\330\034%\240Q\240o\260U\270#\270X\300R\300q\330\035%\240S\250\004\250D\260\010\270\003\2701\330\034%\240Q\240o\260U\270#\270X\300R\300q\360\006\000\021\037\230b\240\007\240q\320(G\300x\310r\320QR\330\020\023\2201\330\024!\240\033\250F\260!\2602\260V\2702\270V\3001\330\024\027\220z\240\023\240K\250s\260+\270S\300\013\3103\310k\320Y\\\320\\]\330\030\033\2309\240A\240[\260\004\260I\270Q""\270k\310\022\3101\330\034%\240Q\240j\260\001\330\031#\2403\240k\260\023\260J\270c\300\021\330\030!\240\021\240*\250A\340\017\031\230\021\330\014\021\220\021\220!\330\010\017\210}\230A\330\014\021\220\021\320\0228\270\001\270\021\340\010\017\210q\200A\340\010\t\330\014\024\220A\330\014\025\220Q\330\014\032\230!\330\014\031\230\021\330\014\024\220A\330\014\027\220t\230=\250\001\330\014\"\240$\320&:\270!\330\014\"\240$\320&B\300!\330\014\033\2304\320\037/\250q\330\014\027\220q\330\014\031\230\021\360\010\000\t\034\2308\2407\250!\340\010\013\320\013\034\230C\230q\330\014\030\230\004\320\0342\260!\330\r\036\230c\240\021\330\014\030\230\004\320\0340\260\001\360\006\000\r\031\230\001\360\006\000\t\r\210G\2201\220H\230I\240^\260=\300\010\310\013\320ST\330\014\017\210y\230\004\230A\230Q\330\020\037\230q\240\007\240y\260\001\260\021\340\010\017\210q\200A\340\010\t\340\014\022\220#\220U\230!\2301\230H\240G\2502\250T\260\030\270\023\270C\270z\310\022\3101\330\032\036\230l\250%\250q\260\003\2604\260s\270$\270a\330\014\023\2201\330\010\017\210}\230A\330\014\021\220\021\320\022/\250q\260\001\330\010\017\210q\200A\360\n\000\t\n\340\014\036\230d\320\"6\260a\340\014\r\330\020\030\230\001\330\020\036\230a\330\020\031\230\021\330\020\035\230_\250D\260\001\260\033\270D\300\r\310Q\330\020\035\230T\240\021\330\020\034\230H\240G\2501\330\020\035\230Q\330\020\034\230A\330\020\"\240!\360\006\000\r\030\220x\230u\240A\330\020\022\220!\2204\220q\330\020\025\220Q\330\020\030\230\004\230A\360\006\000\r\020\210x\220}\240C\240q\330\020\027\220x\230u\240A\330\020\024\220M\240\021\330\020\024\220N\240!\330\020\030\230\006\230d\240$\240a\240{\3202M\310T\320QU\320UV\320VW\340\020\035\230X\240U\250!\330\020\024\220N\240*\250D\260\001\260\033\270J\300d\310!\3109\320TU\330\020\030\230\007\230t\240=\260\001\340\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}\250A\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\024\220G\2304\230}""\250A\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\024\220G\2304\230}\250A\200A\340\010\t\360\006\000\r\021\220\006\220g\230Q\230f\240J\250f\260A\330\014\r\210[\230\001\230\021\330\014\r\340\020\021\220\030\230\022\320\033-\250Q\330\020\035\230Q\230l\250\"\250A\250Q\330\023\024\330\020\035\230Q\340\020\021\220\026\220q\330\014\023\2201\330\017\020\330\014\023\2201\200A\340\010\t\330\014\037\230q\360\006\000\r\023\220$\320\026&\240a\330\014\017\210q\330\020 \240\007\240q\250\001\360\006\000\r\035\230G\2401\240F\250,\260a\360\006\000\r\035\230G\2401\240H\250G\2601\330\014\034\230G\2401\240H\250H\260A\360\006\000\r\035\230G\2401\240H\250J\260a\360\006\000\r\"\240\023\240E\250\021\250!\330\014\023\2207\230'\240\021\320\"4\260G\2703\270j\310\002\310\"\310A\330\010\017\210}\230A\330\014\021\220\021\320\0229\270\021\270!\330\010\017\210q\200A\340\010\t\340\014\017\210w\220a\220u\230J\240a\340\020\034\230D\240\001\240\023\240A\360\006\000\021\035\230D\240\001\240\031\250'\260\021\340\014\032\230*\240B\240i\250r\260\021\340\014\017\210{\230'\240\021\330\025\031\230\021\230-\240x\250q\330\024!\240\024\240U\250!\2501\330\024\033\230:\240T\250\021\250.\270\001\330\010\017\210}\230A\330\014\021\220\021\320\022.\250a\250q\330\010\017\210q\200A\340\010\t\330\014\027\220x\230t\2401\330\020\022\220!\2204\220q\330\020\030\230\001\340\014\020\220\r\230X\240]\260#\260Q\330\014\020\220\016\230a\330\014\023\2204\220q\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\017\027\220{\240!\330\014\020\220\r\230Q\330\014\020\220\016\230a\330\014\023\2201\330\010\017\210}\230A\330\014\020\220\r\230Q\330\014\020\220\016\320\0363\2603\260a\260q\330\014\023\2201\200A\340\010\t\330\014\017\210x\220w\230c\240\023\240A\340\020\031\230\032\2404\240q\330\024\025\220Y\230i\240q\330\024#\2401\330\024\031\230\021\330\024\034\230A\330\024\"\240*\320,A\300\027\310\001\310\034\320Un\320no\360\006\000\021\025\220H\230F""\240'\250\026\250q\260\001\330\024\027\220z\240\023\240A\330\030 \240\004\240F\250!\330\030\034\230H\240A\340\034\037\230r\240\026\240q\320(Q\320QR\330 #\2405\250\003\2501\330$+\2501\360\006\000\021\032\230\032\2404\240q\330\024\025\220[\240\001\330\024#\2401\330\024\031\230\021\330\024\034\230A\340\020\024\220H\230F\240'\250\026\250q\260\001\330\024\027\220t\230;\240a\240{\260#\260T\270\033\300A\300Q\330\030 \240\004\240F\250!\330\030\033\2303\230a\230w\240c\250\021\330\034#\2405\250\001\250\021\330\010\017\210}\230A\330\014\021\220\021\320\0223\2601\260A\330\010\017\210q\320\004\027\220q\330\010\014\210L\230\010\240\007\240q\250\001\330\010\014\210K\220q\330\010\014\210M\230\021\330\010\014\210N\230!\330\010\014\210N\230$\320\036/\250q";
     PyObject *data = NULL;
     CYTHON_UNUSED_VAR(__Pyx_DecompressString);
     #endif
     PyObject **stringtab = __pyx_mstate->__pyx_string_tab;
     Py_ssize_t pos = 0;
-    for (int i = 0; i < 131; i++) {
+    for (int i = 0; i < 256; i++) {
       Py_ssize_t bytes_length = index[i].length;
       PyObject *string = PyUnicode_DecodeUTF8(bytes + pos, bytes_length, NULL);
-      if (likely(string) && i >= 24) PyUnicode_InternInPlace(&string);
+      if (likely(string) && i >= 60) PyUnicode_InternInPlace(&string);
       if (unlikely(!string)) {
         Py_XDECREF(data);
         __PYX_ERR(0, 1, __pyx_L1_error)
@@ -7083,7 +12966,7 @@ const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Che
       stringtab[i] = string;
       pos += bytes_length;
     }
-    for (int i = 131; i < 137; i++) {
+    for (int i = 256; i < 268; i++) {
       Py_ssize_t bytes_length = index[i].length;
       PyObject *string = PyBytes_FromStringAndSize(bytes + pos, bytes_length);
       stringtab[i] = string;
@@ -7094,15 +12977,15 @@ const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Che
       }
     }
     Py_XDECREF(data);
-    for (Py_ssize_t i = 0; i < 137; i++) {
+    for (Py_ssize_t i = 0; i < 268; i++) {
       if (unlikely(PyObject_Hash(stringtab[i]) == -1)) {
         __PYX_ERR(0, 1, __pyx_L1_error)
       }
     }
     #if CYTHON_IMMORTAL_CONSTANTS
     {
-      PyObject **table = stringtab + 131;
-      for (Py_ssize_t i=0; i<6; ++i) {
+      PyObject **table = stringtab + 256;
+      for (Py_ssize_t i=0; i<12; ++i) {
         #if CYTHON_COMPILING_IN_CPYTHON_FREETHREADING
         #if PY_VERSION_HEX < 0x030E0000
         if (_Py_IsOwnedByCurrentThread(table[i]) && Py_REFCNT(table[i]) == 1)
@@ -7120,18 +13003,26 @@ const char* const bytes = "/10.254.254.254127.0.0.1Cannot connect to server. Che
     #endif
   }
   {
-    PyObject **numbertab = __pyx_mstate->__pyx_number_tab + 0;
-    int8_t const cint_constants_1[] = {0,1,3,5,10,30};
-    int16_t const cint_constants_2[] = {200};
-    for (int i = 0; i < 7; i++) {
-      numbertab[i] = PyLong_FromLong((i < 6 ? cint_constants_1[i - 0] : cint_constants_2[i - 6]));
+    PyObject **numbertab = __pyx_mstate->__pyx_number_tab;
+    double const c_constants[] = {0.7};
+    for (int i = 0; i < 1; i++) {
+      numbertab[i] = PyFloat_FromDouble(c_constants[i]);
+      if (unlikely(!numbertab[i])) __PYX_ERR(0, 1, __pyx_L1_error)
+    }
+  }
+  {
+    PyObject **numbertab = __pyx_mstate->__pyx_number_tab + 1;
+    int8_t const cint_constants_1[] = {0,-1,1,3,5,10,14,30,32,36,64,100};
+    int16_t const cint_constants_2[] = {144,149,165,200,255,2407,2484,5000};
+    for (int i = 0; i < 20; i++) {
+      numbertab[i] = PyLong_FromLong((i < 12 ? cint_constants_1[i - 0] : cint_constants_2[i - 12]));
       if (unlikely(!numbertab[i])) __PYX_ERR(0, 1, __pyx_L1_error)
     }
   }
   #if CYTHON_IMMORTAL_CONSTANTS
   {
     PyObject **table = __pyx_mstate->__pyx_number_tab;
-    for (Py_ssize_t i=0; i<7; ++i) {
+    for (Py_ssize_t i=0; i<21; ++i) {
       #if CYTHON_COMPILING_IN_CPYTHON_FREETHREADING
       #if PY_VERSION_HEX < 0x030E0000
       if (_Py_IsOwnedByCurrentThread(table[i]) && Py_REFCNT(table[i]) == 1)
@@ -7158,7 +13049,7 @@ typedef struct {
     unsigned int num_kwonly_args : 1;
     unsigned int nlocals : 4;
     unsigned int flags : 10;
-    unsigned int first_line : 8;
+    unsigned int first_line : 9;
 } __Pyx_PyCode_New_function_description;
 /* NewCodeObj.proto */
 static PyObject* __Pyx_PyCode_New(
@@ -7175,34 +13066,64 @@ static int __Pyx_CreateCodeObjects(__pyx_mstatetype *__pyx_mstate) {
   PyObject* tuple_dedup_map = PyDict_New();
   if (unlikely(!tuple_dedup_map)) return -1;
   {
-    const __Pyx_PyCode_New_function_description descr = {2, 0, 0, 2, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 18};
+    const __Pyx_PyCode_New_function_description descr = {2, 0, 0, 2, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 23};
     PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_base_url};
     __pyx_mstate_global->__pyx_codeobj_tab[0] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_init, __pyx_mstate->__pyx_kp_b_iso88591_q_L_q_Kq_M_N_N_q, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[0])) goto bad;
   }
   {
-    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 6, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 25};
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 6, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 30};
     PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_base_path, __pyx_mstate->__pyx_n_u_config_path, __pyx_mstate->__pyx_n_u_f, __pyx_mstate->__pyx_n_u_build_info, __pyx_mstate->__pyx_n_u_e};
     __pyx_mstate_global->__pyx_codeobj_tab[1] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_load_build_hash, __pyx_mstate->__pyx_kp_b_iso88591_A_wauJa_D_A_D_Bir_xq_U_1_T_A_aq, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[1])) goto bad;
   }
   {
-    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 3, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 46};
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 3, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 51};
     PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_s, __pyx_mstate->__pyx_n_u_ip_address};
     __pyx_mstate_global->__pyx_codeobj_tab[2] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_local_ip, __pyx_mstate->__pyx_kp_b_iso88591_A_gQfJfA_Q_Ql_AQ_Q_q_1_1, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[2])) goto bad;
   }
   {
-    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 3, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 65};
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 6, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 70};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_result, __pyx_mstate->__pyx_n_u_line, __pyx_mstate->__pyx_n_u_parts, __pyx_mstate->__pyx_n_u_part, __pyx_mstate->__pyx_n_u_e};
+    __pyx_mstate_global->__pyx_codeobj_tab[3] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_default_gateway, __pyx_mstate->__pyx_kp_b_iso88591_A_xwc_A_4q_Yiq_1_A_A_Unno_HF_q_z, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[3])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 4, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 108};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_mac, __pyx_mstate->__pyx_n_u_e, __pyx_mstate->__pyx_n_u_elements};
+    __pyx_mstate_global->__pyx_codeobj_tab[4] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_mac_address, __pyx_mstate->__pyx_kp_b_iso88591_A_U_1HG2T_Cz_1_l_q_4s_a_1_A_q_q, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[4])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 5, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 119};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_fingerprint_data, __pyx_mstate->__pyx_n_u_mac, __pyx_mstate->__pyx_n_u_fingerprint_string, __pyx_mstate->__pyx_n_u_e};
+    __pyx_mstate_global->__pyx_codeobj_tab[5] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_generate_device_fingerprint, __pyx_mstate->__pyx_kp_b_iso88591_A_q_a_q_q_G1F_a_G1HG1_G1HHA_G1HJ, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[5])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 14, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 146};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_wifi_info, __pyx_mstate->__pyx_n_u_result, __pyx_mstate->__pyx_n_u_output, __pyx_mstate->__pyx_n_u_ssid_match, __pyx_mstate->__pyx_n_u_bssid_match, __pyx_mstate->__pyx_n_u_signal_match, __pyx_mstate->__pyx_n_u_signal_percent, __pyx_mstate->__pyx_n_u_name_match, __pyx_mstate->__pyx_n_u_channel_match, __pyx_mstate->__pyx_n_u_channel, __pyx_mstate->__pyx_n_u_radio_match, __pyx_mstate->__pyx_n_u_radio_type, __pyx_mstate->__pyx_n_u_e};
+    __pyx_mstate_global->__pyx_codeobj_tab[6] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_wifi_info_windows, __pyx_mstate->__pyx_kp_b_iso88591_A_A_Q_A_q_Zt1_q_Q_j_WA_Qjjk_v_A, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[6])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 11, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 236};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_wifi_info, __pyx_mstate->__pyx_n_u_airport_path, __pyx_mstate->__pyx_n_u_result, __pyx_mstate->__pyx_n_u_output, __pyx_mstate->__pyx_n_u_ssid_match, __pyx_mstate->__pyx_n_u_bssid_match, __pyx_mstate->__pyx_n_u_signal_match, __pyx_mstate->__pyx_n_u_channel_match, __pyx_mstate->__pyx_n_u_channel, __pyx_mstate->__pyx_n_u_e};
+    __pyx_mstate_global->__pyx_codeobj_tab[7] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_wifi_info_macos, __pyx_mstate->__pyx_kp_b_iso88591_A_A_Q_A_q_1_r_gQa_4q_1_1_A_6_S_V, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[7])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 5, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 319};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_network_details, __pyx_mstate->__pyx_n_u_current_platform, __pyx_mstate->__pyx_n_u_wifi_info, __pyx_mstate->__pyx_n_u_key};
+    __pyx_mstate_global->__pyx_codeobj_tab[8] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_network_details, __pyx_mstate->__pyx_kp_b_iso88591_A_A_Q_A_t_B_4_q_q_87_Cq_2_c_0_G1, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[8])) goto bad;
+  }
+  {
+    const __Pyx_PyCode_New_function_description descr = {1, 0, 0, 3, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 353};
     PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_response, __pyx_mstate->__pyx_n_u_e};
-    __pyx_mstate_global->__pyx_codeobj_tab[3] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_check_connection, __pyx_mstate->__pyx_kp_b_iso88591_A_xt1_4q_X_Q_a_4q_Q_a_1_Q_a_1_A, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[3])) goto bad;
+    __pyx_mstate_global->__pyx_codeobj_tab[9] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_check_connection, __pyx_mstate->__pyx_kp_b_iso88591_A_xt1_4q_X_Q_a_4q_Q_a_1_Q_a_1_A, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[9])) goto bad;
   }
   {
-    const __Pyx_PyCode_New_function_description descr = {2, 0, 0, 6, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 88};
+    const __Pyx_PyCode_New_function_description descr = {2, 0, 0, 6, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 376};
     PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_current_version, __pyx_mstate->__pyx_n_u_response, __pyx_mstate->__pyx_n_u_data, __pyx_mstate->__pyx_n_u_auto_report, __pyx_mstate->__pyx_n_u_e};
-    __pyx_mstate_global->__pyx_codeobj_tab[4] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_flaglist, __pyx_mstate->__pyx_kp_b_iso88591_1_xt1_4q_1_A_x_Cq_xuA_M_N_d_aq, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[4])) goto bad;
+    __pyx_mstate_global->__pyx_codeobj_tab[10] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_get_flaglist, __pyx_mstate->__pyx_kp_b_iso88591_1_xt1_4q_1_A_x_Cq_xuA_M_N_d_aq, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[10])) goto bad;
   }
   {
-    const __Pyx_PyCode_New_function_description descr = {6, 0, 0, 11, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 136};
-    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_name, __pyx_mstate->__pyx_n_u_roll_number, __pyx_mstate->__pyx_n_u_email, __pyx_mstate->__pyx_n_u_all_processes, __pyx_mstate->__pyx_n_u_all_software, __pyx_mstate->__pyx_n_u_payload, __pyx_mstate->__pyx_n_u_response, __pyx_mstate->__pyx_n_u_data, __pyx_mstate->__pyx_n_u_error_data, __pyx_mstate->__pyx_n_u_e};
-    __pyx_mstate_global->__pyx_codeobj_tab[5] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_submit_data, __pyx_mstate->__pyx_kp_b_iso88591_A_a_T_a_T_Q_A_xuA_4q_Q_A_x_Cq_xu, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[5])) goto bad;
+    const __Pyx_PyCode_New_function_description descr = {6, 0, 0, 12, (unsigned int)(CO_OPTIMIZED|CO_NEWLOCALS), 424};
+    PyObject* const varnames[] = {__pyx_mstate->__pyx_n_u_self, __pyx_mstate->__pyx_n_u_name, __pyx_mstate->__pyx_n_u_roll_number, __pyx_mstate->__pyx_n_u_email, __pyx_mstate->__pyx_n_u_all_processes, __pyx_mstate->__pyx_n_u_all_software, __pyx_mstate->__pyx_n_u_network_details, __pyx_mstate->__pyx_n_u_payload, __pyx_mstate->__pyx_n_u_response, __pyx_mstate->__pyx_n_u_data, __pyx_mstate->__pyx_n_u_error_data, __pyx_mstate->__pyx_n_u_e};
+    __pyx_mstate_global->__pyx_codeobj_tab[11] = __Pyx_PyCode_New(descr, varnames, __pyx_mstate->__pyx_kp_u_core_server_client_py, __pyx_mstate->__pyx_n_u_submit_data, __pyx_mstate->__pyx_kp_b_iso88591_A_d_6a_a__D_D_Q_T_HG1_Q_A_xuA_4q, tuple_dedup_map); if (unlikely(!__pyx_mstate_global->__pyx_codeobj_tab[11])) goto bad;
   }
   Py_DECREF(tuple_dedup_map);
   return 0;
@@ -8938,72 +14859,23 @@ static CYTHON_INLINE PyObject *__Pyx_GetItemInt_Fast(PyObject *o, Py_ssize_t i, 
     return __Pyx_GetItemInt_Generic(o, PyLong_FromSsize_t(i));
 }
 
-/* UnicodeConcatInPlace */
-# if CYTHON_COMPILING_IN_CPYTHON
-static int
-__Pyx_unicode_modifiable(PyObject *unicode, int unsafe_shared)
-{
-    if (!__Pyx_IS_UNIQUELY_REFERENCED(unicode, unsafe_shared))
-        return 0;
-#if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX > 0x030F0000
-    if (PyUnstable_Unicode_GET_CACHED_HASH(unicode) != -1)
-        return 0;
-#endif
-    if (!PyUnicode_CheckExact(unicode))
-        return 0;
-    if (PyUnicode_CHECK_INTERNED(unicode))
-        return 0;
-    return 1;
-}
-static CYTHON_INLINE PyObject *__Pyx_PyUnicode_ConcatInPlaceImpl(PyObject **p_left, PyObject *right, int unsafe_shared
-        #if CYTHON_REFNANNY
-        , void* __pyx_refnanny
-        #endif
-    ) {
-    PyObject *left = *p_left;
-    Py_ssize_t left_len, right_len, new_len;
-    if (unlikely(__Pyx_PyUnicode_READY(left) == -1))
-        return NULL;
-    if (unlikely(__Pyx_PyUnicode_READY(right) == -1))
-        return NULL;
-    left_len = PyUnicode_GET_LENGTH(left);
-    if (left_len == 0) {
-        Py_INCREF(right);
-        return right;
+/* HasAttr */
+#if __PYX_LIMITED_VERSION_HEX < 0x030d0000
+static CYTHON_INLINE int __Pyx_HasAttr(PyObject *o, PyObject *n) {
+    PyObject *r;
+    if (unlikely(!PyUnicode_Check(n))) {
+        PyErr_SetString(PyExc_TypeError,
+                        "hasattr(): attribute name must be string");
+        return -1;
     }
-    right_len = PyUnicode_GET_LENGTH(right);
-    if (right_len == 0) {
-        Py_INCREF(left);
-        return left;
-    }
-    if (unlikely(left_len > PY_SSIZE_T_MAX - right_len)) {
-        PyErr_SetString(PyExc_OverflowError,
-                        "strings are too large to concat");
-        return NULL;
-    }
-    new_len = left_len + right_len;
-    if (__Pyx_unicode_modifiable(left, unsafe_shared)
-            && PyUnicode_CheckExact(right)
-            && PyUnicode_KIND(right) <= PyUnicode_KIND(left)
-            && !(PyUnicode_IS_ASCII(left) && !PyUnicode_IS_ASCII(right))) {
-        int ret;
-        __Pyx_GIVEREF(*p_left);
-        ret = PyUnicode_Resize(p_left, new_len);
-        __Pyx_GOTREF(*p_left);
-        if (unlikely(ret != 0))
-            return NULL;
-        #if PY_VERSION_HEX >= 0x030d0000
-        if (unlikely(PyUnicode_CopyCharacters(*p_left, left_len, right, 0, right_len) < 0)) return NULL;
-        #else
-        _PyUnicode_FastCopyCharacters(*p_left, left_len, right, 0, right_len);
-        #endif
-        __Pyx_INCREF(*p_left);
-        __Pyx_GIVEREF(*p_left);
-        return *p_left;
+    r = __Pyx_PyObject_GetAttrStrNoError(o, n);
+    if (!r) {
+        return (unlikely(PyErr_Occurred())) ? -1 : 0;
     } else {
-        return __Pyx_PyUnicode_Concat(left, right);
+        Py_DECREF(r);
+        return 1;
     }
-  }
+}
 #endif
 
 /* PyObjectVectorCallKwBuilder */
@@ -9038,12 +14910,216 @@ CYTHON_UNUSED static int __Pyx_VectorcallBuilder_AddArg_Check(PyObject *key, PyO
 }
 #endif
 
+/* PyLongBinop */
+#if !CYTHON_COMPILING_IN_PYPY
+static PyObject* __Pyx_Fallback___Pyx_PyLong_AndObjC(PyObject *op1, PyObject *op2, int inplace) {
+    return (inplace ? PyNumber_InPlaceAnd : PyNumber_And)(op1, op2);
+}
+#if CYTHON_USE_PYLONG_INTERNALS
+static PyObject* __Pyx_Unpacked___Pyx_PyLong_AndObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(inplace);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    const long b = intval;
+    long a;
+    const PY_LONG_LONG llb = intval;
+    PY_LONG_LONG lla;
+    if (unlikely(__Pyx_PyLong_IsZero(op1))) {
+        return __Pyx_NewRef(op1);
+    }
+    const int is_positive = __Pyx_PyLong_IsPos(op1);
+    if ((intval & PyLong_MASK) == intval) {
+        long last_digit = (long) __Pyx_PyLong_Digits(op1)[0];
+        long result = intval & (likely(is_positive) ? last_digit : (PyLong_MASK - last_digit + 1));
+        return PyLong_FromLong(result);
+    }
+    const digit* digits = __Pyx_PyLong_Digits(op1);
+    const Py_ssize_t size = __Pyx_PyLong_DigitCount(op1);
+    if (likely(size == 1)) {
+        a = (long) digits[0];
+        if (!is_positive) a *= -1;
+    } else {
+        switch (size) {
+            case 2:
+                if (8 * sizeof(long) - 1 > 2 * PyLong_SHIFT) {
+                    a = (long) (((((unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 2 * PyLong_SHIFT) {
+                    lla = (PY_LONG_LONG) (((((unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 3:
+                if (8 * sizeof(long) - 1 > 3 * PyLong_SHIFT) {
+                    a = (long) (((((((unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 3 * PyLong_SHIFT) {
+                    lla = (PY_LONG_LONG) (((((((unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 4:
+                if (8 * sizeof(long) - 1 > 4 * PyLong_SHIFT) {
+                    a = (long) (((((((((unsigned long)digits[3]) << PyLong_SHIFT) | (unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 4 * PyLong_SHIFT) {
+                    lla = (PY_LONG_LONG) (((((((((unsigned PY_LONG_LONG)digits[3]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+        }
+        return PyLong_Type.tp_as_number->nb_and(op1, op2);
+    }
+    calculate_long:
+        {
+            long x;
+            x = a & b;
+            return PyLong_FromLong(x);
+        }
+    calculate_long_long:
+        {
+            PY_LONG_LONG llx;
+            llx = lla & llb;
+            return PyLong_FromLongLong(llx);
+        }
+    
+}
+#endif
+static CYTHON_INLINE PyObject* __Pyx_PyLong_AndObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(intval);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    #if CYTHON_USE_PYLONG_INTERNALS
+    if (likely(PyLong_CheckExact(op1))) {
+        return __Pyx_Unpacked___Pyx_PyLong_AndObjC(op1, op2, intval, inplace, zerodivision_check);
+    }
+    #endif
+    return __Pyx_Fallback___Pyx_PyLong_AndObjC(op1, op2, inplace);
+}
+#endif
+
+/* ObjectGetItem */
+#if CYTHON_USE_TYPE_SLOTS
+static PyObject *__Pyx_PyObject_GetIndex(PyObject *obj, PyObject *index) {
+    PyObject *runerr = NULL;
+    Py_ssize_t key_value;
+    key_value = __Pyx_PyIndex_AsSsize_t(index);
+    if (likely(key_value != -1 || !(runerr = PyErr_Occurred()))) {
+        return __Pyx_GetItemInt_Fast(obj, key_value, 0, 1, 1, 1);
+    }
+    if (PyErr_GivenExceptionMatches(runerr, PyExc_OverflowError)) {
+        __Pyx_TypeName index_type_name = __Pyx_PyType_GetFullyQualifiedName(Py_TYPE(index));
+        PyErr_Clear();
+        PyErr_Format(PyExc_IndexError,
+            "cannot fit '" __Pyx_FMT_TYPENAME "' into an index-sized integer", index_type_name);
+        __Pyx_DECREF_TypeName(index_type_name);
+    }
+    return NULL;
+}
+static PyObject *__Pyx_PyObject_GetItem_Slow(PyObject *obj, PyObject *key) {
+    __Pyx_TypeName obj_type_name;
+    if (likely(PyType_Check(obj))) {
+        PyObject *meth = __Pyx_PyObject_GetAttrStrNoError(obj, __pyx_mstate_global->__pyx_n_u_class_getitem);
+        if (!meth) {
+            PyErr_Clear();
+        } else {
+            PyObject *result = __Pyx_PyObject_CallOneArg(meth, key);
+            Py_DECREF(meth);
+            return result;
+        }
+    }
+    obj_type_name = __Pyx_PyType_GetFullyQualifiedName(Py_TYPE(obj));
+    PyErr_Format(PyExc_TypeError,
+        "'" __Pyx_FMT_TYPENAME "' object is not subscriptable", obj_type_name);
+    __Pyx_DECREF_TypeName(obj_type_name);
+    return NULL;
+}
+static PyObject *__Pyx_PyObject_GetItem(PyObject *obj, PyObject *key) {
+    PyTypeObject *tp = Py_TYPE(obj);
+    PyMappingMethods *mm = tp->tp_as_mapping;
+    PySequenceMethods *sm = tp->tp_as_sequence;
+    if (likely(mm && mm->mp_subscript)) {
+        return mm->mp_subscript(obj, key);
+    }
+    if (likely(sm && sm->sq_item)) {
+        return __Pyx_PyObject_GetIndex(obj, key);
+    }
+    return __Pyx_PyObject_GetItem_Slow(obj, key);
+}
+#endif
+
+/* SliceObject */
+static CYTHON_INLINE PyObject* __Pyx_PyObject_GetSlice(PyObject* obj,
+        Py_ssize_t cstart, Py_ssize_t cstop,
+        PyObject** _py_start, PyObject** _py_stop, PyObject** _py_slice,
+        int has_cstart, int has_cstop, CYTHON_UNUSED int wraparound) {
+    __Pyx_TypeName obj_type_name;
+#if CYTHON_USE_TYPE_SLOTS
+    PyMappingMethods* mp = Py_TYPE(obj)->tp_as_mapping;
+    if (likely(mp && mp->mp_subscript))
+#endif
+    {
+        PyObject* result;
+        PyObject *py_slice, *py_start, *py_stop;
+        if (_py_slice) {
+            py_slice = *_py_slice;
+        } else {
+            PyObject* owned_start = NULL;
+            PyObject* owned_stop = NULL;
+            if (_py_start) {
+                py_start = *_py_start;
+            } else {
+                if (has_cstart) {
+                    owned_start = py_start = PyLong_FromSsize_t(cstart);
+                    if (unlikely(!py_start)) goto bad;
+                } else
+                    py_start = Py_None;
+            }
+            if (_py_stop) {
+                py_stop = *_py_stop;
+            } else {
+                if (has_cstop) {
+                    owned_stop = py_stop = PyLong_FromSsize_t(cstop);
+                    if (unlikely(!py_stop)) {
+                        Py_XDECREF(owned_start);
+                        goto bad;
+                    }
+                } else
+                    py_stop = Py_None;
+            }
+            py_slice = PySlice_New(py_start, py_stop, Py_None);
+            Py_XDECREF(owned_start);
+            Py_XDECREF(owned_stop);
+            if (unlikely(!py_slice)) goto bad;
+        }
+#if CYTHON_USE_TYPE_SLOTS
+        result = mp->mp_subscript(obj, py_slice);
+#else
+        result = PyObject_GetItem(obj, py_slice);
+#endif
+        if (!_py_slice) {
+            Py_DECREF(py_slice);
+        }
+        return result;
+    }
+    obj_type_name = __Pyx_PyType_GetFullyQualifiedName(Py_TYPE(obj));
+    PyErr_Format(PyExc_TypeError,
+        "'" __Pyx_FMT_TYPENAME "' object is unsliceable", obj_type_name);
+    __Pyx_DECREF_TypeName(obj_type_name);
+bad:
+    return NULL;
+}
+
 /* PyLongCompare */
-static CYTHON_INLINE PyObject* __Pyx_PyLong_EqObjC(PyObject *op1, PyObject *op2, long intval, long inplace) {
+static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, long intval, long inplace) {
     CYTHON_MAYBE_UNUSED_VAR(intval);
     CYTHON_UNUSED_VAR(inplace);
     if (op1 == op2) {
-        Py_RETURN_TRUE;
+        return 1;
     }
     #if CYTHON_USE_PYLONG_INTERNALS
     if (likely(PyLong_CheckExact(op1))) {
@@ -9052,14 +15128,14 @@ static CYTHON_INLINE PyObject* __Pyx_PyLong_EqObjC(PyObject *op1, PyObject *op2,
         Py_ssize_t size = __Pyx_PyLong_DigitCount(op1);
         const digit* digits = __Pyx_PyLong_Digits(op1);
         if (intval == 0) {
-            if (__Pyx_PyLong_IsZero(op1) == 1) Py_RETURN_TRUE; else Py_RETURN_FALSE;
+            return (__Pyx_PyLong_IsZero(op1) == 1);
         } else if (intval < 0) {
             if (__Pyx_PyLong_IsNonNeg(op1))
-                Py_RETURN_FALSE;
+                return 0;
             intval = -intval;
         } else {
             if (__Pyx_PyLong_IsNeg(op1))
-                Py_RETURN_FALSE;
+                return 0;
         }
         uintval = (unsigned long) intval;
 #if PyLong_SHIFT * 4 < SIZEOF_LONG*8
@@ -9087,17 +15163,233 @@ static CYTHON_INLINE PyObject* __Pyx_PyLong_EqObjC(PyObject *op1, PyObject *op2,
         } else
 #endif
             unequal = (size != 1) || (((unsigned long) digits[0]) != (uintval & (unsigned long) PyLong_MASK));
-        if (unequal == 0) Py_RETURN_TRUE; else Py_RETURN_FALSE;
+        return (unequal == 0);
     }
     #endif
     if (PyFloat_CheckExact(op1)) {
         const long b = intval;
         double a = __Pyx_PyFloat_AS_DOUBLE(op1);
-        if ((double)a == (double)b) Py_RETURN_TRUE; else Py_RETURN_FALSE;
+        return ((double)a == (double)b);
     }
-    return (
+    return __Pyx_PyObject_IsTrueAndDecref(
         PyObject_RichCompare(op1, op2, Py_EQ));
 }
+
+/* PyLongBinop */
+#if !CYTHON_COMPILING_IN_PYPY
+static PyObject* __Pyx_Fallback___Pyx_PyLong_AddCObj(PyObject *op1, PyObject *op2, int inplace) {
+    return (inplace ? PyNumber_InPlaceAdd : PyNumber_Add)(op1, op2);
+}
+#if CYTHON_USE_PYLONG_INTERNALS
+static PyObject* __Pyx_Unpacked___Pyx_PyLong_AddCObj(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(inplace);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    const long a = intval;
+    long b;
+    const PY_LONG_LONG lla = intval;
+    PY_LONG_LONG llb;
+    if (unlikely(__Pyx_PyLong_IsZero(op2))) {
+        return __Pyx_NewRef(op1);
+    }
+    const int is_positive = __Pyx_PyLong_IsPos(op2);
+    const digit* digits = __Pyx_PyLong_Digits(op2);
+    const Py_ssize_t size = __Pyx_PyLong_DigitCount(op2);
+    if (likely(size == 1)) {
+        b = (long) digits[0];
+        if (!is_positive) b *= -1;
+    } else {
+        switch (size) {
+            case 2:
+                if (8 * sizeof(long) - 1 > 2 * PyLong_SHIFT) {
+                    b = (long) (((((unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) b *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 2 * PyLong_SHIFT) {
+                    llb = (PY_LONG_LONG) (((((unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) llb *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 3:
+                if (8 * sizeof(long) - 1 > 3 * PyLong_SHIFT) {
+                    b = (long) (((((((unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) b *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 3 * PyLong_SHIFT) {
+                    llb = (PY_LONG_LONG) (((((((unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) llb *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 4:
+                if (8 * sizeof(long) - 1 > 4 * PyLong_SHIFT) {
+                    b = (long) (((((((((unsigned long)digits[3]) << PyLong_SHIFT) | (unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) b *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 4 * PyLong_SHIFT) {
+                    llb = (PY_LONG_LONG) (((((((((unsigned PY_LONG_LONG)digits[3]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) llb *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+        }
+        return PyLong_Type.tp_as_number->nb_add(op1, op2);
+    }
+    calculate_long:
+        {
+            long x;
+            x = a + b;
+            return PyLong_FromLong(x);
+        }
+    calculate_long_long:
+        {
+            PY_LONG_LONG llx;
+            llx = lla + llb;
+            return PyLong_FromLongLong(llx);
+        }
+    
+}
+#endif
+static PyObject* __Pyx_Float___Pyx_PyLong_AddCObj(PyObject *float_val, long intval, int zerodivision_check) {
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    const long a = intval;
+    double b = __Pyx_PyFloat_AS_DOUBLE(float_val);
+        double result;
+        
+        result = ((double)a) + (double)b;
+        return PyFloat_FromDouble(result);
+}
+static CYTHON_INLINE PyObject* __Pyx_PyLong_AddCObj(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(intval);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    #if CYTHON_USE_PYLONG_INTERNALS
+    if (likely(PyLong_CheckExact(op2))) {
+        return __Pyx_Unpacked___Pyx_PyLong_AddCObj(op1, op2, intval, inplace, zerodivision_check);
+    }
+    #endif
+    if (PyFloat_CheckExact(op2)) {
+        return __Pyx_Float___Pyx_PyLong_AddCObj(op2, intval, zerodivision_check);
+    }
+    return __Pyx_Fallback___Pyx_PyLong_AddCObj(op1, op2, inplace);
+}
+#endif
+
+/* PyLongBinop */
+#if !CYTHON_COMPILING_IN_PYPY
+static PyObject* __Pyx_Fallback___Pyx_PyLong_MultiplyObjC(PyObject *op1, PyObject *op2, int inplace) {
+    return (inplace ? PyNumber_InPlaceMultiply : PyNumber_Multiply)(op1, op2);
+}
+#if CYTHON_USE_PYLONG_INTERNALS
+static PyObject* __Pyx_Unpacked___Pyx_PyLong_MultiplyObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(inplace);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    const long b = intval;
+    long a;
+    const PY_LONG_LONG llb = intval;
+    PY_LONG_LONG lla;
+    if (unlikely(__Pyx_PyLong_IsZero(op1))) {
+        return __Pyx_NewRef(op1);
+    }
+    const int is_positive = __Pyx_PyLong_IsPos(op1);
+    const digit* digits = __Pyx_PyLong_Digits(op1);
+    const Py_ssize_t size = __Pyx_PyLong_DigitCount(op1);
+    if (likely(size == 1)) {
+        a = (long) digits[0];
+        if (!is_positive) a *= -1;
+    } else {
+        switch (size) {
+            case 2:
+                if (8 * sizeof(long) - 1 > 2 * PyLong_SHIFT+30) {
+                    a = (long) (((((unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 2 * PyLong_SHIFT+30) {
+                    lla = (PY_LONG_LONG) (((((unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 3:
+                if (8 * sizeof(long) - 1 > 3 * PyLong_SHIFT+30) {
+                    a = (long) (((((((unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 3 * PyLong_SHIFT+30) {
+                    lla = (PY_LONG_LONG) (((((((unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+            case 4:
+                if (8 * sizeof(long) - 1 > 4 * PyLong_SHIFT+30) {
+                    a = (long) (((((((((unsigned long)digits[3]) << PyLong_SHIFT) | (unsigned long)digits[2]) << PyLong_SHIFT) | (unsigned long)digits[1]) << PyLong_SHIFT) | (unsigned long)digits[0]));
+                    if (!is_positive) a *= -1;
+                    goto calculate_long;
+                } else if (8 * sizeof(PY_LONG_LONG) - 1 > 4 * PyLong_SHIFT+30) {
+                    lla = (PY_LONG_LONG) (((((((((unsigned PY_LONG_LONG)digits[3]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[2]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[1]) << PyLong_SHIFT) | (unsigned PY_LONG_LONG)digits[0]));
+                    if (!is_positive) lla *= -1;
+                    goto calculate_long_long;
+                }
+                break;
+        }
+        return PyLong_Type.tp_as_number->nb_multiply(op1, op2);
+    }
+    calculate_long:
+        CYTHON_UNUSED_VAR(a);
+        CYTHON_UNUSED_VAR(b);
+        lla = a;
+        goto calculate_long_long;
+    calculate_long_long:
+        {
+            PY_LONG_LONG llx;
+            llx = lla * llb;
+            return PyLong_FromLongLong(llx);
+        }
+    
+}
+#endif
+static PyObject* __Pyx_Float___Pyx_PyLong_MultiplyObjC(PyObject *float_val, long intval, int zerodivision_check) {
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    const long b = intval;
+    double a = __Pyx_PyFloat_AS_DOUBLE(float_val);
+        double result;
+        
+        result = ((double)a) * (double)b;
+        return PyFloat_FromDouble(result);
+}
+static CYTHON_INLINE PyObject* __Pyx_PyLong_MultiplyObjC(PyObject *op1, PyObject *op2, long intval, int inplace, int zerodivision_check) {
+    CYTHON_MAYBE_UNUSED_VAR(intval);
+    CYTHON_UNUSED_VAR(zerodivision_check);
+    #if CYTHON_USE_PYLONG_INTERNALS
+    if (likely(PyLong_CheckExact(op1))) {
+        return __Pyx_Unpacked___Pyx_PyLong_MultiplyObjC(op1, op2, intval, inplace, zerodivision_check);
+    }
+    #endif
+    if (PyFloat_CheckExact(op1)) {
+        return __Pyx_Float___Pyx_PyLong_MultiplyObjC(op1, intval, zerodivision_check);
+    }
+    return __Pyx_Fallback___Pyx_PyLong_MultiplyObjC(op1, op2, inplace);
+}
+#endif
+
+/* DictGetItem */
+#if !CYTHON_COMPILING_IN_PYPY
+static PyObject *__Pyx_PyDict_GetItem(PyObject *d, PyObject* key) {
+    PyObject *value;
+    if (unlikely(__Pyx_PyDict_GetItemRef(d, key, &value) == 0)) { // no value, no error
+        if (unlikely(PyTuple_Check(key))) {
+            PyObject* args = PyTuple_Pack(1, key);
+            if (likely(args)) {
+                PyErr_SetObject(PyExc_KeyError, args);
+                Py_DECREF(args);
+            }
+        } else {
+            PyErr_SetObject(PyExc_KeyError, key);
+        }
+    }
+    return value;
+}
+#endif
 
 /* FastTypeChecks */
 #if CYTHON_COMPILING_IN_CPYTHON
@@ -9186,12 +15478,80 @@ static CYTHON_INLINE int __Pyx_PyErr_GivenExceptionMatches2(PyObject *err, PyObj
 }
 #endif
 
+/* UnicodeConcatInPlace */
+# if CYTHON_COMPILING_IN_CPYTHON
+static int
+__Pyx_unicode_modifiable(PyObject *unicode, int unsafe_shared)
+{
+    if (!__Pyx_IS_UNIQUELY_REFERENCED(unicode, unsafe_shared))
+        return 0;
+#if CYTHON_COMPILING_IN_CPYTHON && PY_VERSION_HEX > 0x030F0000
+    if (PyUnstable_Unicode_GET_CACHED_HASH(unicode) != -1)
+        return 0;
+#endif
+    if (!PyUnicode_CheckExact(unicode))
+        return 0;
+    if (PyUnicode_CHECK_INTERNED(unicode))
+        return 0;
+    return 1;
+}
+static CYTHON_INLINE PyObject *__Pyx_PyUnicode_ConcatInPlaceImpl(PyObject **p_left, PyObject *right, int unsafe_shared
+        #if CYTHON_REFNANNY
+        , void* __pyx_refnanny
+        #endif
+    ) {
+    PyObject *left = *p_left;
+    Py_ssize_t left_len, right_len, new_len;
+    if (unlikely(__Pyx_PyUnicode_READY(left) == -1))
+        return NULL;
+    if (unlikely(__Pyx_PyUnicode_READY(right) == -1))
+        return NULL;
+    left_len = PyUnicode_GET_LENGTH(left);
+    if (left_len == 0) {
+        Py_INCREF(right);
+        return right;
+    }
+    right_len = PyUnicode_GET_LENGTH(right);
+    if (right_len == 0) {
+        Py_INCREF(left);
+        return left;
+    }
+    if (unlikely(left_len > PY_SSIZE_T_MAX - right_len)) {
+        PyErr_SetString(PyExc_OverflowError,
+                        "strings are too large to concat");
+        return NULL;
+    }
+    new_len = left_len + right_len;
+    if (__Pyx_unicode_modifiable(left, unsafe_shared)
+            && PyUnicode_CheckExact(right)
+            && PyUnicode_KIND(right) <= PyUnicode_KIND(left)
+            && !(PyUnicode_IS_ASCII(left) && !PyUnicode_IS_ASCII(right))) {
+        int ret;
+        __Pyx_GIVEREF(*p_left);
+        ret = PyUnicode_Resize(p_left, new_len);
+        __Pyx_GOTREF(*p_left);
+        if (unlikely(ret != 0))
+            return NULL;
+        #if PY_VERSION_HEX >= 0x030d0000
+        if (unlikely(PyUnicode_CopyCharacters(*p_left, left_len, right, 0, right_len) < 0)) return NULL;
+        #else
+        _PyUnicode_FastCopyCharacters(*p_left, left_len, right, 0, right_len);
+        #endif
+        __Pyx_INCREF(*p_left);
+        __Pyx_GIVEREF(*p_left);
+        return *p_left;
+    } else {
+        return __Pyx_PyUnicode_Concat(left, right);
+    }
+  }
+#endif
+
 /* PyLongCompare */
-static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, long intval, long inplace) {
+static CYTHON_INLINE PyObject* __Pyx_PyLong_EqObjC(PyObject *op1, PyObject *op2, long intval, long inplace) {
     CYTHON_MAYBE_UNUSED_VAR(intval);
     CYTHON_UNUSED_VAR(inplace);
     if (op1 == op2) {
-        return 1;
+        Py_RETURN_TRUE;
     }
     #if CYTHON_USE_PYLONG_INTERNALS
     if (likely(PyLong_CheckExact(op1))) {
@@ -9200,14 +15560,14 @@ static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, l
         Py_ssize_t size = __Pyx_PyLong_DigitCount(op1);
         const digit* digits = __Pyx_PyLong_Digits(op1);
         if (intval == 0) {
-            return (__Pyx_PyLong_IsZero(op1) == 1);
+            if (__Pyx_PyLong_IsZero(op1) == 1) Py_RETURN_TRUE; else Py_RETURN_FALSE;
         } else if (intval < 0) {
             if (__Pyx_PyLong_IsNonNeg(op1))
-                return 0;
+                Py_RETURN_FALSE;
             intval = -intval;
         } else {
             if (__Pyx_PyLong_IsNeg(op1))
-                return 0;
+                Py_RETURN_FALSE;
         }
         uintval = (unsigned long) intval;
 #if PyLong_SHIFT * 4 < SIZEOF_LONG*8
@@ -9235,36 +15595,17 @@ static CYTHON_INLINE int __Pyx_PyLong_BoolEqObjC(PyObject *op1, PyObject *op2, l
         } else
 #endif
             unequal = (size != 1) || (((unsigned long) digits[0]) != (uintval & (unsigned long) PyLong_MASK));
-        return (unequal == 0);
+        if (unequal == 0) Py_RETURN_TRUE; else Py_RETURN_FALSE;
     }
     #endif
     if (PyFloat_CheckExact(op1)) {
         const long b = intval;
         double a = __Pyx_PyFloat_AS_DOUBLE(op1);
-        return ((double)a == (double)b);
+        if ((double)a == (double)b) Py_RETURN_TRUE; else Py_RETURN_FALSE;
     }
-    return __Pyx_PyObject_IsTrueAndDecref(
+    return (
         PyObject_RichCompare(op1, op2, Py_EQ));
 }
-
-/* HasAttr (used by ImportImpl) */
-#if __PYX_LIMITED_VERSION_HEX < 0x030d0000
-static CYTHON_INLINE int __Pyx_HasAttr(PyObject *o, PyObject *n) {
-    PyObject *r;
-    if (unlikely(!PyUnicode_Check(n))) {
-        PyErr_SetString(PyExc_TypeError,
-                        "hasattr(): attribute name must be string");
-        return -1;
-    }
-    r = __Pyx_PyObject_GetAttrStrNoError(o, n);
-    if (!r) {
-        return (unlikely(PyErr_Occurred())) ? -1 : 0;
-    } else {
-        Py_DECREF(r);
-        return 1;
-    }
-}
-#endif
 
 /* ImportImpl (used by Import) */
 static int __Pyx__Import_GetModule(PyObject *qualname, PyObject **module) {
@@ -9398,7 +15739,7 @@ static PyObject* __Pyx_ImportFrom(PyObject* module, PyObject* name) {
         if (unlikely(!module_name_str)) { goto modbad; }
         module_name = PyUnicode_FromString(module_name_str);
         if (unlikely(!module_name)) { goto modbad; }
-        module_dot = PyUnicode_Concat(module_name, __pyx_mstate_global->__pyx_kp_u__2);
+        module_dot = PyUnicode_Concat(module_name, __pyx_mstate_global->__pyx_kp_u__6);
         if (unlikely(!module_dot)) { goto modbad; }
         full_name = PyUnicode_Concat(module_dot, name);
         if (unlikely(!full_name)) { goto modbad; }
@@ -11361,6 +17702,28 @@ bad:
 }
 #endif
 
+/* CIntFromPyVerify */
+#define __PYX_VERIFY_RETURN_INT(target_type, func_type, func_value)\
+    __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, 0)
+#define __PYX_VERIFY_RETURN_INT_EXC(target_type, func_type, func_value)\
+    __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, 1)
+#define __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, exc)\
+    {\
+        func_type value = func_value;\
+        if (sizeof(target_type) < sizeof(func_type)) {\
+            if (unlikely(value != (func_type) (target_type) value)) {\
+                func_type zero = 0;\
+                if (exc && unlikely(value == (func_type)-1 && PyErr_Occurred()))\
+                    return (target_type) -1;\
+                if (is_unsigned && unlikely(value < zero))\
+                    goto raise_neg_overflow;\
+                else\
+                    goto raise_overflow;\
+            }\
+        }\
+        return (target_type) value;\
+    }
+
 /* CIntToPy */
 static CYTHON_INLINE PyObject* __Pyx_PyLong_From_long(long value) {
 #ifdef __Pyx_HAS_GCC_DIAGNOSTIC
@@ -11429,67 +17792,6 @@ static CYTHON_INLINE PyObject* __Pyx_PyLong_From_long(long value) {
 #endif
     }
 }
-
-/* FormatTypeName */
-#if CYTHON_COMPILING_IN_LIMITED_API && __PYX_LIMITED_VERSION_HEX < 0x030d0000
-static __Pyx_TypeName
-__Pyx_PyType_GetFullyQualifiedName(PyTypeObject* tp)
-{
-    PyObject *module = NULL, *name = NULL, *result = NULL;
-    #if __PYX_LIMITED_VERSION_HEX < 0x030b0000
-    name = __Pyx_PyObject_GetAttrStr((PyObject *)tp,
-                                               __pyx_mstate_global->__pyx_n_u_qualname);
-    #else
-    name = PyType_GetQualName(tp);
-    #endif
-    if (unlikely(name == NULL) || unlikely(!PyUnicode_Check(name))) goto bad;
-    module = __Pyx_PyObject_GetAttrStr((PyObject *)tp,
-                                               __pyx_mstate_global->__pyx_n_u_module);
-    if (unlikely(module == NULL) || unlikely(!PyUnicode_Check(module))) goto bad;
-    if (PyUnicode_CompareWithASCIIString(module, "builtins") == 0) {
-        result = name;
-        name = NULL;
-        goto done;
-    }
-    result = PyUnicode_FromFormat("%U.%U", module, name);
-    if (unlikely(result == NULL)) goto bad;
-  done:
-    Py_XDECREF(name);
-    Py_XDECREF(module);
-    return result;
-  bad:
-    PyErr_Clear();
-    if (name) {
-        result = name;
-        name = NULL;
-    } else {
-        result = __Pyx_NewRef(__pyx_mstate_global->__pyx_kp_u__3);
-    }
-    goto done;
-}
-#endif
-
-/* CIntFromPyVerify (used by CIntFromPy) */
-#define __PYX_VERIFY_RETURN_INT(target_type, func_type, func_value)\
-    __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, 0)
-#define __PYX_VERIFY_RETURN_INT_EXC(target_type, func_type, func_value)\
-    __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, 1)
-#define __PYX__VERIFY_RETURN_INT(target_type, func_type, func_value, exc)\
-    {\
-        func_type value = func_value;\
-        if (sizeof(target_type) < sizeof(func_type)) {\
-            if (unlikely(value != (func_type) (target_type) value)) {\
-                func_type zero = 0;\
-                if (exc && unlikely(value == (func_type)-1 && PyErr_Occurred()))\
-                    return (target_type) -1;\
-                if (is_unsigned && unlikely(value < zero))\
-                    goto raise_neg_overflow;\
-                else\
-                    goto raise_overflow;\
-            }\
-        }\
-        return (target_type) value;\
-    }
 
 /* CIntFromPy */
 static CYTHON_INLINE long __Pyx_PyLong_As_long(PyObject *x) {
@@ -11740,6 +18042,45 @@ raise_neg_overflow:
         "can't convert negative value to long");
     return (long) -1;
 }
+
+/* FormatTypeName */
+#if CYTHON_COMPILING_IN_LIMITED_API && __PYX_LIMITED_VERSION_HEX < 0x030d0000
+static __Pyx_TypeName
+__Pyx_PyType_GetFullyQualifiedName(PyTypeObject* tp)
+{
+    PyObject *module = NULL, *name = NULL, *result = NULL;
+    #if __PYX_LIMITED_VERSION_HEX < 0x030b0000
+    name = __Pyx_PyObject_GetAttrStr((PyObject *)tp,
+                                               __pyx_mstate_global->__pyx_n_u_qualname);
+    #else
+    name = PyType_GetQualName(tp);
+    #endif
+    if (unlikely(name == NULL) || unlikely(!PyUnicode_Check(name))) goto bad;
+    module = __Pyx_PyObject_GetAttrStr((PyObject *)tp,
+                                               __pyx_mstate_global->__pyx_n_u_module);
+    if (unlikely(module == NULL) || unlikely(!PyUnicode_Check(module))) goto bad;
+    if (PyUnicode_CompareWithASCIIString(module, "builtins") == 0) {
+        result = name;
+        name = NULL;
+        goto done;
+    }
+    result = PyUnicode_FromFormat("%U.%U", module, name);
+    if (unlikely(result == NULL)) goto bad;
+  done:
+    Py_XDECREF(name);
+    Py_XDECREF(module);
+    return result;
+  bad:
+    PyErr_Clear();
+    if (name) {
+        result = name;
+        name = NULL;
+    } else {
+        result = __Pyx_NewRef(__pyx_mstate_global->__pyx_kp_u__7);
+    }
+    goto done;
+}
+#endif
 
 /* CIntFromPy */
 static CYTHON_INLINE int __Pyx_PyLong_As_int(PyObject *x) {

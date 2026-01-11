@@ -17,7 +17,8 @@ import {
   Key,
   ChevronLeft,
   Menu,
-  X
+  X,
+  Wifi
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { cn } from '../lib/utils'
@@ -28,6 +29,7 @@ const navItems = [
   { path: '/flaglist', icon: ListFilter, label: 'Flaglist' },
   { path: '/registrations', icon: ClipboardList, label: 'Registrations' },
   { path: '/ip-whitelist', icon: Network, label: 'IP Whitelist' },
+  { path: '/bssid-pools', icon: Wifi, label: 'BSSID Pools' },
   { path: '/threshold', icon: TrendingUp, label: 'Threshold' },
   { path: '/auto-report', icon: Timer, label: 'Auto Report' },
   { path: '/builds', icon: Shield, label: 'Build Integrity', superadminOnly: true },

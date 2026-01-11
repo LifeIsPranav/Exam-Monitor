@@ -11,7 +11,8 @@ import {
   Mail,
   AlertTriangle,
   FileText,
-  Download
+  Download,
+  Router
 } from 'lucide-react'
 import { adminAPI, settingsAPI, registrationsAPI } from '../lib/api'
 import { formatDateTime, downloadCSV } from '../lib/utils'
@@ -288,6 +289,9 @@ export default function StudentSubmissionsPage() {
                   <TableHead>#</TableHead>
                   <TableHead>Timestamp</TableHead>
                   <TableHead>IP Address</TableHead>
+                  {settings?.bssidWhitelistingEnabled && (
+                    <TableHead>Pool</TableHead>
+                  )}
                   <TableHead>Processes</TableHead>
                   <TableHead>Software</TableHead>
                   <TableHead>Flagged</TableHead>
@@ -328,6 +332,37 @@ export default function StudentSubmissionsPage() {
                           )}
                         </div>
                       </TableCell>
+                      {settings?.bssidWhitelistingEnabled && (
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {submission.bssidPoolName ? (
+                              <>
+                                <Router className="h-4 w-4 text-gray-600" />
+                                <span className="text-gray-600 text-sm">
+                                  {submission.bssidPoolName}
+                                </span>
+                                {settings?.bssidWhitelistingEnabled && (
+                                  <span 
+                                    className="h-2 w-2 rounded-full bg-green-500"
+                                    title="Pool matched"
+                                  />
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <Router className="h-4 w-4 text-gray-400" />
+                                <span className="text-gray-400 text-sm">N/A</span>
+                                {settings?.bssidWhitelistingEnabled && (
+                                  <span 
+                                    className="h-2 w-2 rounded-full bg-red-500"
+                                    title="No pool match"
+                                  />
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
                       <TableCell>{submission.processes?.length || 0}</TableCell>
                       <TableCell>{submission.software?.length || 0}</TableCell>
                       <TableCell>

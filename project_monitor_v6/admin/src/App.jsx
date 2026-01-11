@@ -14,6 +14,7 @@ import AdminsPage from './pages/AdminsPage'
 import BuildsPage from './pages/BuildsPage'
 import RegistrationsPage from './pages/RegistrationsPage'
 import IPWhitelistPage from './pages/IPWhitelistPage'
+import BSSIDPoolPage from './pages/BSSIDPoolPage'
 import AdminLogsPage from './pages/AdminLogsPage'
 import PermissionRequestsPage from './pages/PermissionRequestsPage'
 
@@ -162,6 +163,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <IPWhitelistPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/bssid-pools" 
+        element={
+          <ProtectedRoute>
+            <BSSIDPoolPage />
           </ProtectedRoute>
         } 
       />

@@ -96,6 +96,21 @@ const settingsSchema = new mongoose.Schema({
         type: Date,
         default: null
     },
+    // BSSID Whitelisting settings (WiFi access point validation)
+    bssidWhitelistingEnabled: {
+        type: Boolean,
+        default: false
+    },
+    // Allow all BSSIDs (when disabled, only BSSIDs in enabled pools are allowed)
+    allowAllBSSIDs: {
+        type: Boolean,
+        default: true
+    },
+    // Timestamp when BSSID whitelisting was enabled
+    bssidWhitelistingEnabledAt: {
+        type: Date,
+        default: null
+    },
     lastUpdated: {
         type: Date,
         default: Date.now
