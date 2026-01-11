@@ -11,6 +11,7 @@ const ClientSubmission = require('../models/ClientSubmission');
 const StudentRegistration = require('../models/StudentRegistration');
 const Admin = require('../models/Admin');
 const IPWhitelist = require('../models/IPWhitelist');
+const IPBlacklist = require('../models/IPBlacklist');
 const BuildVersion = require('../models/BuildVersion');
 const FlagList = require('../models/FlagList');
 const PermissionRequest = require('../models/PermissionRequest');
@@ -36,6 +37,24 @@ exports.exportStudentsData = async () => {
  */
 exports.exportIPData = async () => {
     const entries = await IPWhitelist.find().lean();
+    return entries.map(entry => ({
+        ip: entry.ip,
+        type: entry.type,
+        startIP: entry.startIP,
+        endIP: entry.endIP,
+        description: entry.description,
+        platform: entry.platform,
+        enabled: entry.enabled,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt
+    }));
+};
+
+/**
+ * 2b. Export all IP blacklist data
+ */
+exports.exportIPBlacklistData = async () => {
+    const entries = await IPBlacklist.find().lean();
     return entries.map(entry => ({
         ip: entry.ip,
         type: entry.type,

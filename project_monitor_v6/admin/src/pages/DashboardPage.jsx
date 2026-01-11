@@ -365,25 +365,6 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Actions - Hidden on mobile, shown in menu */}
-      <Card className="hidden md:block">
-        <CardHeader>
-          <CardTitle className="text-lg">Export & Manage Data</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="outline" onClick={handleExportProcesses}>
-              <Download className="h-4 w-4" />
-              Export Processes (CSV)
-            </Button>
-            <Button variant="outline" onClick={handleExportSoftware}>
-              <Download className="h-4 w-4" />
-              Export Software (CSV)
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Submissions Table */}
       <Card>
         <CardHeader className="space-y-3 md:space-y-4">

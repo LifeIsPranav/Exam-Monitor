@@ -127,6 +127,18 @@ export const ipWhitelistAPI = {
   checkIP: (ip, platform) => api.get('/ip-whitelist/check', { params: { ip, platform } }),
 }
 
+// IP Blacklist API
+export const ipBlacklistAPI = {
+  getEntries: (params) => api.get('/ip-blacklist', { params }),
+  addEntry: (data) => api.post('/ip-blacklist', data),
+  bulkAddEntries: (entries) => api.post('/ip-blacklist/bulk', { entries }),
+  updateEntry: (id, data) => api.put(`/ip-blacklist/${id}`, data),
+  deleteEntry: (id) => api.delete(`/ip-blacklist/${id}`),
+  clearAll: () => api.delete('/ip-blacklist'),
+  checkIP: (ip, platform) => api.get('/ip-blacklist/check', { params: { ip, platform } }),
+  checkIPStatus: (ip, platform) => api.get('/ip-blacklist/status', { params: { ip, platform } }),
+}
+
 // Admin Logs API
 export const adminLogsAPI = {
   getLogs: (params) => api.get('/admin-logs', { params }),

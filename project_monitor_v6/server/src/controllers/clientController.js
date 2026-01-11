@@ -9,6 +9,7 @@ const Settings = require('../models/Settings');
 const StudentRegistration = require('../models/StudentRegistration');
 const BuildVersion = require('../models/BuildVersion');
 const IPWhitelist = require('../models/IPWhitelist');
+const IPBlacklist = require('../models/IPBlacklist');
 const AdminLog = require('../models/AdminLog');
 
 /**
@@ -51,22 +52,40 @@ const submitData = async (req, res) => {
             }
         }
         
-        // IP whitelisting check
+        // IP validation check - Blacklist takes priority over whitelist
         let isIPWhitelisted = false;
+        let isIPBlacklisted = false;
         
-        if (settings.ipWhitelistingEnabled && ipAddress) {
-            if (!settings.allowAllIPs) {
-                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
+        if (ipAddress) {
+            // FIRST: Check blacklist (only if blacklisting is enabled)
+            if (settings.ipBlacklistingEnabled) {
+                isIPBlacklisted = await IPBlacklist.isIPBlacklisted(ipAddress, platform || 'both');
                 
-                if (!isIPWhitelisted) {
+                if (isIPBlacklisted) {
                     return res.status(403).json({
-                        error: 'IP not whitelisted',
-                        message: `IP Address: ${ipAddress} is not authorized. Please contact your administrator.`,
-                        ipAddress: ipAddress
+                        error: 'IP address blocked',
+                        message: `IP Address: ${ipAddress} is blacklisted and cannot submit data. Please contact your administrator.`,
+                        ipAddress: ipAddress,
+                        isBlacklisted: true
                     });
                 }
-            } else {
-                isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
+            }
+            
+            // SECOND: Check whitelist (only if not blacklisted)
+            if (settings.ipWhitelistingEnabled) {
+                if (!settings.allowAllIPs) {
+                    isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
+                    
+                    if (!isIPWhitelisted) {
+                        return res.status(403).json({
+                            error: 'IP not whitelisted',
+                            message: `IP Address: ${ipAddress} is not authorized. Please contact your administrator.`,
+                            ipAddress: ipAddress
+                        });
+                    }
+                } else {
+                    isIPWhitelisted = await IPWhitelist.isIPWhitelisted(ipAddress);
+                }
             }
         }
         
@@ -104,7 +123,8 @@ const submitData = async (req, res) => {
             totalSoftwareCount: allSoftware.length,
             flaggedSoftwareCount: flaggedSoftwareCount,
             isRegistered: settings.registrationValidationEnabled ? isRegistered : null,
-            isIPWhitelisted: settings.ipWhitelistingEnabled ? isIPWhitelisted : null
+            isIPWhitelisted: settings.ipWhitelistingEnabled ? isIPWhitelisted : null,
+            isIPBlacklisted: isIPBlacklisted
         });
         
         await submission.save();

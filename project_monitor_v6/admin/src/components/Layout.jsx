@@ -131,7 +131,7 @@ export default function Layout({ children }) {
       {/* Mobile Slide-out Menu */}
       <aside 
         className={cn(
-          'md:hidden fixed top-0 left-0 h-full w-72 bg-white z-50 transform transition-transform duration-300 ease-in-out shadow-xl',
+          'md:hidden fixed top-0 left-0 h-full w-72 bg-white z-50 transform transition-transform duration-300 ease-in-out shadow-xl flex flex-col',
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >

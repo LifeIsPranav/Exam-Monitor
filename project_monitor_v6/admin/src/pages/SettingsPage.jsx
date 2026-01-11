@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { AlertDialog } from '../components/ui/Dialog'
-import { adminAPI, settingsAPI, adminLogsAPI, registrationsAPI, ipWhitelistAPI } from '../lib/api'
+import { adminAPI, settingsAPI, adminLogsAPI, registrationsAPI, ipWhitelistAPI, ipBlacklistAPI } from '../lib/api'
 import { X, Trash2, AlertTriangle, Eye, Lock, Activity, Users, Download, Database, Package } from 'lucide-react'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
 
@@ -16,10 +16,13 @@ export default function SettingsPage() {
   const [clearRegistrationsConfirmDialogOpen, setClearRegistrationsConfirmDialogOpen] = useState(false)
   const [clearIPWhitelistDialogOpen, setClearIPWhitelistDialogOpen] = useState(false)
   const [clearIPWhitelistConfirmDialogOpen, setClearIPWhitelistConfirmDialogOpen] = useState(false)
+  const [clearIPBlacklistDialogOpen, setClearIPBlacklistDialogOpen] = useState(false)
+  const [clearIPBlacklistConfirmDialogOpen, setClearIPBlacklistConfirmDialogOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [clearingLogs, setClearingLogs] = useState(false)
   const [clearingRegistrations, setClearingRegistrations] = useState(false)
   const [clearingIPWhitelist, setClearingIPWhitelist] = useState(false)
+  const [clearingIPBlacklist, setClearingIPBlacklist] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [downloadingAll, setDownloadingAll] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -102,6 +105,21 @@ export default function SettingsPage() {
       setClearIPWhitelistConfirmDialogOpen(false)
     }
   }
+
+  const handleClearIPBlacklist = async () => {
+    try {
+      setClearingIPBlacklist(true)
+      await ipBlacklistAPI.clearAll()
+      showToast('success', 'All IP blacklist entries cleared successfully')
+    } catch (error) {
+      console.error('Failed to clear IP blacklist:', error)
+      showToast('error', error.response?.data?.error || 'Failed to clear IP blacklist')
+    } finally {
+      setClearingIPBlacklist(false)
+      setClearIPBlacklistConfirmDialogOpen(false)
+    }
+  }
+
   const handleDownloadSnapshot = async () => {
     try {
       setDownloading(true)
@@ -321,6 +339,35 @@ export default function SettingsPage() {
               </div>
             )}
           </div>
+
+          {/* Clear All IP Blacklist */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 md:p-4 bg-red-50 rounded-lg border border-red-200">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-medium text-red-900 flex items-center gap-2 text-sm md:text-base">
+                <AlertTriangle className="h-4 w-4" />
+                Clear All IP Blacklist
+              </h3>
+              <p className="text-xs md:text-sm text-red-700">
+                Permanently delete all IP blacklist entries. Cannot be undone.
+              </p>
+            </div>
+            {canWrite ? (
+              <Button 
+                variant="destructive" 
+                onClick={() => setClearIPBlacklistDialogOpen(true)}
+                disabled={clearingIPBlacklist}
+                className="w-full md:w-auto text-sm"
+              >
+                <Trash2 className="h-4 w-4" />
+                {clearingIPBlacklist ? 'Deleting...' : 'Delete Data'}
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-500 rounded border border-gray-200 text-xs md:text-sm">
+                <Lock className="h-4 w-4" />
+                <span className="text-xs md:text-sm">Restricted</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -484,6 +531,31 @@ export default function SettingsPage() {
         confirmText="Clear All Entries"
         requireConfirmation={true}
         confirmationPhrase="sudo delete ip whitelist"
+      />
+
+      {/* Clear IP Blacklist Dialog - Step 1 */}
+      <AlertDialog
+        open={clearIPBlacklistDialogOpen}
+        onClose={() => setClearIPBlacklistDialogOpen(false)}
+        onConfirm={() => {
+          setClearIPBlacklistDialogOpen(false)
+          setClearIPBlacklistConfirmDialogOpen(true)
+        }}
+        title="Clear All IP Blacklist Entries?"
+        description="This will permanently delete all IP blacklist entries from the database. This action cannot be undone."
+        confirmText="Continue"
+      />
+
+      {/* Clear IP Blacklist Dialog - Step 2: Text Verification */}
+      <AlertDialog
+        open={clearIPBlacklistConfirmDialogOpen}
+        onClose={() => setClearIPBlacklistConfirmDialogOpen(false)}
+        onConfirm={handleClearIPBlacklist}
+        title="Final Confirmation"
+        description="Please confirm this destructive action by typing the exact phrase below."
+        confirmText="Clear All Entries"
+        requireConfirmation={true}
+        confirmationPhrase="sudo delete ip blacklist"
       />
 
       {toast && (

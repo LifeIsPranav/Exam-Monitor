@@ -24,6 +24,7 @@ const settingsRoutes = require('./routes/settings');
 const buildsRoutes = require('./routes/builds');
 const registrationsRoutes = require('./routes/registrations');
 const ipWhitelistRoutes = require('./routes/ip-whitelist');
+const ipBlacklistRoutes = require('./routes/ip-blacklist');
 const adminLogsRoutes = require('./routes/admin-logs');
 const permissionRequestsRoutes = require('./routes/permission-requests');
 
@@ -71,6 +72,7 @@ app.use('/api/settings', validateAdminAccess, settingsRoutes);
 app.use('/api/admin', validateAdminAccess, buildsRoutes);
 app.use('/api/registrations', validateAdminAccess, registrationsRoutes);
 app.use('/api/ip-whitelist', validateAdminAccess, ipWhitelistRoutes);
+app.use('/api/ip-blacklist', validateAdminAccess, ipBlacklistRoutes);
 app.use('/api/admin-logs', validateAdminAccess, adminLogsRoutes);
 app.use('/api/permission-requests', validateAdminAccess, permissionRequestsRoutes);
 

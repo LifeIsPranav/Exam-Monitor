@@ -29,6 +29,7 @@ exports.getSettings = async (req, res) => {
             allowUnregisteredCandidates: settings.allowUnregisteredCandidates,
             registrationValidationEnabledAt: settings.registrationValidationEnabledAt,
             ipWhitelistingEnabled: settings.ipWhitelistingEnabled,
+            ipBlacklistingEnabled: settings.ipBlacklistingEnabled,
             allowAllIPs: settings.allowAllIPs,
             allowAllIPsWindows: settings.allowAllIPsWindows,
             allowAllIPsMac: settings.allowAllIPsMac,
@@ -59,6 +60,7 @@ exports.updateSettings = async (req, res) => {
             registrationValidationEnabled,
             allowUnregisteredCandidates,
             ipWhitelistingEnabled,
+            ipBlacklistingEnabled,
             allowAllIPs,
             allowAllIPsWindows,
             allowAllIPsMac,
@@ -187,6 +189,14 @@ exports.updateSettings = async (req, res) => {
             settings.ipWhitelistingEnabled = ipWhitelistingEnabled;
         }
         
+        // Handle IP blacklisting settings
+        if (typeof ipBlacklistingEnabled === 'boolean' && settings.ipBlacklistingEnabled !== ipBlacklistingEnabled) {
+            oldValues.ipBlacklistingEnabled = settings.ipBlacklistingEnabled;
+            newValues.ipBlacklistingEnabled = ipBlacklistingEnabled;
+            changes.ipBlacklistingEnabled = true;
+            settings.ipBlacklistingEnabled = ipBlacklistingEnabled;
+        }
+        
         if (typeof allowAllIPs === 'boolean' && settings.allowAllIPs !== allowAllIPs) {
             oldValues.allowAllIPs = settings.allowAllIPs;
             newValues.allowAllIPs = allowAllIPs;
@@ -256,6 +266,7 @@ exports.updateSettings = async (req, res) => {
                 allowUnregisteredCandidates: settings.allowUnregisteredCandidates,
                 registrationValidationEnabledAt: settings.registrationValidationEnabledAt,
                 ipWhitelistingEnabled: settings.ipWhitelistingEnabled,
+                ipBlacklistingEnabled: settings.ipBlacklistingEnabled,
                 allowAllIPs: settings.allowAllIPs,
                 allowAllIPsWindows: settings.allowAllIPsWindows,
                 allowAllIPsMac: settings.allowAllIPsMac,
@@ -361,7 +372,12 @@ exports.downloadAllData = async (req, res) => {
         // 2. IP whitelist data (CSV)
         const ipData = await exportUtils.exportIPData();
         archive.append(exportUtils.toCSV(ipData), { name: '02-ip-whitelist.csv' });
-        console.log('Added IP data');
+        console.log('Added IP whitelist data');
+        
+        // 2b. IP blacklist data (CSV)
+        const ipBlacklistData = await exportUtils.exportIPBlacklistData();
+        archive.append(exportUtils.toCSV(ipBlacklistData), { name: '02b-ip-blacklist.csv' });
+        console.log('Added IP blacklist data');
         
         // 3. All settings (JSON)
         const settings = await exportUtils.exportSettings();

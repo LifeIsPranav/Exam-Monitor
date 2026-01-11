@@ -67,6 +67,11 @@ const settingsSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // IP Blacklisting settings
+    ipBlacklistingEnabled: {
+        type: Boolean,
+        default: false
+    },
     // Allow all IPs (when whitelisting is on, this creates blacklist mode)
     allowAllIPs: {
         type: Boolean,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Trash2, UserPlus, User, Shield, Search, X, Eye, EyeOff, Lock, Crown } from 'lucide-react'
+import { Plus, Trash2, UserPlus, User, Shield, Search, X, Eye, EyeOff, Lock, Zap } from 'lucide-react'
 import { adminsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
@@ -249,9 +249,6 @@ export default function AdminsPage() {
                 <p className="text-xs md:text-sm text-gray-500">You are logged in as</p>
                 <p className="text-base md:text-lg font-bold flex items-center gap-2">
                   {user?.username}
-                  {user?.role === 'superadmin' && (
-                    <Badge variant="warning" size="sm">Super</Badge>
-                  )}
                 </p>
               </div>
             </div>
@@ -308,17 +305,12 @@ export default function AdminsPage() {
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
                         {admin.role === 'platform_admin' ? (
-                          <Crown className="h-4 w-4 text-purple-600" />
+                          <Zap className="h-4 w-4 text-blue-500" fill="currentColor" />
                         ) : (
-                          <User className="h-4 w-4 text-gray-400" />
+                          <Zap className="h-4 w-4 text-blue-500" />
                         )}
                         <div>
                           <span className="font-medium text-sm">{admin.username}</span>
-                          {admin.role === 'platform_admin' && (
-                            <Badge variant="secondary" size="sm" className="ml-2 bg-purple-100 text-purple-700 border-purple-200">
-                              Platform
-                            </Badge>
-                          )}
                         </div>
                       </div>
                       <Badge variant={admin.isActive ? 'success' : 'destructive'} size="sm">
@@ -392,16 +384,11 @@ export default function AdminsPage() {
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           {admin.role === 'platform_admin' ? (
-                            <Crown className="h-4 w-4 text-purple-600" />
+                            <Zap className="h-4 w-4 text-blue-500" fill="currentColor" />
                           ) : (
-                            <User className="h-4 w-4 text-gray-400" />
+                            <Zap className="h-4 w-4 text-blue-500" />
                           )}
                           <span className="font-medium">{admin.username}</span>
-                          {admin.role === 'platform_admin' && (
-                            <Badge variant="secondary" className="bg-purple-100 text-purple-700 border-purple-200">
-                              Platform Admin
-                            </Badge>
-                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4">
@@ -559,11 +546,10 @@ export default function AdminsPage() {
                       />
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-gray-500" />
                           <span className="font-medium">Normal Admin</span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
-                          Read-only access by default. Can request specific permissions.
+                          Read-only access by default.
                         </p>
                       </div>
                     </label>
@@ -578,11 +564,10 @@ export default function AdminsPage() {
                       />
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
-                          <Crown className="h-4 w-4 text-purple-600" />
                           <span className="font-medium">Platform Administrator</span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
-                          Full access to all features except superadmin privileges.
+                          Full access to all features and privileges.
                         </p>
                       </div>
                     </label>
