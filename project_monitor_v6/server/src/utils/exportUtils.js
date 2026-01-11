@@ -17,6 +17,8 @@ const FlagList = require('../models/FlagList');
 const PermissionRequest = require('../models/PermissionRequest');
 const AdminLog = require('../models/AdminLog');
 const Settings = require('../models/Settings');
+const BSSIDPool = require('../models/BSSIDPool');
+const BSSIDEntry = require('../models/BSSIDEntry');
 
 /**
  * 1. Export all registered students data
@@ -69,6 +71,43 @@ exports.exportIPBlacklistData = async () => {
 };
 
 /**
+ * 2c. Export all BSSID pool data
+ */
+exports.exportBSSIDPoolsData = async () => {
+    const pools = await BSSIDPool.find().lean();
+    const poolsWithEntries = await Promise.all(pools.map(async (pool) => {
+        const entries = await BSSIDEntry.find({ poolId: pool._id }).lean();
+        return {
+            poolId: pool._id,
+            name: pool.name,
+            description: pool.description,
+            enabled: pool.enabled,
+            entryCount: entries.length,
+            enabledEntries: entries.filter(e => e.enabled).length,
+            createdAt: pool.createdAt,
+            updatedAt: pool.updatedAt
+        };
+    }));
+    return poolsWithEntries;
+};
+
+/**
+ * 2d. Export all BSSID entries data
+ */
+exports.exportBSSIDEntriesData = async () => {
+    const entries = await BSSIDEntry.find().populate('poolId', 'name').lean();
+    return entries.map(entry => ({
+        bssid: entry.bssid,
+        name: entry.name,
+        description: entry.description,
+        poolName: entry.poolId?.name || 'Unknown Pool',
+        enabled: entry.enabled,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt
+    }));
+};
+
+/**
  * 3. Export all settings in one place
  */
 exports.exportSettings = async () => {
@@ -93,6 +132,11 @@ exports.exportSettings = async () => {
             allowAllIPsMac: settings.allowAllIPsMac || false,
             useSeparateIPSettings: settings.useSeparateIPSettings || false,
             enabledAt: settings.ipWhitelistingEnabledAt
+        },
+        bssidWhitelisting: {
+            enabled: settings.bssidWhitelistingEnabled || false,
+            allowAllBSSIDs: settings.allowAllBSSIDs || false,
+            enabledAt: settings.bssidWhitelistingEnabledAt
         },
         threshold: {
             enabled: settings.thresholdEnabled || false,
@@ -206,6 +250,8 @@ exports.exportDashboardData = async () => {
     const clients = await ClientSubmission.find().sort({ timestamp: -1 }).lean();
     const registrations = await StudentRegistration.find().lean();
     const ipWhitelist = await IPWhitelist.find({ enabled: true }).lean();
+    const bssidPools = await BSSIDPool.find({ enabled: true }).lean();
+    const bssidEntries = await BSSIDEntry.find({ enabled: true }).lean();
     const flaglist = await FlagList.findOne().lean() || { programs: [], software: [] };
     
     // Create maps for lookups
@@ -213,6 +259,14 @@ exports.exportDashboardData = async () => {
     registrations.forEach(reg => {
         if (reg.email) regMap.set(reg.email.toLowerCase(), reg);
         if (reg.rollNumber) regMap.set(reg.rollNumber.toLowerCase(), reg);
+    });
+    
+    // Create BSSID lookup set
+    const bssidSet = new Set();
+    bssidEntries.forEach(entry => {
+        if (entry.enabled) {
+            bssidSet.add(entry.bssid.toLowerCase());
+        }
     });
     
     // Helper to check IP whitelist
@@ -253,6 +307,12 @@ exports.exportDashboardData = async () => {
         return { flagged, total: items.length };
     };
     
+    // Helper to check BSSID whitelist
+    const isBSSIDWhitelisted = (bssid) => {
+        if (!bssid) return false;
+        return bssidSet.has(bssid.toLowerCase());
+    };
+    
     return clients.map(client => {
         const reg = regMap.get(client.email?.toLowerCase()) || regMap.get(client.rollNumber?.toLowerCase());
         const processStats = countFlagged(client.processes, flaglist.programs);
@@ -265,6 +325,8 @@ exports.exportDashboardData = async () => {
             registered: !!reg,
             ipAddress: client.ipAddress || '',
             ipRegistered: isIPWhitelisted(client.ipAddress, client.platform),
+            bssid: client.bssid || '',
+            bssidRegistered: isBSSIDWhitelisted(client.bssid),
             platform: client.platform || 'Unknown',
             timestamp: client.timestamp,
             processes: `${processStats.flagged}/${processStats.total}`,

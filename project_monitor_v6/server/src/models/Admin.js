@@ -42,6 +42,10 @@ const adminSchema = new mongoose.Schema({
         registrations: {
             type: Boolean,
             default: false
+        },
+        bssidPool: {
+            type: Boolean,
+            default: false
         }
     },
     createdBy: {

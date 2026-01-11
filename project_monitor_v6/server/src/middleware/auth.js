@@ -84,7 +84,7 @@ const requireWritePermission = (permissionType) => {
         }
 
         // Check if normal admin has the specific permission
-        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : 'registrations';
+        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : permissionType === 'bssid_pool' ? 'bssidPool' : 'registrations';
         
         if (req.user.permissions && req.user.permissions[permKey]) {
             return next();
@@ -92,7 +92,7 @@ const requireWritePermission = (permissionType) => {
 
         return res.status(403).json({ 
             error: 'Permission denied',
-            message: `You don't have write permission for ${permissionType.replace('_', ' ')}. Please request access from a platform administrator.`,
+            message: `You don't have write permission for ${permissionType.replace(/_/g, ' ')}. Please request access from a platform administrator.`,
             requiresPermission: true,
             permissionType
         });

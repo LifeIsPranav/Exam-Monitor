@@ -742,6 +742,7 @@ export default function BSSIDPoolPage() {
       {/* Read-Only Banner */}
       {!canWrite && !loading && (
         <div className="flex items-center gap-3 px-4 py-3 bg-amber-50 text-amber-800 rounded-lg border border-amber-200">
+          <Lock className="h-5 w-5 text-amber-600 flex-shrink-0" />
           <div className="flex-1">
             <p className="font-medium">View Only Mode</p>
             <p className="text-sm text-amber-700 hidden md:block">You can view BSSID pools, but need permission to make changes.</p>
@@ -752,7 +753,7 @@ export default function BSSIDPoolPage() {
             onClick={handleRequestPermission}
             disabled={requestingPermission}
           >
-            <Lock className="h-3 w-3 mr-1" />
+            {requestingPermission ? <LoadingSpinner className="h-3 w-3 mr-1" color="text-current" /> : <Lock className="h-3 w-3 mr-1" />}
             Request Access
           </Button>
         </div>
@@ -1031,15 +1032,19 @@ export default function BSSIDPoolPage() {
                         }`}>{pool.description}</p>
                       )}
                     </div>
-                    {canWrite && (
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {canWrite ? (
                         <ToggleSwitch
                           enabled={pool.enabled}
                           onChange={() => handleTogglePool(pool)}
                           colorClass="bg-green-600"
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <Badge variant={pool.enabled ? 'success' : 'default'}>
+                          {pool.enabled ? 'Enabled' : 'Disabled'}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1154,15 +1159,19 @@ export default function BSSIDPoolPage() {
                         </div>
                       </div>
                     </div>
-                    {canWrite && (
-                      <div className="flex items-center gap-2 flex-shrink-0" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center gap-2 flex-shrink-0" onClick={e => e.stopPropagation()}>
+                      {canWrite ? (
                         <ToggleSwitch
                           enabled={entry.enabled}
                           onChange={() => handleToggleEntry(entry)}
                           colorClass="bg-green-600"
                         />
-                      </div>
-                    )}
+                      ) : (
+                        <Badge variant={entry.enabled ? 'success' : 'default'}>
+                          {entry.enabled ? 'Enabled' : 'Disabled'}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -18,7 +18,7 @@ const permissionRequestSchema = new mongoose.Schema({
     permissionType: {
         type: String,
         required: true,
-        enum: ['ip_whitelist', 'registrations']
+        enum: ['ip_whitelist', 'registrations', 'bssid_pool']
     },
     actionType: {
         type: String,

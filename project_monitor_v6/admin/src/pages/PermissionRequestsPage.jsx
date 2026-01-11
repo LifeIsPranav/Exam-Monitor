@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Key, Search, User, Calendar, Check, X, Clock, Shield, Globe, Users, Eye } from 'lucide-react'
+import { Key, Search, User, Calendar, Check, X, Clock, Shield, Globe, Users, Eye, Wifi } from 'lucide-react'
 import { permissionRequestsAPI } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { LoadingSpinner } from '../components/ui/LoadingSpinner'
@@ -189,6 +189,7 @@ export default function PermissionRequestsPage() {
     switch (type) {
       case 'ip_whitelist': return <Globe className="h-4 w-4" />
       case 'registrations': return <Users className="h-4 w-4" />
+      case 'bssid_pool': return <Wifi className="h-4 w-4" />
       default: return <Key className="h-4 w-4" />
     }
   }
@@ -294,7 +295,8 @@ export default function PermissionRequestsPage() {
                 options={[
                   { value: '', label: 'All Types' },
                   { value: 'ip_whitelist', label: 'IP Whitelist' },
-                  { value: 'registrations', label: 'Registrations' }
+                  { value: 'registrations', label: 'Registrations' },
+                  { value: 'bssid_pool', label: 'BSSID Pools' }
                 ]}
                 value={selectedType}
                 onChange={setSelectedType}
@@ -352,7 +354,7 @@ export default function PermissionRequestsPage() {
                         <div className="flex items-center gap-2">
                           {getPermissionTypeIcon(request.permissionType)}
                           <span>
-                            {request.permissionType === 'ip_whitelist' ? 'IP Whitelist' : 'Registrations'}
+                            {request.permissionType === 'ip_whitelist' ? 'IP Whitelist' : request.permissionType === 'bssid_pool' ? 'BSSID Pools' : 'Registrations'}
                           </span>
                         </div>
                       </td>
@@ -427,7 +429,7 @@ export default function PermissionRequestsPage() {
           }
         }}
         title="Review Permission Request"
-        description={`Review request from ${reviewModal?.requestedByUsername || reviewModal?.requestedBy?.username} for ${reviewModal?.permissionType === 'ip_whitelist' ? 'IP Whitelist' : 'Registrations'} access`}
+        description={`Review request from ${reviewModal?.requestedByUsername || reviewModal?.requestedBy?.username} for ${reviewModal?.permissionType === 'ip_whitelist' ? 'IP Whitelist' : reviewModal?.permissionType === 'bssid_pool' ? 'BSSID Pools' : 'Registrations'} access`}
       >
         {reviewModal && (
           <div className="space-y-4">
@@ -438,7 +440,7 @@ export default function PermissionRequestsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Permission:</span>
-                <span>{reviewModal.permissionType === 'ip_whitelist' ? 'IP Whitelist' : 'Registrations'}</span>
+                <span>{reviewModal.permissionType === 'ip_whitelist' ? 'IP Whitelist' : reviewModal.permissionType === 'bssid_pool' ? 'BSSID Pools' : 'Registrations'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Request Type:</span>

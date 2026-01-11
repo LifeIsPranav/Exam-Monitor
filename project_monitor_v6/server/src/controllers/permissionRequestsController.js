@@ -57,8 +57,8 @@ const createRequest = async (req, res) => {
         const { permissionType, requestType, reason } = req.body;
 
         // Validate permission type
-        if (!['ip_whitelist', 'registrations'].includes(permissionType)) {
-            return res.status(400).json({ error: 'Invalid permission type. Must be ip_whitelist or registrations' });
+        if (!['ip_whitelist', 'registrations', 'bssid_pool'].includes(permissionType)) {
+            return res.status(400).json({ error: 'Invalid permission type. Must be ip_whitelist, registrations, or bssid_pool' });
         }
 
         // Validate request type (map to actionType)
@@ -74,7 +74,7 @@ const createRequest = async (req, res) => {
         }
 
         // Check if admin already has this permission
-        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : 'registrations';
+        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : permissionType === 'bssid_pool' ? 'bssidPool' : 'registrations';
         
         if (admin.permissions && admin.permissions[permKey]) {
             return res.status(400).json({ error: 'You already have this permission' });
@@ -170,7 +170,7 @@ const updateRequestStatus = async (req, res) => {
         if (status === 'approved' && request.actionType === 'full_access') {
             const admin = await Admin.findById(request.requestedBy);
             if (admin) {
-                const permKey = request.permissionType === 'ip_whitelist' ? 'ipWhitelist' : 'registrations';
+                const permKey = request.permissionType === 'ip_whitelist' ? 'ipWhitelist' : request.permissionType === 'bssid_pool' ? 'bssidPool' : 'registrations';
                 if (!admin.permissions) {
                     admin.permissions = {};
                 }
@@ -234,7 +234,7 @@ const revokePermission = async (req, res) => {
 
         const { permissionType, requestId } = req.body;
 
-        if (!['ip_whitelist', 'registrations'].includes(permissionType)) {
+        if (!['ip_whitelist', 'registrations', 'bssid_pool'].includes(permissionType)) {
             return res.status(400).json({ error: 'Invalid permission type' });
         }
 
@@ -243,7 +243,7 @@ const revokePermission = async (req, res) => {
             return res.status(404).json({ error: 'Admin not found' });
         }
 
-        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : 'registrations';
+        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : permissionType === 'bssid_pool' ? 'bssidPool' : 'registrations';
         const hadPermission = admin.permissions && admin.permissions[permKey];
         
         if (admin.permissions) {
@@ -315,12 +315,12 @@ const checkPermission = async (req, res) => {
     try {
         const { permissionType } = req.params;
 
-        if (!['ip_whitelist', 'registrations'].includes(permissionType)) {
+        if (!['ip_whitelist', 'registrations', 'bssid_pool'].includes(permissionType)) {
             return res.status(400).json({ error: 'Invalid permission type' });
         }
 
         const hasPermission = await PermissionRequest.hasActivePermission(req.user._id, permissionType);
-        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : 'registrations';
+        const permKey = permissionType === 'ip_whitelist' ? 'ipWhitelist' : permissionType === 'bssid_pool' ? 'bssidPool' : 'registrations';
         
         // Check if admin has permanent permission
         const admin = await Admin.findById(req.user._id);

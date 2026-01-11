@@ -26,8 +26,8 @@ exports.getPools = async (req, res) => {
             };
         }));
         
-        // Determine write access
-        const canWrite = req.user.isSuperadmin || req.user.role === 'platform_admin';
+        // Determine write access - platform_admin, superadmin, or admins with bssidPool permission
+        const canWrite = req.user.isSuperadmin || req.user.role === 'platform_admin' || (req.user.permissions && req.user.permissions.bssidPool);
         
         res.json({ 
             pools: poolsWithCounts,
