@@ -26,7 +26,6 @@ export default function PermissionRequestsPage() {
 
   useEffect(() => {
     loadRequests()
-    loadPendingCount()
   }, [])
 
   const loadRequests = async () => {
@@ -36,8 +35,15 @@ export default function PermissionRequestsPage() {
       if (selectedStatus) params.status = selectedStatus
       if (selectedType) params.permissionType = selectedType
       
-      const response = await permissionRequestsAPI.getRequests(params)
-      setRequests(response.data || [])
+      // Efficiently load both requests and pending count in parallel
+      const [requestsResponse, countResponse] = await Promise.all([
+        permissionRequestsAPI.getRequests(params),
+        permissionRequestsAPI.getPendingCount()
+      ])
+      
+      const requestsData = requestsResponse.data || []
+      setRequests(requestsData)
+      setPendingCount(countResponse.data.count || 0)
     } catch (error) {
       addToast('Failed to load permission requests', 'error')
     } finally {
@@ -45,12 +51,25 @@ export default function PermissionRequestsPage() {
     }
   }
 
-  const loadPendingCount = async () => {
+  const handleRefresh = async () => {
+    setLoading(true)
     try {
-      const response = await permissionRequestsAPI.getPendingCount()
-      setPendingCount(response.data.count || 0)
+      const params = {}
+      if (selectedStatus) params.status = selectedStatus
+      if (selectedType) params.permissionType = selectedType
+      
+      const [requestsResponse, countResponse] = await Promise.all([
+        permissionRequestsAPI.getRequests(params),
+        permissionRequestsAPI.getPendingCount()
+      ])
+      
+      setRequests(requestsResponse.data || [])
+      setPendingCount(countResponse.data.count || 0)
+      addToast('Permission requests refreshed successfully', 'success')
     } catch (error) {
-      console.error('Failed to load pending count:', error)
+      addToast('Failed to refresh permission requests', 'error')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -64,17 +83,46 @@ export default function PermissionRequestsPage() {
     if (!reviewModal) return
     
     setProcessing(true)
+    // Store original request for rollback
+    const originalRequest = reviewModal
+    
+    // Optimistic update
+    const updatedRequest = {
+      ...reviewModal,
+      status,
+      reviewNotes,
+      reviewedBy: user?.username || 'System',
+      reviewedAt: new Date().toISOString()
+    }
+    
+    setRequests(prev => prev.map(req => 
+      req._id === reviewModal._id ? updatedRequest : req
+    ))
+    
+    // Update pending count if status changed to approved/denied
+    if (status === 'approved' || status === 'denied') {
+      setPendingCount(prev => Math.max(0, prev - 1))
+    }
+    
     try {
       await permissionRequestsAPI.reviewRequest(reviewModal._id, {
         status,
         reviewNotes
       })
+      
       addToast(`Permission request ${status}`, 'success')
       setReviewModal(null)
       setReviewNotes('')
-      loadRequests()
-      loadPendingCount()
     } catch (error) {
+      // Rollback on error
+      setRequests(prev => prev.map(req => 
+        req._id === reviewModal._id ? originalRequest : req
+      ))
+      
+      if (status === 'approved' || status === 'denied') {
+        setPendingCount(prev => prev + 1)
+      }
+      
       addToast(error.response?.data?.error || 'Failed to process request', 'error')
     } finally {
       setProcessing(false)
@@ -82,11 +130,30 @@ export default function PermissionRequestsPage() {
   }
 
   const handleRevokePermission = async (adminId, permissionType, requestId) => {
+    // Store original request for rollback
+    const originalRequest = requests.find(req => req._id === requestId)
+    if (!originalRequest) return
+    
+    // Optimistic update
+    const updatedRequest = {
+      ...originalRequest,
+      status: 'revoked',
+      revokedAt: new Date().toISOString(),
+      revokedBy: user?.username || 'System'
+    }
+    
+    setRequests(prev => prev.map(req => 
+      req._id === requestId ? updatedRequest : req
+    ))
+    
     try {
       await permissionRequestsAPI.revokePermission(adminId, { permissionType, requestId })
       addToast('Permission revoked successfully', 'success')
-      loadRequests()
     } catch (error) {
+      // Rollback on error
+      setRequests(prev => prev.map(req => 
+        req._id === requestId ? originalRequest : req
+      ))
       addToast(error.response?.data?.error || 'Failed to revoke permission', 'error')
     }
   }
@@ -141,8 +208,8 @@ export default function PermissionRequestsPage() {
             Review and manage permission requests from admins
           </p>
         </div>
-        <Button onClick={loadRequests} disabled={loading}>
-          {loading && <LoadingSpinner className="h-4 w-4 mr-2" color="text-white" />}
+        <Button variant="outline" onClick={handleRefresh} disabled={loading}>
+          {loading ? <LoadingSpinner className="h-4 w-4 mr-2" color="text-current" /> : null}
           Refresh
         </Button>
       </div>

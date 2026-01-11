@@ -23,6 +23,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../co
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table'
 import { useToast } from '../components/ui/Toast'
 import { Select } from '../components/ui/Select'
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../components/ui/Dialog'
 
 export default function RegistrationsPage() {
   const { user } = useAuth()
@@ -42,6 +43,11 @@ export default function RegistrationsPage() {
   const [savingSettings, setSavingSettings] = useState(false)
   const [canWrite, setCanWrite] = useState(false)
   const [requestingPermission, setRequestingPermission] = useState(false)
+  const [deleteConfirmation, setDeleteConfirmation] = useState({
+    isOpen: false,
+    registrationId: null,
+    studentName: ''
+  })
   const fileInputRef = useRef(null)
   const { addToast } = useToast()
 
@@ -76,6 +82,20 @@ export default function RegistrationsPage() {
     }
   }
 
+  const handleRefresh = async () => {
+    setLoading(true)
+    try {
+      const response = await registrationsAPI.getRegistrations({ limit: 10000 })
+      setRegistrations(response.data.students || [])
+      setCanWrite(response.data.canWrite || false)
+      addToast('Data refreshed', 'success')
+    } catch (error) {
+      addToast('Failed to refresh data', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleRequestPermission = async () => {
     setRequestingPermission(true)
     try {
@@ -95,11 +115,19 @@ export default function RegistrationsPage() {
   const handleAddRegistration = async (e) => {
     e.preventDefault()
     try {
-      await registrationsAPI.addRegistration(formData)
+      const response = await registrationsAPI.addRegistration(formData)
+      const newRegistration = response.data.student || { 
+        ...formData, 
+        _id: Date.now().toString(),
+        createdAt: new Date().toISOString()
+      }
+      
+      // Add to state instead of reloading
+      setRegistrations(prev => [...prev, newRegistration])
+      
       addToast('Student registered successfully', 'success')
       setFormData({ name: '', rollNumber: '', email: '' })
       setShowAddForm(false)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to add registration', 'error')
     }
@@ -107,23 +135,46 @@ export default function RegistrationsPage() {
 
   const handleUpdateRegistration = async (id) => {
     try {
-      await registrationsAPI.updateRegistration(id, editFormData)
+      const response = await registrationsAPI.updateRegistration(id, editFormData)
+      const updatedRegistration = response.data.student || { 
+        ...registrations.find(r => r._id === id),
+        ...editFormData
+      }
+      
+      // Update in state instead of reloading
+      setRegistrations(prev => prev.map(reg => 
+        reg._id === id ? updatedRegistration : reg
+      ))
+      
       addToast('Registration updated successfully', 'success')
       setEditingId(null)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to update registration', 'error')
     }
   }
 
   const handleDeleteRegistration = async (id) => {
-    if (!confirm('Are you sure you want to remove this student from the registration list?')) return
+    const registration = registrations.find(r => r._id === id)
+    setDeleteConfirmation({
+      isOpen: true,
+      registrationId: id,
+      studentName: registration?.name || 'Unknown'
+    })
+  }
+
+  const executeDeleteRegistration = async () => {
+    const { registrationId } = deleteConfirmation
     try {
-      await registrationsAPI.deleteRegistration(id)
+      await registrationsAPI.deleteRegistration(registrationId)
+      
+      // Remove from state instead of reloading
+      setRegistrations(prev => prev.filter(reg => reg._id !== registrationId))
+      
       addToast('Student removed from registration list', 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to delete registration', 'error')
+    } finally {
+      setDeleteConfirmation({ isOpen: false, registrationId: null, studentName: '' })
     }
   }
 
@@ -162,8 +213,16 @@ export default function RegistrationsPage() {
       }
       
       const response = await registrationsAPI.bulkAddRegistrations(students)
+      const addedStudents = response.data.students || students.map((student, index) => ({
+        ...student,
+        _id: `imported_${Date.now()}_${index}`,
+        createdAt: new Date().toISOString()
+      }))
+      
+      // Add imported students to state instead of reloading
+      setRegistrations(prev => [...prev, ...addedStudents])
+      
       addToast(response.data.message, 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to process file', 'error')
     }
@@ -283,8 +342,8 @@ export default function RegistrationsPage() {
             Manage the list of registered students for exam validation
           </p>
         </div>
-        <Button variant="outline" onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
-          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
+        <Button variant="outline" onClick={handleRefresh} disabled={loading} className="hidden md:flex gap-2">
+          {loading ? <LoadingSpinner className="h-4 w-4" color="text-current" /> : null}
           Refresh
         </Button>
       </div>
@@ -604,6 +663,35 @@ export default function RegistrationsPage() {
           </p>
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteConfirmation.isOpen}
+        onClose={() => setDeleteConfirmation({ isOpen: false, registrationId: null, studentName: '' })}
+      >
+        <DialogHeader>
+          <DialogTitle>Delete Registration</DialogTitle>
+          <DialogDescription>
+            Are you sure you want to remove <strong>{deleteConfirmation.studentName}</strong> from the registration list?
+            This action cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => setDeleteConfirmation({ isOpen: false, registrationId: null, studentName: '' })}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={executeDeleteRegistration}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Student
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   )
 }

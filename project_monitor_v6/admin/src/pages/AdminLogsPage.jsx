@@ -98,8 +98,8 @@ export default function AdminLogsPage() {
             View and monitor admin actions (Last 1000 logs)
           </p>
         </div>
-        <Button onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
-          {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
+        <Button variant="outline" onClick={loadData} disabled={loading} className="hidden md:flex gap-2">
+          {loading && <LoadingSpinner className="h-4 w-4" color="text-current" />}
           Refresh
         </Button>
       </div>

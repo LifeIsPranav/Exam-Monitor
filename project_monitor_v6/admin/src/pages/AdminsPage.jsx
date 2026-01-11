@@ -51,6 +51,20 @@ export default function AdminsPage() {
     }
   }
 
+  const handleRefresh = async () => {
+    setLoading(true)
+    try {
+      const response = await adminsAPI.getAdmins()
+      setAdmins(response.data.admins || [])
+      setCanWrite(response.data.canWrite || false)
+      addToast('Data refreshed', 'success')
+    } catch (error) {
+      addToast('Failed to refresh data', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   // Filter admins based on search
   const filteredAdmins = admins.filter(admin =>
     admin.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -74,19 +88,32 @@ export default function AdminsPage() {
 
     setCreating(true)
     try {
-      await adminsAPI.createAdmin({
+      const response = await adminsAPI.createAdmin({
         username: newUsername.trim(),
         password: newPassword,
         contact: newContact.trim(),
         authority: newAuthority.trim()
       })
+      const newAdmin = response.data.admin || {
+        _id: Date.now().toString(),
+        username: newUsername.trim(),
+        contact: newContact.trim(),
+        authority: newAuthority.trim(),
+        role: 'admin',
+        isActive: true,
+        createdBy: user?.username || 'System',
+        createdAt: new Date().toISOString()
+      }
+      
+      // Add to state instead of reloading
+      setAdmins(prev => [...prev, newAdmin])
+      
       addToast('Admin created successfully', 'success')
       setShowCreateModal(false)
       setNewUsername('')
       setNewPassword('')
       setNewContact('')
       setNewAuthority('')
-      loadAdmins()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to create admin', 'error')
     } finally {
@@ -116,7 +143,17 @@ export default function AdminsPage() {
         updateData.password = editPassword
       }
 
-      await adminsAPI.updateAdmin(selectedAdmin._id, updateData)
+      const response = await adminsAPI.updateAdmin(selectedAdmin._id, updateData)
+      const updatedAdmin = response.data.admin || {
+        ...selectedAdmin,
+        ...updateData
+      }
+      
+      // Update in state instead of reloading
+      setAdmins(prev => prev.map(admin => 
+        admin._id === selectedAdmin._id ? updatedAdmin : admin
+      ))
+      
       addToast('Admin updated successfully', 'success')
       setShowEditModal(false)
       setSelectedAdmin(null)
@@ -124,7 +161,6 @@ export default function AdminsPage() {
       setEditRole('admin')
       setEditContact('')
       setEditAuthority('')
-      loadAdmins()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to update admin', 'error')
     } finally {
@@ -133,13 +169,23 @@ export default function AdminsPage() {
   }
 
   const handleToggleActive = async (admin) => {
+    const newStatus = !admin.isActive
+    
+    // Optimistic update
+    setAdmins(prev => prev.map(a => 
+      a._id === admin._id ? { ...a, isActive: newStatus } : a
+    ))
+    
     try {
       await adminsAPI.updateAdmin(admin._id, {
-        isActive: !admin.isActive
+        isActive: newStatus
       })
-      addToast(`Admin ${admin.isActive ? 'deactivated' : 'activated'} successfully`, 'success')
-      loadAdmins()
+      addToast(`Admin ${newStatus ? 'enabled' : 'disabled'} successfully`, 'success')
     } catch (error) {
+      // Rollback on error
+      setAdmins(prev => prev.map(a => 
+        a._id === admin._id ? { ...a, isActive: admin.isActive } : a
+      ))
       addToast(error.response?.data?.error || 'Failed to update admin', 'error')
     }
   }
@@ -149,9 +195,12 @@ export default function AdminsPage() {
 
     try {
       await adminsAPI.deleteAdmin(deleteAdmin._id)
+      
+      // Remove from state instead of reloading
+      setAdmins(prev => prev.filter(admin => admin._id !== deleteAdmin._id))
+      
       addToast('Admin deleted successfully', 'success')
       setDeleteAdmin(null)
-      loadAdmins()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to delete admin', 'error')
     }
@@ -193,8 +242,8 @@ export default function AdminsPage() {
           <p className="text-xs md:text-sm text-gray-500 mt-1">Manage admin accounts</p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
-          <Button onClick={loadAdmins} variant="outline" disabled={loading} className="hidden md:flex gap-2">
-            {loading && <LoadingSpinner className="h-4 w-4" color="text-gray-500" />}
+          <Button onClick={handleRefresh} variant="outline" disabled={loading} className="hidden md:flex gap-2">
+            {loading ? <LoadingSpinner className="h-4 w-4" color="text-current" /> : null}
             Refresh
           </Button>
           {canWrite && (
@@ -313,7 +362,7 @@ export default function AdminsPage() {
                           <span className="font-medium text-sm">{admin.username}</span>
                         </div>
                       </div>
-                      <Badge variant={admin.isActive ? 'success' : 'destructive'} size="sm">
+                      <Badge variant={admin.isActive ? 'success' : 'destructive'} size="sm" className="min-w-[60px] text-center">
                         {admin.isActive ? 'Active' : 'Inactive'}
                       </Badge>
                     </div>
@@ -347,9 +396,9 @@ export default function AdminsPage() {
                           variant={admin.isActive ? 'outline' : 'default'}
                           size="sm"
                           onClick={() => handleToggleActive(admin)}
-                          className="flex-1 text-xs"
+                          className="flex-1 text-xs min-w-[80px]"
                         >
-                          {admin.isActive ? 'Deactivate' : 'Activate'}
+                          {admin.isActive ? 'Disable' : 'Enable'}
                         </Button>
                         <Button
                           variant="destructive"
@@ -392,7 +441,7 @@ export default function AdminsPage() {
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <Badge variant={admin.isActive ? 'success' : 'destructive'}>
+                        <Badge variant={admin.isActive ? 'success' : 'destructive'} className="min-w-[60px] text-center">
                           {admin.isActive ? 'Active' : 'Inactive'}
                         </Badge>
                       </td>
@@ -413,8 +462,9 @@ export default function AdminsPage() {
                               variant={admin.isActive ? 'outline' : 'default'}
                               size="sm"
                               onClick={() => handleToggleActive(admin)}
+                              className="min-w-[80px]"
                             >
-                              {admin.isActive ? 'Deactivate' : 'Activate'}
+                              {admin.isActive ? 'Disable' : 'Enable'}
                             </Button>
                             <Button
                               variant="destructive"

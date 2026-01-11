@@ -201,10 +201,14 @@ export default function BSSIDPoolPage() {
     setPoolFormError('')
     try {
       const response = await bssidPoolAPI.createPool(poolFormData)
+      const newPool = response.data.pool || { ...poolFormData, _id: Date.now().toString(), entryCount: 0, enabled: poolFormData.enabled }
+      
+      // Add pool to state instead of full refresh
+      setPools(prev => [...prev, newPool])
+      
       addToast(response.data.message || 'Pool created successfully', 'success')
       setShowPoolForm(false)
       setPoolFormData({ name: '', description: '', enabled: true })
-      loadPools()
     } catch (error) {
       setPoolFormError(error.response?.data?.error || 'Failed to create pool')
     }
@@ -215,11 +219,16 @@ export default function BSSIDPoolPage() {
     setPoolFormError('')
     try {
       await bssidPoolAPI.updatePool(editingPool._id, poolFormData)
+      
+      // Update pool in state instead of full refresh
+      setPools(prev => prev.map(p => 
+        p._id === editingPool._id ? { ...p, ...poolFormData } : p
+      ))
+      
       addToast('Pool updated successfully', 'success')
       setShowPoolForm(false)
       setEditingPool(null)
       setPoolFormData({ name: '', description: '', enabled: true })
-      loadPools()
     } catch (error) {
       setPoolFormError(error.response?.data?.error || 'Failed to update pool')
     }
@@ -237,11 +246,21 @@ export default function BSSIDPoolPage() {
   }
 
   const handleTogglePool = async (pool) => {
+    const newEnabledState = !pool.enabled
+    
+    // Optimistic update - update UI immediately
+    setPools(prev => prev.map(p => 
+      p._id === pool._id ? { ...p, enabled: newEnabledState } : p
+    ))
+    
     try {
-      await bssidPoolAPI.updatePool(pool._id, { enabled: !pool.enabled })
-      addToast(`Pool ${!pool.enabled ? 'enabled' : 'disabled'} successfully`, 'success')
-      loadPools()
+      await bssidPoolAPI.updatePool(pool._id, { enabled: newEnabledState })
+      addToast(`Pool ${newEnabledState ? 'enabled' : 'disabled'} successfully`, 'success')
     } catch (error) {
+      // Rollback on error
+      setPools(prev => prev.map(p => 
+        p._id === pool._id ? { ...p, enabled: pool.enabled } : p
+      ))
       addToast('Failed to update pool', 'error')
     }
   }
@@ -258,12 +277,24 @@ export default function BSSIDPoolPage() {
   const executeDeletePool = async () => {
     try {
       await bssidPoolAPI.deletePool(deleteConfirmation.id)
-      addToast('Pool deleted successfully', 'success')
+      
+      // Remove pool from state instead of full refresh
+      setPools(prev => prev.filter(pool => pool._id !== deleteConfirmation.id))
+      
+      // Clear selected pool if it was the deleted one
       if (selectedPool?._id === deleteConfirmation.id) {
         setSelectedPool(null)
         setPoolEntries([])
       }
-      loadPools()
+      
+      // Remove from allPoolEntries
+      setAllPoolEntries(prev => {
+        const updated = { ...prev }
+        delete updated[deleteConfirmation.id]
+        return updated
+      })
+      
+      addToast('Pool deleted successfully', 'success')
     } catch (error) {
       addToast('Failed to delete pool', 'error')
     }
@@ -282,10 +313,14 @@ export default function BSSIDPoolPage() {
   const executeClearAllPools = async () => {
     try {
       await bssidPoolAPI.clearAllPools()
-      addToast('All pools cleared successfully', 'success')
+      
+      // Clear all state instead of full refresh
+      setPools([])
+      setAllPoolEntries({})
       setSelectedPool(null)
       setPoolEntries([])
-      loadPools()
+      
+      addToast('All pools cleared successfully', 'success')
     } catch (error) {
       addToast('Failed to clear pools', 'error')
     }
@@ -295,19 +330,41 @@ export default function BSSIDPoolPage() {
   // Entry CRUD
   const handleSelectPool = async (pool) => {
     setSelectedPool(pool)
-    await loadPoolEntries(pool._id)
+    
+    // Check if we already have the entries for this pool
+    if (allPoolEntries[pool._id]) {
+      setPoolEntries(allPoolEntries[pool._id])
+    } else {
+      await loadPoolEntries(pool._id)
+    }
   }
 
   const handleAddEntry = async (e) => {
     e.preventDefault()
     setEntryFormError('')
     try {
-      await bssidPoolAPI.addEntry(selectedPool._id, entryFormData)
+      const response = await bssidPoolAPI.addEntry(selectedPool._id, entryFormData)
+      const newEntry = response.data.entry || { ...entryFormData, _id: Date.now().toString() }
+      
+      // Add entry to state instead of full refresh
+      setPoolEntries(prev => [...prev, newEntry])
+      
+      // Update allPoolEntries for search functionality
+      setAllPoolEntries(prev => ({
+        ...prev,
+        [selectedPool._id]: [...(prev[selectedPool._id] || []), newEntry]
+      }))
+      
+      // Update pool entry count
+      setPools(prev => prev.map(p => 
+        p._id === selectedPool._id 
+          ? { ...p, entryCount: (p.entryCount || 0) + 1 }
+          : p
+      ))
+      
       addToast('Entry added successfully', 'success')
       setShowEntryForm(false)
       setEntryFormData({ bssid: '', name: '', description: '', enabled: true })
-      loadPoolEntries(selectedPool._id)
-      loadPools() // Refresh counts
     } catch (error) {
       setEntryFormError(error.response?.data?.error || 'Failed to add entry')
     }
@@ -318,11 +375,24 @@ export default function BSSIDPoolPage() {
     setEntryFormError('')
     try {
       await bssidPoolAPI.updateEntry(editingEntry._id, entryFormData)
+      
+      // Update entry in state instead of full refresh
+      setPoolEntries(prev => prev.map(e => 
+        e._id === editingEntry._id ? { ...e, ...entryFormData } : e
+      ))
+      
+      // Also update allPoolEntries for search functionality
+      setAllPoolEntries(prev => ({
+        ...prev,
+        [selectedPool._id]: prev[selectedPool._id]?.map(e => 
+          e._id === editingEntry._id ? { ...e, ...entryFormData } : e
+        ) || []
+      }))
+      
       addToast('Entry updated successfully', 'success')
       setShowEntryForm(false)
       setEditingEntry(null)
       setEntryFormData({ bssid: '', name: '', description: '', enabled: true })
-      loadPoolEntries(selectedPool._id)
     } catch (error) {
       setEntryFormError(error.response?.data?.error || 'Failed to update entry')
     }
@@ -341,10 +411,35 @@ export default function BSSIDPoolPage() {
   }
 
   const handleToggleEntry = async (entry) => {
+    const newEnabledState = !entry.enabled
+    
+    // Optimistic update - update UI immediately
+    setPoolEntries(prev => prev.map(e => 
+      e._id === entry._id ? { ...e, enabled: newEnabledState } : e
+    ))
+    
+    // Also update allPoolEntries for search functionality
+    setAllPoolEntries(prev => ({
+      ...prev,
+      [selectedPool._id]: prev[selectedPool._id]?.map(e => 
+        e._id === entry._id ? { ...e, enabled: newEnabledState } : e
+      ) || []
+    }))
+    
     try {
-      await bssidPoolAPI.updateEntry(entry._id, { enabled: !entry.enabled })
-      loadPoolEntries(selectedPool._id)
+      await bssidPoolAPI.updateEntry(entry._id, { enabled: newEnabledState })
+      addToast(`Entry ${newEnabledState ? 'enabled' : 'disabled'} successfully`, 'success')
     } catch (error) {
+      // Rollback on error
+      setPoolEntries(prev => prev.map(e => 
+        e._id === entry._id ? { ...e, enabled: entry.enabled } : e
+      ))
+      setAllPoolEntries(prev => ({
+        ...prev,
+        [selectedPool._id]: prev[selectedPool._id]?.map(e => 
+          e._id === entry._id ? { ...e, enabled: entry.enabled } : e
+        ) || []
+      }))
       addToast('Failed to update entry', 'error')
     }
   }
@@ -359,11 +454,28 @@ export default function BSSIDPoolPage() {
   }
 
   const executeDeleteEntry = async () => {
+    const entryToDelete = deleteConfirmation.id
+    
     try {
-      await bssidPoolAPI.deleteEntry(deleteConfirmation.id)
+      await bssidPoolAPI.deleteEntry(entryToDelete)
+      
+      // Remove entry from state instead of full refresh
+      setPoolEntries(prev => prev.filter(e => e._id !== entryToDelete))
+      
+      // Update allPoolEntries for search functionality
+      setAllPoolEntries(prev => ({
+        ...prev,
+        [selectedPool._id]: prev[selectedPool._id]?.filter(e => e._id !== entryToDelete) || []
+      }))
+      
+      // Update pool entry count
+      setPools(prev => prev.map(p => 
+        p._id === selectedPool._id 
+          ? { ...p, entryCount: (p.entryCount || 0) - 1 }
+          : p
+      ))
+      
       addToast('Entry deleted successfully', 'success')
-      loadPoolEntries(selectedPool._id)
-      loadPools() // Refresh counts
     } catch (error) {
       addToast('Failed to delete entry', 'error')
     }
@@ -382,9 +494,24 @@ export default function BSSIDPoolPage() {
   const executeClearPoolEntries = async () => {
     try {
       await bssidPoolAPI.clearPoolEntries(deleteConfirmation.id)
+      
+      // Clear entries in state instead of full refresh
+      setPoolEntries([])
+      
+      // Update allPoolEntries
+      setAllPoolEntries(prev => ({
+        ...prev,
+        [deleteConfirmation.id]: []
+      }))
+      
+      // Update pool entry count
+      setPools(prev => prev.map(pool =>
+        pool._id === deleteConfirmation.id
+          ? { ...pool, entryCount: 0 }
+          : pool
+      ))
+      
       addToast('All entries cleared successfully', 'success')
-      loadPoolEntries(selectedPool._id)
-      loadPools() // Refresh counts
     } catch (error) {
       addToast('Failed to clear entries', 'error')
     }
@@ -421,9 +548,30 @@ export default function BSSIDPoolPage() {
 
         if (entriesToAdd.length > 0) {
           const result = await bssidPoolAPI.importEntries(selectedPool._id, entriesToAdd)
-          addToast(`Added ${result.data.added || entriesToAdd.length} entries`, 'success')
-          loadPoolEntries(selectedPool._id)
-          loadPools()
+          const addedCount = result.data.added || entriesToAdd.length
+          
+          // Add entries to state instead of full refresh
+          const newEntries = result.data.entries || entriesToAdd.map((entry, index) => ({
+            ...entry,
+            _id: `imported_${Date.now()}_${index}`
+          }))
+          
+          setPoolEntries(prev => [...prev, ...newEntries])
+          
+          // Update allPoolEntries for search functionality
+          setAllPoolEntries(prev => ({
+            ...prev,
+            [selectedPool._id]: [...(prev[selectedPool._id] || []), ...newEntries]
+          }))
+          
+          // Update pool entry count
+          setPools(prev => prev.map(pool =>
+            pool._id === selectedPool._id
+              ? { ...pool, entryCount: (pool.entryCount || 0) + addedCount }
+              : pool
+          ))
+          
+          addToast(`Added ${addedCount} entries`, 'success')
         }
       } catch (error) {
         addToast('Failed to import CSV', 'error')

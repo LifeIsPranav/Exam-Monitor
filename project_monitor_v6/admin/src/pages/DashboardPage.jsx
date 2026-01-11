@@ -60,6 +60,14 @@ export default function DashboardPage() {
   // BSSID whitelisting state
   const [bssidWhitelistingEnabled, setBssidWhitelistingEnabled] = useState(false)
   const [allowAllBSSIDs, setAllowAllBSSIDs] = useState(true)
+  
+  // Settings cache to avoid repeated API calls
+  const [settingsLoaded, setSettingsLoaded] = useState(false)
+  const [settingsLoading, setSettingsLoading] = useState(false)
+  
+  // Export loading states
+  const [exportingProcesses, setExportingProcesses] = useState(false)
+  const [exportingSoftware, setExportingSoftware] = useState(false)
 
   // Helper to check if a submission is registered (all 3 fields must match)
   const isSubmissionRegistered = (sub) => {
@@ -188,10 +196,15 @@ export default function DashboardPage() {
 
   useEffect(() => {
     loadData()
-    loadRegistrationSettings()
+    if (!settingsLoaded) {
+      loadRegistrationSettings()
+    }
   }, [])
 
   const loadRegistrationSettings = async () => {
+    if (settingsLoading || settingsLoaded) return
+    
+    setSettingsLoading(true)
     try {
       const response = await settingsAPI.getSettings()
       setRegistrationValidationEnabled(response.data.registrationValidationEnabled || false)
@@ -217,13 +230,17 @@ export default function DashboardPage() {
         const ipResponse = await ipWhitelistAPI.getEntries()
         setWhitelistedIPs(ipResponse.data.entries || [])
       }
+      
+      setSettingsLoaded(true)
     } catch (error) {
       console.error('Failed to load registration settings:', error)
+    } finally {
+      setSettingsLoading(false)
     }
   }
 
-  const loadData = async () => {
-    setLoading(true)
+  const loadData = async (showLoading = true) => {
+    if (showLoading) setLoading(true)
     setDisplayLimit(20) // Reset display limit on refresh
     try {
       const [statsRes, submissionsRes] = await Promise.all([
@@ -235,35 +252,72 @@ export default function DashboardPage() {
     } catch (error) {
       addToast('Failed to load data', 'error')
     } finally {
+      if (showLoading) setLoading(false)
+    }
+  }
+
+  const handleRefresh = async () => {
+    setLoading(true)
+    try {
+      // Only refresh data that might have changed
+      const [statsRes, submissionsRes] = await Promise.all([
+        adminAPI.getStats(),
+        adminAPI.getSubmissions({ limit: 10000 })
+      ])
+      
+      // Update state optimistically
+      setStats(statsRes.data)
+      setSubmissions(submissionsRes.data.submissions)
+      setDisplayLimit(20) // Reset display limit
+      
+      addToast('Data refreshed', 'success')
+    } catch (error) {
+      addToast('Failed to refresh data', 'error')
+    } finally {
       setLoading(false)
     }
   }
 
   const handleExportProcesses = async () => {
+    setExportingProcesses(true)
     try {
       const response = await adminAPI.exportProcesses()
       downloadCSV(response.data, `processes_export_${new Date().toISOString().split('T')[0]}.csv`)
       addToast('Processes exported successfully', 'success')
     } catch (error) {
       addToast('Failed to export processes', 'error')
+    } finally {
+      setExportingProcesses(false)
     }
   }
 
   const handleExportSoftware = async () => {
+    setExportingSoftware(true)
     try {
       const response = await adminAPI.exportSoftware()
       downloadCSV(response.data, `software_export_${new Date().toISOString().split('T')[0]}.csv`)
       addToast('Software exported successfully', 'success')
     } catch (error) {
       addToast('Failed to export software', 'error')
+    } finally {
+      setExportingSoftware(false)
     }
   }
 
   const handleClearAll = async () => {
     try {
       await adminAPI.clearAllSubmissions()
+      
+      // Reset all data state instead of partial updates
       setSubmissions([])
-      setStats(prev => ({ ...prev, totalSubmissions: 0, uniqueClients: 0 }))
+      setStats({
+        totalSubmissions: 0,
+        uniqueClients: 0,
+        withFlaggedProcesses: 0,
+        withFlaggedSoftware: 0
+      })
+      setDisplayLimit(20)
+      
       addToast('All submissions cleared', 'success')
     } catch (error) {
       addToast('Failed to clear submissions', 'error')
@@ -275,8 +329,28 @@ export default function DashboardPage() {
   const handleDelete = async () => {
     if (!deleteId) return
     try {
+      // Find the submission being deleted for stats update
+      const submissionToDelete = submissions.find(s => s._id === deleteId)
+      
       await adminAPI.deleteSubmission(deleteId)
+      
+      // Update submissions list
       setSubmissions(prev => prev.filter(s => s._id !== deleteId))
+      
+      // Update stats optimistically
+      if (submissionToDelete && stats) {
+        setStats(prev => ({
+          ...prev,
+          totalSubmissions: Math.max(0, (prev?.totalSubmissions || 0) - 1),
+          withFlaggedProcesses: submissionToDelete.flaggedProcessCount > 0 
+            ? Math.max(0, (prev?.withFlaggedProcesses || 0) - 1)
+            : prev?.withFlaggedProcesses || 0,
+          withFlaggedSoftware: submissionToDelete.flaggedSoftwareCount > 0 
+            ? Math.max(0, (prev?.withFlaggedSoftware || 0) - 1) 
+            : prev?.withFlaggedSoftware || 0
+        }))
+      }
+      
       addToast('Submission deleted', 'success')
     } catch (error) {
       addToast('Failed to delete submission', 'error')
@@ -297,11 +371,11 @@ export default function DashboardPage() {
         </div>
         <Button 
           variant="outline" 
-          onClick={loadData} 
+          onClick={handleRefresh} 
           disabled={loading} 
           className="hidden md:flex md:ml-auto gap-2"
         >
-          {loading && <LoadingSpinner className="h-4 w-4" color="text-current" />}
+          {loading ? <LoadingSpinner className="h-4 w-4" color="text-current" /> : null}
           Refresh
         </Button>
       </div>
@@ -373,6 +447,33 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Export & Manage Data */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Export & Manage Data</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Button 
+              variant="outline" 
+              onClick={handleExportProcesses}
+              disabled={exportingProcesses}
+            >
+              {exportingProcesses ? <LoadingSpinner className="h-4 w-4" color="text-current" /> : <Download className="h-4 w-4" />}
+              Export Processes (CSV)
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleExportSoftware}
+              disabled={exportingSoftware}
+            >
+              {exportingSoftware ? <LoadingSpinner className="h-4 w-4" color="text-current" /> : <Download className="h-4 w-4" />}
+              Export Software (CSV)
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Submissions Table */}
       <Card>

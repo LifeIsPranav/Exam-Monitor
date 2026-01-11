@@ -175,21 +175,34 @@ export default function IPWhitelistPage() {
         data.endIP = formData.endIP
       }
       
-      await ipWhitelistAPI.addEntry(data)
+      const response = await ipWhitelistAPI.addEntry(data)
+      const newEntry = response.data.entry || { ...data, _id: Date.now().toString(), enabled: true }
+      
+      // Add to state instead of reloading
+      setEntries(prev => [...prev, newEntry])
+      
       addToast('IP whitelist entry added', 'success')
       setFormData({ ip: '', startIP: '', endIP: '', description: '', allowAllRange: false })
       setShowAddForm(false)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to add entry', 'error')
     }
   }
 
   const handleToggleEntry = async (id, currentEnabled) => {
+    // Optimistic update
+    setEntries(prev => prev.map(entry => 
+      entry._id === id ? { ...entry, enabled: !currentEnabled } : entry
+    ))
+    
     try {
       await ipWhitelistAPI.updateEntry(id, { enabled: !currentEnabled })
-      loadData()
+      addToast('Entry updated', 'success')
     } catch (error) {
+      // Rollback on error
+      setEntries(prev => prev.map(entry => 
+        entry._id === id ? { ...entry, enabled: currentEnabled } : entry
+      ))
       addToast('Failed to update entry', 'error')
     }
   }
@@ -207,8 +220,11 @@ export default function IPWhitelistPage() {
   const executeDeleteEntry = async (id) => {
     try {
       await ipWhitelistAPI.deleteEntry(id)
+      
+      // Remove from state instead of reloading
+      setEntries(prev => prev.filter(entry => entry._id !== id))
+      
       addToast('Entry deleted', 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to delete entry', 'error')
     }
@@ -252,12 +268,18 @@ export default function IPWhitelistPage() {
         data.endIP = formData.endIP
       }
       
-      await ipWhitelistAPI.updateEntry(editingEntry._id, data)
+      const response = await ipWhitelistAPI.updateEntry(editingEntry._id, data)
+      const updatedEntry = response.data.entry || { ...editingEntry, ...data }
+      
+      // Update in state instead of reloading
+      setEntries(prev => prev.map(entry => 
+        entry._id === editingEntry._id ? updatedEntry : entry
+      ))
+      
       addToast('IP whitelist entry updated', 'success')
       setFormData({ ip: '', startIP: '', endIP: '', description: '', allowAllRange: false })
       setShowAddForm(false)
       setEditingEntry(null)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to update entry', 'error')
     }
@@ -275,8 +297,11 @@ export default function IPWhitelistPage() {
   const executeClearAll = async () => {
     try {
       await ipWhitelistAPI.clearAll()
+      
+      // Clear state instead of reloading
+      setEntries([])
+      
       addToast('All entries cleared', 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to clear entries', 'error')
     }
@@ -319,8 +344,16 @@ export default function IPWhitelistPage() {
 
         if (entriesToAdd.length > 0) {
           const result = await ipWhitelistAPI.bulkAddEntries(entriesToAdd)
+          const addedEntries = result.data.entries || entriesToAdd.map((entry, index) => ({
+            ...entry,
+            _id: `imported_${Date.now()}_${index}`,
+            enabled: true
+          }))
+          
+          // Add imported entries to state instead of reloading
+          setEntries(prev => [...prev, ...addedEntries])
+          
           addToast(`Added ${result.data.added.length} entries, skipped ${result.data.skipped.length}`, 'success')
-          loadData()
         }
       } catch (error) {
         addToast('Failed to import CSV', 'error')
@@ -367,21 +400,34 @@ export default function IPWhitelistPage() {
         data.endIP = blacklistFormData.endIP
       }
       
-      await ipBlacklistAPI.addEntry(data)
+      const response = await ipBlacklistAPI.addEntry(data)
+      const newEntry = response.data.entry || { ...data, _id: Date.now().toString(), enabled: true }
+      
+      // Add to state instead of reloading
+      setBlacklistEntries(prev => [...prev, newEntry])
+      
       addToast('IP blacklist entry added', 'success')
       setBlacklistFormData({ ip: '', startIP: '', endIP: '', description: '' })
       setShowBlacklistAddForm(false)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to add blacklist entry', 'error')
     }
   }
 
   const handleToggleBlacklistEntry = async (id, currentEnabled) => {
+    // Optimistic update
+    setBlacklistEntries(prev => prev.map(entry => 
+      entry._id === id ? { ...entry, enabled: !currentEnabled } : entry
+    ))
+    
     try {
       await ipBlacklistAPI.updateEntry(id, { enabled: !currentEnabled })
-      loadData()
+      addToast('Blacklist entry updated', 'success')
     } catch (error) {
+      // Rollback on error
+      setBlacklistEntries(prev => prev.map(entry => 
+        entry._id === id ? { ...entry, enabled: currentEnabled } : entry
+      ))
       addToast('Failed to update entry', 'error')
     }
   }
@@ -399,8 +445,11 @@ export default function IPWhitelistPage() {
   const executeDeleteBlacklistEntry = async (id) => {
     try {
       await ipBlacklistAPI.deleteEntry(id)
+      
+      // Remove from state instead of reloading
+      setBlacklistEntries(prev => prev.filter(entry => entry._id !== id))
+      
       addToast('Entry deleted', 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to delete entry', 'error')
     }
@@ -435,12 +484,18 @@ export default function IPWhitelistPage() {
         data.endIP = blacklistFormData.endIP
       }
       
-      await ipBlacklistAPI.updateEntry(editingBlacklistEntry._id, data)
+      const response = await ipBlacklistAPI.updateEntry(editingBlacklistEntry._id, data)
+      const updatedEntry = response.data.entry || { ...editingBlacklistEntry, ...data }
+      
+      // Update in state instead of reloading
+      setBlacklistEntries(prev => prev.map(entry => 
+        entry._id === editingBlacklistEntry._id ? updatedEntry : entry
+      ))
+      
       addToast('IP blacklist entry updated', 'success')
       setBlacklistFormData({ ip: '', startIP: '', endIP: '', description: '' })
       setShowBlacklistAddForm(false)
       setEditingBlacklistEntry(null)
-      loadData()
     } catch (error) {
       addToast(error.response?.data?.error || 'Failed to update entry', 'error')
     }
@@ -458,8 +513,11 @@ export default function IPWhitelistPage() {
   const executeClearAllBlacklist = async () => {
     try {
       await ipBlacklistAPI.clearAll()
+      
+      // Clear state instead of reloading
+      setBlacklistEntries([])
+      
       addToast('All blacklist entries cleared', 'success')
-      loadData()
     } catch (error) {
       addToast('Failed to clear blacklist entries', 'error')
     }
@@ -499,8 +557,16 @@ export default function IPWhitelistPage() {
 
         if (entriesToAdd.length > 0) {
           const result = await ipBlacklistAPI.bulkAddEntries(entriesToAdd)
+          const addedEntries = result.data.entries || entriesToAdd.map((entry, index) => ({
+            ...entry,
+            _id: `imported_${Date.now()}_${index}`,
+            enabled: true
+          }))
+          
+          // Add imported entries to state instead of reloading
+          setBlacklistEntries(prev => [...prev, ...addedEntries])
+          
           addToast(`Added ${result.data.added.length} entries, skipped ${result.data.skipped.length}`, 'success')
-          loadData()
         }
       } catch (error) {
         addToast('Failed to import CSV', 'error')
