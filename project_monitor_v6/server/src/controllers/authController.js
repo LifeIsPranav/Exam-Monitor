@@ -7,6 +7,14 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const Admin = require('../models/Admin');
 const AdminLog = require('../models/AdminLog');
+const { timingSafeLogin } = require('../utils/timingSafe');
+const {
+    logLoginSuccess,
+    logLoginFailed,
+    logLoginBlocked,
+    logLogout,
+    logAccountLocked
+} = require('../utils/securityLogger');
 
 // Superadmin credentials (hardcoded - not stored in database)
 const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME;
@@ -27,12 +35,12 @@ const initializeAuth = async () => {
             const adminCount = await Admin.countDocuments();
             if (adminCount === 0) {
                 const defaultAdmin = new Admin({
-                    username: 'lifeispranav',
-                    password: '@0000',
+                    username: process.env.ADMIN_USERNAME,
+                    password: process.env.ADMIN_PASSWORD,
                     createdBy: 'system'
                 });
                 await defaultAdmin.save();
-                console.log('Default admin created: lifeispranav');
+                console.log(`Default admin created: ${process.env.ADMIN_USERNAME}`);
             }
         };
         
@@ -68,7 +76,7 @@ const getCookieOptions = (req) => {
 };
 
 /**
- * Admin/SuperAdmin login
+ * Admin/SuperAdmin login with timing attack protection
  */
 const login = async (req, res) => {
     try {
@@ -78,37 +86,116 @@ const login = async (req, res) => {
             return res.status(400).json({ error: 'Username and password are required' });
         }
         
-        let role = null;
-        let isValid = false;
-        let adminId = null;
-        let permissions = {};
-        let isSuperadmin = false;
-        
-        // Check if superadmin (hardcoded)
-        if (username === SUPERADMIN_USERNAME) {
-            isValid = await bcrypt.compare(password, superAdminHashedPassword);
-            role = 'superadmin';
-            isSuperadmin = true;
-        }
-        // Check if admin from database
-        else {
-            const admin = await Admin.findOne({ username: username.toLowerCase(), isActive: true });
-            if (admin) {
-                isValid = await admin.comparePassword(password);
-                if (isValid) {
-                    role = admin.role || 'admin';
-                    adminId = admin._id;
-                    permissions = admin.permissions || {};
-                    // Update last login
-                    admin.lastLogin = new Date();
-                    await admin.save();
+        // Use timing-safe login to prevent username enumeration
+        const result = await timingSafeLogin(
+            // User lookup function
+            async () => {
+                // Check if superadmin
+                if (username === SUPERADMIN_USERNAME) {
+                    return {
+                        username: SUPERADMIN_USERNAME,
+                        password: superAdminHashedPassword,
+                        role: 'superadmin',
+                        isSuperadmin: true,
+                        _id: 'superadmin',
+                        permissions: {}
+                    };
                 }
+                
+                // Look up admin from database
+                const admin = await Admin.findOne({ 
+                    username: username.toLowerCase(), 
+                    isActive: true 
+                }).select('+failedLoginAttempts +lockedUntil');
+                
+                return admin;
+            },
+            // Password check function
+            async (user) => {
+                // Check if account is locked (before password check)
+                if (!user.isSuperadmin && user.isLocked && user.isLocked()) {
+                    const lockTimeRemaining = Math.ceil((user.lockedUntil - Date.now()) / 60000);
+                    throw {
+                        status: 423,
+                        message: `Account locked due to multiple failed login attempts. Try again in ${lockTimeRemaining} minute(s).`,
+                        locked: true,
+                        lockTimeRemaining
+                    };
+                }
+                
+                // Perform password comparison
+                let isValid = false;
+                if (user.isSuperadmin) {
+                    isValid = await bcrypt.compare(password, user.password);
+                } else {
+                    isValid = await user.comparePassword(password);
+                }
+                
+                // Handle failed login for regular admins
+                if (!isValid && !user.isSuperadmin) {
+                    await user.incrementLoginAttempts();
+                    
+                    // Check if this attempt locked the account
+                    const remainingAttempts = 5 - user.failedLoginAttempts;
+                    if (user.isLocked()) {
+                        // Log account lockout
+                        logAccountLocked(user.username, req);
+                        
+                        throw {
+                            status: 423,
+                            message: 'Account locked due to multiple failed login attempts. Try again in 15 minutes.',
+                            locked: true,
+                            lockTimeRemaining: 15
+                        };
+                    } else if (remainingAttempts > 0 && remainingAttempts <= 3) {
+                        throw {
+                            status: 401,
+                            message: `Invalid credentials. ${remainingAttempts} attempt(s) remaining before account lockout.`,
+                            remainingAttempts
+                        };
+                    }
+                }
+                
+                // Reset failed attempts on successful login
+                if (isValid && !user.isSuperadmin) {
+                    await user.resetLoginAttempts();
+                    user.lastLogin = new Date();
+                    await user.save();
+                }
+                
+                return isValid;
+            },
+            250  // Minimum 250ms for all login attempts
+        );
+        
+        // Handle custom errors (lockout, attempts warning)
+        if (!result.success && result.error && typeof result.error === 'object') {
+            // Log blocked login
+            if (result.error.locked) {
+                logLoginBlocked(username, 'Account locked', req);
+            } else {
+                logLoginFailed(username, result.error.message, req);
             }
+            
+            return res.status(result.error.status || 401).json({
+                error: result.error.message,
+                locked: result.error.locked,
+                lockTimeRemaining: result.error.lockTimeRemaining,
+                remainingAttempts: result.error.remainingAttempts
+            });
         }
         
-        if (!isValid || !role) {
-            return res.status(401).json({ error: 'Invalid credentials' });
+        if (!result.success) {
+            // Log failed login
+            logLoginFailed(username, result.error || 'Invalid credentials', req);
+            return res.status(401).json({ error: result.error || 'Invalid credentials' });
         }
+        
+        const user = result.user;
+        const role = user.role;
+        const isSuperadmin = user.isSuperadmin || false;
+        const adminId = user._id;
+        const permissions = user.permissions || {};
         
         // Log login action for non-superadmin users
         if (!isSuperadmin && adminId) {
@@ -121,6 +208,9 @@ const login = async (req, res) => {
                     { role },
                     req.ip || req.connection.remoteAddress
                 );
+                
+                // Also log to security log
+                logLoginSuccess(username, req);
             } catch (logError) {
                 console.error('Failed to log login:', logError);
             }
@@ -190,10 +280,13 @@ const logout = async (req, res) => {
                     req.user._id,
                     req.user.username,
                     'logout',
-                    `Logged out`,
-                    { role: req.user.role },
+                    `Logged out successfully`,
+                    {},
                     req.ip || req.connection.remoteAddress
                 );
+                
+                // Also log to security log
+                logLogout(req.user.username, req);
             } catch (logError) {
                 console.error('Failed to log logout:', logError);
             }

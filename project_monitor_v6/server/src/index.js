@@ -4,15 +4,22 @@
  */
 
 require('dotenv').config();
+
+// Validate environment variables before starting server
+const { validateEnvironment } = require('./utils/validation');
+validateEnvironment();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const mongoSanitize = require('express-mongo-sanitize');
 
 // Configuration
 const helmetConfig = require('./config/helmet');
 const corsOptions = require('./config/cors');
 const { generalLimiter, authLimiter, clientLimiter } = require('./config/rateLimiting');
+const { httpsRedirect, configureHelmet, logHTTPSStatus } = require('./middleware/httpsEnforcement');
 
 // Routes
 const authRoutes = require('./routes/auth');
@@ -42,8 +49,11 @@ const app = express();
 // Trust proxy - needed for rate limiting and secure cookies behind reverse proxy
 app.set('trust proxy', 1);
 
+// HTTPS enforcement (production only)
+app.use(httpsRedirect);
+
 // Security middleware - helmet for various HTTP headers
-app.use(helmetConfig);
+app.use(configureHelmet());
 
 // Cookie parser for secure cookie handling
 app.use(cookieParser(process.env.COOKIE_SECRET || process.env.JWT_SECRET));
@@ -62,6 +72,16 @@ app.use(validateAndSanitizeInput);
 // Body parser with size limits
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// NoSQL injection protection - sanitize user input
+// Removes prohibited characters from query strings and request bodies
+app.use(mongoSanitize({
+    replaceWith: '_', // Replace prohibited characters with underscore
+    onSanitize: ({ req, key }) => {
+        console.warn(`🛡️  NoSQL injection attempt sanitized: ${key} in ${req.path}`);
+        console.warn(`   IP: ${req.ip}, Method: ${req.method}`);
+    }
+}));
 
 // Routes with specific rate limiters
 app.use('/api/auth', authLimiter, authRoutes);
@@ -116,6 +136,7 @@ mongoose.connect(process.env.MONGODB_URI)
         console.log('Connected to MongoDB');
         app.listen(PORT, '0.0.0.0', () => {
             console.log(`Server running on port ${PORT} (all interfaces)`);
+            logHTTPSStatus();
         });
     })
     .catch((err) => {

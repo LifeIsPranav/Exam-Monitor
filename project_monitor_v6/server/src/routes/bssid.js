@@ -8,6 +8,14 @@ const router = express.Router();
 const bssidPoolController = require('../controllers/bssidPoolController');
 const bssidEntryController = require('../controllers/bssidEntryController');
 const authMiddleware = require('../middleware/auth');
+const {
+    validateCreatePool,
+    validateUpdatePool,
+    validatePoolId,
+    validateCreateBSSIDEntry,
+    validateUpdateBSSIDEntry,
+    validateEntryId
+} = require('../middleware/validators');
 
 // Apply authentication to all routes
 router.use(authMiddleware);
@@ -18,16 +26,16 @@ router.use(authMiddleware);
 router.get('/pools', bssidPoolController.getPools);
 
 // Get single pool with entries
-router.get('/pools/:poolId', bssidPoolController.getPool);
+router.get('/pools/:poolId', validatePoolId, bssidPoolController.getPool);
 
 // Create a new pool
-router.post('/pools', bssidPoolController.createPool);
+router.post('/pools', validateCreatePool, bssidPoolController.createPool);
 
 // Update a pool
-router.put('/pools/:poolId', bssidPoolController.updatePool);
+router.put('/pools/:poolId', validateUpdatePool, bssidPoolController.updatePool);
 
 // Delete a pool
-router.delete('/pools/:poolId', bssidPoolController.deletePool);
+router.delete('/pools/:poolId', validatePoolId, bssidPoolController.deletePool);
 
 // Clear all pools
 router.delete('/pools', bssidPoolController.clearAll);
@@ -41,21 +49,21 @@ router.get('/export', bssidPoolController.exportPools);
 // ============ Entry Routes ============
 
 // Get entries for a pool
-router.get('/pools/:poolId/entries', bssidEntryController.getEntries);
+router.get('/pools/:poolId/entries', validatePoolId, bssidEntryController.getEntries);
 
 // Add entry to a pool
-router.post('/pools/:poolId/entries', bssidEntryController.addEntry);
+router.post('/pools/:poolId/entries', validateCreateBSSIDEntry, bssidEntryController.addEntry);
 
 // Import entries to a pool
-router.post('/pools/:poolId/entries/import', bssidEntryController.importEntries);
+router.post('/pools/:poolId/entries/import', validatePoolId, bssidEntryController.importEntries);
 
 // Clear all entries in a pool
-router.delete('/pools/:poolId/entries', bssidEntryController.clearPoolEntries);
+router.delete('/pools/:poolId/entries', validatePoolId, bssidEntryController.clearPoolEntries);
 
 // Update an entry
-router.put('/entries/:entryId', bssidEntryController.updateEntry);
+router.put('/entries/:entryId', validateUpdateBSSIDEntry, bssidEntryController.updateEntry);
 
 // Delete an entry
-router.delete('/entries/:entryId', bssidEntryController.deleteEntry);
+router.delete('/entries/:entryId', validateEntryId, bssidEntryController.deleteEntry);
 
 module.exports = router;

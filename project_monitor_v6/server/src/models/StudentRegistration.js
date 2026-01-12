@@ -15,23 +15,29 @@ const studentRegistrationSchema = new mongoose.Schema({
         type: String,
         required: true,
         trim: true,
-        unique: true
+        unique: true,
+        immutable: true  // Roll number cannot be changed after creation
     },
     email: {
         type: String,
         required: true,
         trim: true,
         lowercase: true,
-        unique: true
+        unique: true,
+        immutable: true  // Email cannot be changed after creation
     },
     createdAt: {
         type: Date,
-        default: Date.now
+        default: Date.now,
+        immutable: true  // System-managed field
     },
     updatedAt: {
         type: Date,
         default: Date.now
     }
+}, {
+    strict: true,  // Reject fields not in schema
+    strictQuery: true  // Apply strict mode to queries too
 });
 
 // Note: unique: true already creates indexes for email and rollNumber

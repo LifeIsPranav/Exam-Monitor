@@ -3,6 +3,8 @@
  * Cross-Origin Resource Sharing settings
  */
 
+const { logCORSViolation } = require('../utils/securityLogger');
+
 // Allowed origins for admin dashboard (add production URLs here)
 const allowedAdminOrigins = [
     'http://localhost:5173',
@@ -14,19 +16,24 @@ const allowedAdminOrigins = [
 
 const corsOptions = {
     origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps, curl, or exam clients)
+        // Allow requests with no origin (like Python desktop clients, mobile apps, Postman, curl)
+        // Desktop applications don't send an Origin header
         if (!origin) {
             return callback(null, true);
         }
         
-        // Check if it's an allowed admin origin
+        // Check if the origin is in the allowed admin origins list
         if (allowedAdminOrigins.includes(origin)) {
             return callback(null, true);
         }
         
-        // Allow any origin for client routes (exam clients can be anywhere)
-        // The specific route handlers will validate client requests
-        callback(null, true);
+        // Reject all other origins (browser-based requests from unauthorized domains)
+        console.warn(`🚫 CORS blocked request from unauthorized origin: ${origin}`);
+        
+        // Log CORS violation (create minimal req object for logging)
+        logCORSViolation(origin, { ip: 'unknown', path: 'unknown', method: 'unknown' });
+        
+        callback(new Error('Not allowed by CORS'));
     },
     credentials: true, // Allow cookies to be sent
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

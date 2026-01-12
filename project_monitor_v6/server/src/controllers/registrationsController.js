@@ -5,6 +5,8 @@
 
 const StudentRegistration = require('../models/StudentRegistration');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
+const { ensureMinimumTime, addRandomDelay } = require('../utils/timingSafe');
 
 /**
  * Get all registered students
@@ -46,7 +48,7 @@ const getAllRegistrations = async (req, res) => {
 };
 
 /**
- * Add a single registered student
+ * Add a single registered student with timing protection
  */
 const addRegistration = async (req, res) => {
     try {
@@ -64,25 +66,39 @@ const addRegistration = async (req, res) => {
             return res.status(400).json({ error: 'Email is required' });
         }
         
-        // Check for duplicate email
-        const existingEmail = await StudentRegistration.findByEmail(email);
-        if (existingEmail) {
-            return res.status(400).json({ error: 'A student with this email is already registered' });
+        // Use timing-safe operation to prevent information disclosure
+        const result = await ensureMinimumTime(async () => {
+            // Check for duplicate email
+            const existingEmail = await StudentRegistration.findByEmail(email);
+            if (existingEmail) {
+                return { error: 'A student with this email is already registered' };
+            }
+            
+            // Check for duplicate roll number
+            const existingRollNumber = await StudentRegistration.findByRollNumber(rollNumber.trim());
+            if (existingRollNumber) {
+                return { error: 'A student with this roll number is already registered' };
+            }
+            
+            const student = new StudentRegistration({
+                name: name.trim(),
+                rollNumber: rollNumber.trim(),
+                email: email.trim().toLowerCase()
+            });
+            
+            await student.save();
+            
+            return { success: true, student };
+        }, 100); // Minimum 100ms
+        
+        // Add small random delay
+        await addRandomDelay(0, 30);
+        
+        if (result.error) {
+            return res.status(400).json({ error: result.error });
         }
         
-        // Check for duplicate roll number
-        const existingRollNumber = await StudentRegistration.findByRollNumber(rollNumber.trim());
-        if (existingRollNumber) {
-            return res.status(400).json({ error: 'A student with this roll number is already registered' });
-        }
-        
-        const student = new StudentRegistration({
-            name: name.trim(),
-            rollNumber: rollNumber.trim(),
-            email: email.trim().toLowerCase()
-        });
-        
-        await student.save();
+        const student = result.student;
         
         // Log action for non-superadmin users
         if (!req.user.isSuperadmin && req.user._id) {
@@ -218,6 +234,7 @@ const bulkAddRegistrations = async (req, res) => {
 const updateRegistration = async (req, res) => {
     try {
         const { id } = req.params;
+        validateObjectId(id, 'Student ID');
         const { name, rollNumber, email } = req.body;
         
         const student = await StudentRegistration.findById(id);
@@ -313,6 +330,7 @@ const updateRegistration = async (req, res) => {
 const deleteRegistration = async (req, res) => {
     try {
         const { id } = req.params;
+        validateObjectId(id, 'Student ID');
         
         const student = await StudentRegistration.findById(id);
         if (!student) {

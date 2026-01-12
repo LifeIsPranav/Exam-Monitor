@@ -5,6 +5,7 @@
 
 const ClientSubmission = require('../models/ClientSubmission');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Get all client submissions with pagination and filtering
@@ -42,6 +43,8 @@ const getSubmissions = async (req, res) => {
  */
 const getSubmissionById = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Submission ID');
+        
         const submission = await ClientSubmission.findById(req.params.id);
         
         if (!submission) {
@@ -60,6 +63,8 @@ const getSubmissionById = async (req, res) => {
  */
 const updateSubmission = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Submission ID');
+        
         const { email, processes, software } = req.body;
         
         const updateData = {};
@@ -104,6 +109,8 @@ const updateSubmission = async (req, res) => {
  */
 const deleteSubmission = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Submission ID');
+        
         const result = await ClientSubmission.findByIdAndDelete(req.params.id);
         
         if (!result) {

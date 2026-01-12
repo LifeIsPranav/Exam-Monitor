@@ -6,11 +6,12 @@
 const express = require('express');
 const authController = require('../controllers/authController');
 const authMiddleware = require('../middleware/auth');
+const { validateLogin } = require('../middleware/validators');
 
 const router = express.Router();
 
 // Admin/SuperAdmin login endpoint
-router.post('/login', authController.login);
+router.post('/login', validateLogin, authController.login);
 
 // Verify token endpoint (checks both header and cookie)
 router.get('/verify', authController.verifyToken);

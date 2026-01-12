@@ -11,12 +11,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [locked, setLocked] = useState(false)
+  const [remainingAttempts, setRemainingAttempts] = useState(null)
   const { login } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setLocked(false)
+    setRemainingAttempts(null)
     setLoading(true)
 
     const result = await login(username, password)
@@ -25,6 +29,8 @@ export default function LoginPage() {
       navigate('/dashboard')
     } else {
       setError(result.error)
+      setLocked(result.locked || false)
+      setRemainingAttempts(result.remainingAttempts)
     }
     
     setLoading(false)
@@ -45,8 +51,13 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
+              <div className={`rounded-lg p-3 text-sm ${locked ? 'bg-orange-100 text-orange-700 border border-orange-300' : 'bg-destructive/10 text-destructive'}`}>
+                <div className="font-medium">{error}</div>
+                {remainingAttempts !== null && remainingAttempts > 0 && (
+                  <div className="mt-1 text-xs">
+                    {remainingAttempts} {remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining
+                  </div>
+                )}
               </div>
             )}
             <div className="space-y-2">

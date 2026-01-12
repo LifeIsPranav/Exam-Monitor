@@ -6,6 +6,11 @@
 const express = require('express');
 const permissionRequestsController = require('../controllers/permissionRequestsController');
 const authMiddleware = require('../middleware/auth');
+const {
+    validatePermissionRequest,
+    validateUpdatePermissionRequest,
+    validateRevokePermission
+} = require('../middleware/validators');
 
 const router = express.Router();
 
@@ -22,13 +27,13 @@ router.get('/pending-count', authMiddleware, permissionRequestsController.getPen
 router.get('/check/:permissionType', authMiddleware, permissionRequestsController.checkPermission);
 
 // Create a new permission request
-router.post('/', authMiddleware, permissionRequestsController.createRequest);
+router.post('/', authMiddleware, validatePermissionRequest, permissionRequestsController.createRequest);
 
 // Approve or deny a permission request (platform_admin and superadmin only)
-router.put('/:id', authMiddleware, permissionRequestsController.updateRequestStatus);
+router.put('/:id', authMiddleware, validateUpdatePermissionRequest, permissionRequestsController.updateRequestStatus);
 
 // Revoke a permission from an admin (platform_admin and superadmin only)
-router.post('/revoke/:adminId', authMiddleware, permissionRequestsController.revokePermission);
+router.post('/revoke/:adminId', authMiddleware, validateRevokePermission, permissionRequestsController.revokePermission);
 
 module.exports = router;
 

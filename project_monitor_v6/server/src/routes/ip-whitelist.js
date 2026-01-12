@@ -7,6 +7,11 @@ const express = require('express');
 const ipWhitelistController = require('../controllers/ipWhitelistController');
 const authMiddleware = require('../middleware/auth');
 const { requireWritePermission } = require('../middleware/auth');
+const {
+    validateIPEntry,
+    validateUpdateIPEntry,
+    validateAdminId
+} = require('../middleware/validators');
 
 const router = express.Router();
 
@@ -17,16 +22,16 @@ router.get('/', authMiddleware, ipWhitelistController.getAllEntries);
 router.get('/check', authMiddleware, ipWhitelistController.checkIP);
 
 // Add a new IP whitelist entry (requires write permission)
-router.post('/', authMiddleware, requireWritePermission('ip_whitelist'), ipWhitelistController.addEntry);
+router.post('/', authMiddleware, requireWritePermission('ip_whitelist'), validateIPEntry, ipWhitelistController.addEntry);
 
 // Bulk add IP whitelist entries (requires write permission)
 router.post('/bulk', authMiddleware, requireWritePermission('ip_whitelist'), ipWhitelistController.bulkAddEntries);
 
 // Update an IP whitelist entry (requires write permission)
-router.put('/:id', authMiddleware, requireWritePermission('ip_whitelist'), ipWhitelistController.updateEntry);
+router.put('/:id', authMiddleware, requireWritePermission('ip_whitelist'), validateUpdateIPEntry, ipWhitelistController.updateEntry);
 
 // Delete an IP whitelist entry (requires write permission)
-router.delete('/:id', authMiddleware, requireWritePermission('ip_whitelist'), ipWhitelistController.deleteEntry);
+router.delete('/:id', authMiddleware, requireWritePermission('ip_whitelist'), validateAdminId, ipWhitelistController.deleteEntry);
 
 // Clear all IP whitelist entries (requires write permission)
 router.delete('/', authMiddleware, requireWritePermission('ip_whitelist'), ipWhitelistController.clearAll);

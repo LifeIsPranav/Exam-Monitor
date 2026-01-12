@@ -14,7 +14,7 @@ const processSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     }
-});
+}, { strict: true });
 
 const softwareSchema = new mongoose.Schema({
     name: String,
@@ -25,7 +25,7 @@ const softwareSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     }
-});
+}, { strict: true });
 
 // Network details schema for WiFi/network information
 const networkDetailsSchema = new mongoose.Schema({
@@ -93,28 +93,33 @@ const clientSubmissionSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
-        trim: true
+        trim: true,
+        immutable: true  // Cannot be changed after submission
     },
     rollNumber: {
         type: String,
         required: true,
-        trim: true
+        trim: true,
+        immutable: true  // Cannot be changed after submission
     },
     email: {
         type: String,
         required: true,
         trim: true,
-        lowercase: true
+        lowercase: true,
+        immutable: true  // Cannot be changed after submission
     },
     ipAddress: {
         type: String,
         trim: true,
-        default: 'Unknown'
+        default: 'Unknown',
+        immutable: true  // System-detected, cannot be modified
     },
     // Network details object
     networkDetails: {
         type: networkDetailsSchema,
-        default: null
+        default: null,
+        immutable: true  // System-detected, cannot be modified
     },
     // Pool information (determined by server from BSSID)
     bssidPoolId: {
@@ -135,16 +140,19 @@ const clientSubmissionSchema = new mongoose.Schema({
     buildHash: {
         type: String,
         trim: true,
-        default: 'UNKNOWN'
+        default: 'UNKNOWN',
+        immutable: true  // Cannot be changed after submission
     },
     platform: {
         type: String,
         trim: true,
-        default: null  // 'windows', 'mac', etc.
+        default: null,  // 'windows', 'mac', etc.
+        immutable: true  // System-detected, cannot be modified
     },
     timestamp: {
         type: Date,
-        default: Date.now
+        default: Date.now,
+        immutable: true  // System-managed field
     },
     processes: [processSchema],
     software: [softwareSchema],
@@ -168,23 +176,30 @@ const clientSubmissionSchema = new mongoose.Schema({
     // Registration status at time of submission (null = validation was off, true/false = validation was on)
     isRegistered: {
         type: Boolean,
-        default: null
+        default: null,
+        immutable: true  // Status at submission time, cannot be changed
     },
     // IP whitelist status at time of submission (null = whitelisting was off, true/false = whitelisting was on)
     isIPWhitelisted: {
         type: Boolean,
-        default: null
+        default: null,
+        immutable: true  // Status at submission time, cannot be changed
     },
     // IP blacklist status at time of submission
     isIPBlacklisted: {
         type: Boolean,
-        default: false
+        default: false,
+        immutable: true  // Status at submission time, cannot be changed
     },
     // BSSID whitelist status at time of submission (null = BSSID whitelisting was off, true/false = whitelisting was on)
     isBSSIDWhitelisted: {
         type: Boolean,
-        default: null
+        default: null,
+        immutable: true  // Status at submission time, cannot be changed
     }
+}, {
+    strict: true,  // Reject fields not in schema
+    strictQuery: true  // Apply strict mode to queries too
 });
 
 // Index for efficient querying

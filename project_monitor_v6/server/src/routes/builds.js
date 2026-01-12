@@ -7,6 +7,10 @@ const express = require('express');
 const buildsController = require('../controllers/buildsController');
 const authMiddleware = require('../middleware/auth');
 const { superAdminOnly } = require('../middleware/auth');
+const {
+    validateCreateBuild,
+    validateBuildId
+} = require('../middleware/validators');
 
 const router = express.Router();
 
@@ -18,16 +22,16 @@ router.use(superAdminOnly);
 router.get('/builds', buildsController.getAllBuilds);
 
 // Add a new approved build hash
-router.post('/builds', buildsController.createBuild);
+router.post('/builds', validateCreateBuild, buildsController.createBuild);
 
 // Toggle global allow-all builds setting (must come before :id routes)
 router.patch('/builds/enable-all', buildsController.toggleAllowAllBuilds);
 
 // Toggle build active status
-router.patch('/builds/:id/toggle', buildsController.toggleBuildStatus);
+router.patch('/builds/:id/toggle', validateBuildId, buildsController.toggleBuildStatus);
 
 // Delete a build version
-router.delete('/builds/:id', buildsController.deleteBuild);
+router.delete('/builds/:id', validateBuildId, buildsController.deleteBuild);
 
 module.exports = router;
 

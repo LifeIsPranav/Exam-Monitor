@@ -7,6 +7,12 @@ const express = require('express');
 const registrationsController = require('../controllers/registrationsController');
 const authMiddleware = require('../middleware/auth');
 const { requireWritePermission } = require('../middleware/auth');
+const {
+    validateCreateRegistration,
+    validateUpdateRegistration,
+    validateBulkRegistrations,
+    validateAdminId
+} = require('../middleware/validators');
 
 const router = express.Router();
 
@@ -17,16 +23,16 @@ router.get('/', authMiddleware, registrationsController.getAllRegistrations);
 router.get('/check', registrationsController.checkRegistration);
 
 // Add a single registered student (requires write permission)
-router.post('/', authMiddleware, requireWritePermission('registrations'), registrationsController.addRegistration);
+router.post('/', authMiddleware, requireWritePermission('registrations'), validateCreateRegistration, registrationsController.addRegistration);
 
 // Bulk add registered students (requires write permission)
-router.post('/bulk', authMiddleware, requireWritePermission('registrations'), registrationsController.bulkAddRegistrations);
+router.post('/bulk', authMiddleware, requireWritePermission('registrations'), validateBulkRegistrations, registrationsController.bulkAddRegistrations);
 
 // Update a registered student (requires write permission)
-router.put('/:id', authMiddleware, requireWritePermission('registrations'), registrationsController.updateRegistration);
+router.put('/:id', authMiddleware, requireWritePermission('registrations'), validateUpdateRegistration, registrationsController.updateRegistration);
 
 // Delete a registered student (requires write permission)
-router.delete('/:id', authMiddleware, requireWritePermission('registrations'), registrationsController.deleteRegistration);
+router.delete('/:id', authMiddleware, requireWritePermission('registrations'), validateAdminId, registrationsController.deleteRegistration);
 
 // Clear all registrations (requires write permission)
 router.delete('/', authMiddleware, requireWritePermission('registrations'), registrationsController.clearAllRegistrations);

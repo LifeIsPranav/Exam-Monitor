@@ -6,6 +6,7 @@
 const BSSIDPool = require('../models/BSSIDPool');
 const BSSIDEntry = require('../models/BSSIDEntry');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Get all pools with entry counts
@@ -45,6 +46,7 @@ exports.getPools = async (req, res) => {
 exports.getPool = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         
         const pool = await BSSIDPool.findById(poolId);
         if (!pool) {
@@ -118,6 +120,7 @@ exports.createPool = async (req, res) => {
 exports.updatePool = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         const { name, description, enabled } = req.body;
         
         const pool = await BSSIDPool.findById(poolId);
@@ -183,6 +186,7 @@ exports.updatePool = async (req, res) => {
 exports.deletePool = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         
         const pool = await BSSIDPool.findById(poolId);
         if (!pool) {

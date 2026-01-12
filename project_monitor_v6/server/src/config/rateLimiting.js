@@ -4,6 +4,19 @@
  */
 
 const rateLimit = require('express-rate-limit');
+const { logRateLimitExceeded } = require('../utils/securityLogger');
+
+// Rate limit handler - logs security event
+const rateLimitHandler = (req, res) => {
+    const endpoint = req.path;
+    logRateLimitExceeded(endpoint, req);
+    
+    res.status(429).json({ 
+        error: 'Too many requests',
+        message: 'Rate limit exceeded. Please try again later.',
+        retryAfter: req.rateLimit?.resetTime || 'unknown'
+    });
+};
 
 // General API limiter
 const generalLimiter = rateLimit({
@@ -12,6 +25,7 @@ const generalLimiter = rateLimit({
     message: { error: 'Too many requests, please try again later' },
     standardHeaders: true,
     legacyHeaders: false,
+    handler: rateLimitHandler
 });
 
 // Stricter rate limiting for auth endpoints
@@ -22,6 +36,7 @@ const authLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests: false,
+    handler: rateLimitHandler
 });
 
 // Rate limiting for client submissions (generous for exam clients)
@@ -31,6 +46,7 @@ const clientLimiter = rateLimit({
     message: { error: 'Too many requests, please try again later' },
     standardHeaders: true,
     legacyHeaders: false,
+    handler: rateLimitHandler
 });
 
 module.exports = {

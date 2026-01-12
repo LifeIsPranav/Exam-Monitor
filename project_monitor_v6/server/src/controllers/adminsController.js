@@ -5,6 +5,8 @@
 
 const Admin = require('../models/Admin');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
+const { ensureMinimumTime, addRandomDelay } = require('../utils/timingSafe');
 
 /**
  * Get all admins
@@ -34,6 +36,8 @@ const getAllAdmins = async (req, res) => {
  */
 const getAdminById = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Admin ID');
+        
         const admin = await Admin.findById(req.params.id);
         
         if (!admin) {
@@ -48,7 +52,7 @@ const getAdminById = async (req, res) => {
 };
 
 /**
- * Create new admin (platform_admin and superadmin only)
+ * Create new admin (platform_admin and superadmin only) with timing protection
  */
 const createAdmin = async (req, res) => {
     try {
@@ -62,27 +66,41 @@ const createAdmin = async (req, res) => {
             return res.status(400).json({ error: 'Password must be at least 4 characters' });
         }
         
-        // Check if username already exists
-        const existingAdmin = await Admin.findOne({ username: username.toLowerCase() });
-        if (existingAdmin) {
-            return res.status(400).json({ error: 'Username already exists' });
+        // Use timing-safe operation to prevent username enumeration
+        const result = await ensureMinimumTime(async () => {
+            // Check if username already exists
+            const existingAdmin = await Admin.findOne({ username: username.toLowerCase() });
+            if (existingAdmin) {
+                return { error: 'Username already exists' };
+            }
+            
+            // Check if username is reserved for superadmin
+            const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME || 'superadmin';
+            if (username.toLowerCase() === SUPERADMIN_USERNAME.toLowerCase()) {
+                return { error: 'This username is reserved' };
+            }
+            
+            const admin = new Admin({
+                username: username.toLowerCase(),
+                password,
+                contact: contact || '',
+                authority: authority || '',
+                createdBy: req.user.username
+            });
+            
+            await admin.save();
+            
+            return { success: true, admin };
+        }, 150); // Minimum 150ms to normalize timing
+        
+        // Add small random delay
+        await addRandomDelay(0, 30);
+        
+        if (result.error) {
+            return res.status(400).json({ error: result.error });
         }
         
-        // Check if username is reserved for superadmin
-        const SUPERADMIN_USERNAME = process.env.SUPERADMIN_USERNAME || 'superadmin';
-        if (username.toLowerCase() === SUPERADMIN_USERNAME.toLowerCase()) {
-            return res.status(400).json({ error: 'This username is reserved' });
-        }
-        
-        const admin = new Admin({
-            username: username.toLowerCase(),
-            password,
-            contact: contact || '',
-            authority: authority || '',
-            createdBy: req.user.username
-        });
-        
-        await admin.save();
+        const admin = result.admin;
         
         // Superadmin actions are not logged
         if (!req.user.isSuperadmin) {
@@ -117,6 +135,8 @@ const createAdmin = async (req, res) => {
  */
 const updateAdmin = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Admin ID');
+        
         const { password, isActive, role, permissions, contact, authority } = req.body;
         
         const admin = await Admin.findById(req.params.id);
@@ -230,6 +250,8 @@ const updateAdmin = async (req, res) => {
  */
 const deleteAdmin = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Admin ID');
+        
         const admin = await Admin.findById(req.params.id);
         
         if (!admin) {
@@ -269,10 +291,69 @@ const deleteAdmin = async (req, res) => {
     }
 };
 
+/**
+ * Unlock a locked admin account (platform_admin and superadmin only)
+ */
+const unlockAccount = async (req, res) => {
+    try {
+        validateObjectId(req.params.id, 'Admin ID');
+        
+        const admin = await Admin.findById(req.params.id);
+        
+        if (!admin) {
+            return res.status(404).json({ error: 'Admin not found' });
+        }
+        
+        // Prevent unlocking yourself (edge case)
+        if (req.user._id && req.user._id.toString() === req.params.id) {
+            return res.status(400).json({ error: 'Cannot unlock your own account' });
+        }
+        
+        // Check if account is actually locked
+        if (!admin.isLocked() && admin.failedLoginAttempts === 0) {
+            return res.status(400).json({ error: 'Account is not locked' });
+        }
+        
+        const wasLocked = admin.isLocked();
+        
+        // Reset lockout
+        await admin.resetLoginAttempts();
+        
+        // Log the action (not for superadmin)
+        if (!req.user.isSuperadmin) {
+            try {
+                await AdminLog.logAction(
+                    req.user._id,
+                    req.user.username,
+                    'account_unlocked',
+                    `Manually unlocked account for '${admin.username}'`,
+                    { 
+                        unlockedAdminId: req.params.id,
+                        wasLocked,
+                        failedAttempts: admin.failedLoginAttempts
+                    },
+                    req.ip || req.connection.remoteAddress
+                );
+            } catch (logError) {
+                console.error('Failed to log account unlock:', logError);
+            }
+        }
+        
+        res.json({ 
+            message: 'Account unlocked successfully',
+            admin
+        });
+    } catch (error) {
+        console.error('Unlock account error:', error);
+        res.status(500).json({ error: 'Failed to unlock account' });
+    }
+};
+
 module.exports = {
     getAllAdmins,
     getAdminById,
     createAdmin,
     updateAdmin,
-    deleteAdmin
+    deleteAdmin,
+    unlockAccount
 };

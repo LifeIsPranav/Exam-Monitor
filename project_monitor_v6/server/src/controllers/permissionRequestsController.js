@@ -6,6 +6,7 @@
 const PermissionRequest = require('../models/PermissionRequest');
 const Admin = require('../models/Admin');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Get all permission requests (platform_admin and superadmin only)
@@ -140,6 +141,8 @@ const createRequest = async (req, res) => {
  */
 const updateRequestStatus = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Request ID');
+        
         // Only platform_admin and superadmin can approve/deny
         if (!req.user.isSuperadmin && req.user.role !== 'platform_admin') {
             return res.status(403).json({ error: 'Access denied' });
@@ -227,6 +230,8 @@ const updateRequestStatus = async (req, res) => {
  */
 const revokePermission = async (req, res) => {
     try {
+        validateObjectId(req.params.adminId, 'Admin ID');
+        
         // Only platform_admin and superadmin can revoke
         if (!req.user.isSuperadmin && req.user.role !== 'platform_admin') {
             return res.status(403).json({ error: 'Access denied' });

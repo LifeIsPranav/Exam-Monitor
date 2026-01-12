@@ -6,6 +6,7 @@
 const BSSIDPool = require('../models/BSSIDPool');
 const BSSIDEntry = require('../models/BSSIDEntry');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Get all entries for a pool
@@ -13,6 +14,7 @@ const AdminLog = require('../models/AdminLog');
 exports.getEntries = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         
         const pool = await BSSIDPool.findById(poolId);
         if (!pool) {
@@ -41,6 +43,7 @@ exports.getEntries = async (req, res) => {
 exports.addEntry = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         const { bssid, name, description, enabled } = req.body;
         
         // Validate pool exists
@@ -113,6 +116,7 @@ exports.addEntry = async (req, res) => {
 exports.updateEntry = async (req, res) => {
     try {
         const { entryId } = req.params;
+        validateObjectId(entryId, 'Entry ID');
         const { bssid, name, description, enabled } = req.body;
         
         const entry = await BSSIDEntry.findById(entryId).populate('pool');
@@ -189,6 +193,7 @@ exports.updateEntry = async (req, res) => {
 exports.deleteEntry = async (req, res) => {
     try {
         const { entryId } = req.params;
+        validateObjectId(entryId, 'Entry ID');
         
         const entry = await BSSIDEntry.findById(entryId).populate('pool');
         if (!entry) {
@@ -229,6 +234,7 @@ exports.deleteEntry = async (req, res) => {
 exports.importEntries = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         const { entries } = req.body;
         
         const pool = await BSSIDPool.findById(poolId);
@@ -315,6 +321,7 @@ exports.importEntries = async (req, res) => {
 exports.clearPoolEntries = async (req, res) => {
     try {
         const { poolId } = req.params;
+        validateObjectId(poolId, 'Pool ID');
         
         const pool = await BSSIDPool.findById(poolId);
         if (!pool) {

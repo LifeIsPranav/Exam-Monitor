@@ -5,6 +5,7 @@
 
 const IPWhitelist = require('../models/IPWhitelist');
 const AdminLog = require('../models/AdminLog');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Validate IP address format
@@ -212,6 +213,7 @@ const bulkAddEntries = async (req, res) => {
 const updateEntry = async (req, res) => {
     try {
         const { id } = req.params;
+        validateObjectId(id, 'Entry ID');
         const { type, ip, startIP, endIP, description, enabled, platform } = req.body;
         
         const entry = await IPWhitelist.findById(id);
@@ -331,6 +333,7 @@ const updateEntry = async (req, res) => {
 const deleteEntry = async (req, res) => {
     try {
         const { id } = req.params;
+        validateObjectId(id, 'Entry ID');
         
         const entry = await IPWhitelist.findById(id);
         

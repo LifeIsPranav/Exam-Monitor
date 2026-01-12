@@ -9,13 +9,15 @@ const bssidEntrySchema = new mongoose.Schema({
     pool: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'BSSIDPool',
-        required: true
+        required: true,
+        immutable: true  // Cannot move entry to different pool
     },
     bssid: {
         type: String,
         required: true,
         trim: true,
-        uppercase: true // Store BSSID in uppercase for consistency
+        uppercase: true, // Store BSSID in uppercase for consistency
+        immutable: true  // Cannot change BSSID after creation
     },
     name: {
         type: String,
@@ -33,12 +35,16 @@ const bssidEntrySchema = new mongoose.Schema({
     },
     createdAt: {
         type: Date,
-        default: Date.now
+        default: Date.now,
+        immutable: true  // System-managed field
     },
     updatedAt: {
         type: Date,
         default: Date.now
     }
+}, {
+    strict: true,  // Reject fields not in schema
+    strictQuery: true  // Apply strict mode to queries too
 });
 
 // Compound index for unique BSSID per pool

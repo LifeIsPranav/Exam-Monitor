@@ -10,24 +10,28 @@ const ipWhitelistSchema = new mongoose.Schema({
     type: {
         type: String,
         enum: ['single', 'range'],
-        required: true
+        required: true,
+        immutable: true  // Cannot change type after creation
     },
     
     // For single IP
     ip: {
         type: String,
-        required: function() { return this.type === 'single'; }
+        required: function() { return this.type === 'single'; },
+        immutable: true  // Cannot change IP after creation
     },
     
     // For IP range
     startIP: {
         type: String,
-        required: function() { return this.type === 'range'; }
+        required: function() { return this.type === 'range'; },
+        immutable: true  // Cannot change start IP after creation
     },
     
     endIP: {
         type: String,
-        required: function() { return this.type === 'range'; }
+        required: function() { return this.type === 'range'; },
+        immutable: true  // Cannot change end IP after creation
     },
     
     // Platform: 'both', 'windows', 'mac'
@@ -51,8 +55,12 @@ const ipWhitelistSchema = new mongoose.Schema({
     
     createdAt: {
         type: Date,
-        default: Date.now
+        default: Date.now,
+        immutable: true  // System-managed field
     }
+}, {
+    strict: true,  // Reject fields not in schema
+    strictQuery: true  // Apply strict mode to queries too
 });
 
 // Index for faster lookups

@@ -5,6 +5,7 @@
 
 const BuildVersion = require('../models/BuildVersion');
 const Settings = require('../models/Settings');
+const { validateObjectId } = require('../utils/validation');
 
 /**
  * Get all build versions and global allow-all setting
@@ -71,6 +72,8 @@ const createBuild = async (req, res) => {
  */
 const toggleBuildStatus = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Build ID');
+        
         const build = await BuildVersion.findById(req.params.id);
         
         if (!build) {
@@ -119,6 +122,8 @@ const toggleAllowAllBuilds = async (req, res) => {
  */
 const deleteBuild = async (req, res) => {
     try {
+        validateObjectId(req.params.id, 'Build ID');
+        
         const build = await BuildVersion.findByIdAndDelete(req.params.id);
         
         if (!build) {

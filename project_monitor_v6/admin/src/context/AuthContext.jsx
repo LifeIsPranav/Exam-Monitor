@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { authAPI } from '../lib/api'
 import { secureStorage, sanitizeInput } from '../lib/security'
+import { getErrorMessage, isAccountLockedError, getRemainingAttempts } from '../utils/errorHandler'
 import axios from 'axios'
 
 const AuthContext = createContext(null)
@@ -53,10 +54,13 @@ export function AuthProvider({ children }) {
       setUser(response.data.user)
       return { success: true }
     } catch (error) {
-      return {
+      const errorData = {
         success: false,
-        error: error.response?.data?.error || 'Login failed',
+        error: getErrorMessage(error, 'Login failed'),
+        locked: isAccountLockedError(error),
+        remainingAttempts: getRemainingAttempts(error)
       }
+      return errorData
     }
   }
 

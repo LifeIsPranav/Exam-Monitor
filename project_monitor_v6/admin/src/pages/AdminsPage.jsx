@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../co
 import { Badge } from '../components/ui/Badge'
 import { AlertDialog } from '../components/ui/Dialog'
 import { useToast } from '../components/ui/Toast'
+import { getErrorMessage } from '../utils/errorHandler'
 
 export default function AdminsPage() {
   const { user } = useAuth()
@@ -115,7 +116,7 @@ export default function AdminsPage() {
       setNewContact('')
       setNewAuthority('')
     } catch (error) {
-      addToast(error.response?.data?.error || 'Failed to create admin', 'error')
+      addToast(getErrorMessage(error, 'Failed to create admin'), 'error')
     } finally {
       setCreating(false)
     }
@@ -162,7 +163,7 @@ export default function AdminsPage() {
       setEditContact('')
       setEditAuthority('')
     } catch (error) {
-      addToast(error.response?.data?.error || 'Failed to update admin', 'error')
+      addToast(getErrorMessage(error, 'Failed to update admin'), 'error')
     } finally {
       setUpdating(false)
     }
@@ -186,7 +187,7 @@ export default function AdminsPage() {
       setAdmins(prev => prev.map(a => 
         a._id === admin._id ? { ...a, isActive: admin.isActive } : a
       ))
-      addToast(error.response?.data?.error || 'Failed to update admin', 'error')
+      addToast(getErrorMessage(error, 'Failed to update admin'), 'error')
     }
   }
 
@@ -202,7 +203,7 @@ export default function AdminsPage() {
       addToast('Admin deleted successfully', 'success')
       setDeleteAdmin(null)
     } catch (error) {
-      addToast(error.response?.data?.error || 'Failed to delete admin', 'error')
+      addToast(getErrorMessage(error, 'Failed to delete admin'), 'error')
     }
   }
 
