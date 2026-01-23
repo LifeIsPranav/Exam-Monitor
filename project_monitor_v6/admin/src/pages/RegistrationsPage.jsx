@@ -101,7 +101,7 @@ export default function RegistrationsPage() {
     try {
       await permissionRequestsAPI.createRequest({
         permissionType: 'registrations',
-        requestType: 'full_access',
+        actionType: 'full_access',
         reason: 'Need access to manage student registrations'
       })
       addToast('Permission request submitted. A platform administrator will review your request.', 'success')

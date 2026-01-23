@@ -29,6 +29,17 @@ const authMiddleware = async (req, res, next) => {
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
+        // For superadmin, use decoded data directly (not in database)
+        if (decoded.isSuperadmin || decoded._id === 'superadmin') {
+            req.user = {
+                ...decoded,
+                isSuperadmin: true,
+                role: 'superadmin',
+                permissions: decoded.permissions || {}
+            };
+            return next();
+        }
+        
         // Fetch full admin details from database for role and permissions
         if (decoded._id) {
             const admin = await Admin.findById(decoded._id);
@@ -37,10 +48,14 @@ const authMiddleware = async (req, res, next) => {
                     ...decoded,
                     role: admin.role,
                     permissions: admin.permissions || {},
-                    isSuperadmin: decoded.isSuperadmin || false
+                    isSuperadmin: false
                 };
             } else {
-                req.user = decoded;
+                // Admin not found in database
+                if (req.signedCookies && req.signedCookies.authToken) {
+                    res.clearCookie('authToken', { path: '/', signed: true });
+                }
+                return res.status(401).json({ error: 'User not found' });
             }
         } else {
             req.user = decoded;
@@ -50,7 +65,7 @@ const authMiddleware = async (req, res, next) => {
     } catch (error) {
         // Clear invalid cookie if present
         if (req.signedCookies && req.signedCookies.authToken) {
-            res.clearCookie('authToken', { path: '/' });
+            res.clearCookie('authToken', { path: '/', signed: true });
         }
         return res.status(401).json({ error: 'Invalid token' });
     }

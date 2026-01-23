@@ -184,7 +184,7 @@ export default function BSSIDPoolPage() {
     try {
       await permissionRequestsAPI.createRequest({
         permissionType: 'bssid_pool',
-        requestType: 'full_access',
+        actionType: 'full_access',
         reason: 'Need access to manage BSSID pools'
       })
       addToast('Permission request submitted. A platform administrator will review your request.', 'success')

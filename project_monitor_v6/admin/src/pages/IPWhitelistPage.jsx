@@ -128,7 +128,7 @@ export default function IPWhitelistPage() {
     try {
       await permissionRequestsAPI.createRequest({
         permissionType: 'ip_whitelist',
-        requestType: 'full_access',
+        actionType: 'full_access',
         reason: 'Need access to manage IP whitelist entries'
       })
       addToast('Permission request submitted. A platform administrator will review your request.', 'success')

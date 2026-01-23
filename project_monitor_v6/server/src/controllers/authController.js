@@ -70,7 +70,7 @@ const getCookieOptions = (req) => {
         secure: isSecure,         // Only send over HTTPS in production
         sameSite: isProduction ? 'strict' : 'lax', // CSRF protection
         path: '/',                // Cookie available for all paths
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours in milliseconds
+        maxAge: 12 * 60 * 60 * 1000, // 12 hours in milliseconds (matches JWT expiration)
         signed: true,             // Sign cookie with secret
     };
 };
@@ -216,11 +216,11 @@ const login = async (req, res) => {
             }
         }
         
-        // Generate JWT token
+        // Generate JWT token with 12-hour expiration
         const token = jwt.sign(
             { username, role, _id: adminId, permissions, isSuperadmin },
             process.env.JWT_SECRET,
-            { expiresIn: '24h' }
+            { expiresIn: process.env.JWT_EXPIRATION || '12h' }
         );
         
         // Set secure HTTP-only cookie
@@ -292,12 +292,13 @@ const logout = async (req, res) => {
             }
         }
         
-        // Clear the auth cookie
+        // Clear the auth cookie (must match the options used when setting)
         res.clearCookie('authToken', { 
             path: '/',
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax'
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+            signed: true  // Important: must match the cookie setting
         });
         
         res.json({ message: 'Logout successful' });
