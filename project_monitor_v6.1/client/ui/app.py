@@ -7,6 +7,8 @@ import customtkinter as ctk
 import threading
 from tkinter import messagebox
 from tkinter import ttk
+from tkinter import Canvas
+import tkinter as tk
 from PIL import Image
 import pystray
 
@@ -310,11 +312,8 @@ class ExamMonitorClient(ctk.CTk):
         # Header
         self.create_header()
         
-        # Main content
+        # Main content area with scrolling
         self.create_content()
-        
-        # Footer with send button
-        self.create_footer()
     
     def create_header(self):
         """Create the header section."""
@@ -352,12 +351,37 @@ class ExamMonitorClient(ctk.CTk):
         self.status_label.pack(side="left")
     
     def create_content(self):
-        """Create the main content area."""
-        content = ctk.CTkFrame(self, fg_color="transparent")
-        content.pack(fill="both", expand=True, padx=25, pady=20)
+        """Create the main content area with scrolling support using Canvas."""
+        # Create a frame to hold canvas and scrollbar
+        content_wrapper = ctk.CTkFrame(self, fg_color="transparent")
+        content_wrapper.pack(fill="both", expand=True)
+        
+        # Create canvas for scrolling
+        canvas = Canvas(content_wrapper, bg=COLORS["bg_primary"], highlightthickness=0)
+        scrollbar = ttk.Scrollbar(content_wrapper, orient="vertical", command=canvas.yview)
+        scrollable_content = ctk.CTkFrame(canvas, fg_color="transparent")
+        
+        # Configure scrolling
+        scrollable_content.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_content, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Pack canvas and scrollbar
+        canvas.pack(side="left", fill="both", expand=True, padx=(25, 0), pady=20)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Bind mouse wheel to canvas for scrolling
+        def on_mousewheel(event):
+            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        canvas.bind_all("<MouseWheel>", on_mousewheel)
         
         # Top controls
-        controls = ctk.CTkFrame(content, fg_color="transparent")
+        controls = ctk.CTkFrame(scrollable_content, fg_color="transparent")
         controls.pack(fill="x", pady=(0, 15))
         
         # Refresh button
@@ -371,7 +395,7 @@ class ExamMonitorClient(ctk.CTk):
             font=("Segoe UI", 12),
             corner_radius=10
         )
-        self.refresh_btn.pack(side="left")
+        self.refresh_btn.pack(side="left", padx=(0, 0))
         
         # Last scan time
         self.scan_time_label = ctk.CTkLabel(
@@ -380,17 +404,17 @@ class ExamMonitorClient(ctk.CTk):
             font=("Segoe UI", 11),
             text_color=COLORS["text_muted"]
         )
-        self.scan_time_label.pack(side="right")
+        self.scan_time_label.pack(side="right", padx=(15, 0))
         
         # Stats bar
         self.stats_frame = ctk.CTkFrame(
-            content,
+            scrollable_content,
             fg_color=COLORS["bg_card"],
             corner_radius=10,
             border_width=1,
             border_color=COLORS["border"]
         )
-        self.stats_frame.pack(fill="x", pady=(0, 15))
+        self.stats_frame.pack(fill="x", pady=(0, 15), padx=(0, 15))
         
         self.stats_label = ctk.CTkLabel(
             self.stats_frame,
@@ -401,8 +425,8 @@ class ExamMonitorClient(ctk.CTk):
         self.stats_label.pack(pady=12)
         
         # Two-column layout for processes and software
-        columns = ctk.CTkFrame(content, fg_color="transparent")
-        columns.pack(fill="both", expand=True)
+        columns = ctk.CTkFrame(scrollable_content, fg_color="transparent")
+        columns.pack(fill="both", expand=True, pady=(0, 20), padx=(0, 15))
         columns.grid_columnconfigure((0, 1), weight=1)
         columns.grid_rowconfigure(0, weight=1)
         
@@ -411,6 +435,13 @@ class ExamMonitorClient(ctk.CTk):
         
         # Flagged Software section
         self.create_software_section(columns)
+        
+        # Add separator
+        separator = ctk.CTkFrame(scrollable_content, fg_color=COLORS["border"], height=1)
+        separator.pack(fill="x", pady=(0, 15), padx=(0, 15))
+        
+        # Create footer inside scrollable content
+        self.create_footer(scrollable_content)
     
     def create_processes_section(self, parent):
         """Create the flagged processes section."""
@@ -561,19 +592,16 @@ class ExamMonitorClient(ctk.CTk):
         self.software_tree.column("name", width=200, anchor="w")
         self.software_tree.column("version", width=80, anchor="w")
     
-    def create_footer(self):
+    def create_footer(self, parent):
         """Create the footer with send button."""
         footer = ctk.CTkFrame(
-            self,
-            fg_color=COLORS["bg_card"],
-            corner_radius=0,
-            border_width=1,
-            border_color=COLORS["border"]
+            parent,
+            fg_color="transparent"
         )
-        footer.pack(fill="x", side="bottom")
+        footer.pack(fill="x", pady=(0, 0))
         
         inner = ctk.CTkFrame(footer, fg_color="transparent")
-        inner.pack(fill="x", padx=25, pady=12)
+        inner.pack(fill="x", padx=0, pady=0)
         
         # User info display
         info_frame = ctk.CTkFrame(inner, fg_color="transparent")
